@@ -1,3 +1,7 @@
+7.4 - 2026.11.30
+ - Moving from ruby 3.3.5 to 4.0.10.
+
+
 7.3 - 2026.11.16
  - Where a verb expects an object path, an expression in parentheses is worked out and its value used as the path.
  - Adds the new `until` looping object.
