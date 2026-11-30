@@ -13,6 +13,7 @@ Gem::Specification.new do |spec|
   spec.description   = %q{A scripting languge to keep it all together.}
   spec.homepage      = "https://github.com/ecrane/gloo"
   spec.license       = 'MIT'
+  spec.required_ruby_version = '>= 4.0'
 
   spec.metadata['documentation_uri'] = 'https://github.com/ecrane/gloo'
 
@@ -33,12 +34,20 @@ Gem::Specification.new do |spec|
   # Development Dependencies
   # 
   spec.add_development_dependency 'bundler'
-  spec.add_development_dependency 'minitest', '~> 5.1', '>= 5.14.2'
+  spec.add_development_dependency 'minitest', '>= 5.14.2'
+  # stub and Mock: not part of minitest since 6.0
+  spec.add_development_dependency 'minitest-mock'
   spec.add_development_dependency "rake", '~> 13.0', '>= 13.0.1'
   spec.add_development_dependency 'concurrent-ruby', '~> 1.3.7'
 
   # Used by many objects
-  spec.add_dependency "activesupport", '~> 7.2.3.1'
+  spec.add_dependency "activesupport", '~> 8.1'
+
+  # Standard library gems that Ruby 4 no longer loads by default under
+  # Bundler: base64 for cipher, csrf token and string messages; logger
+  # for the engine's log.
+  spec.add_dependency 'base64'
+  spec.add_dependency 'logger'
 
   # Used by date and time tools
   spec.add_dependency 'chronic', '~> 0.10', '>= 0.10.2'

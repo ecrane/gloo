@@ -31,5 +31,20 @@ class BaseTest < Minitest::Test
   ensure
     ARGV.replace( saved )
   end
-  
+
+  #
+  # Run a block with Ruby's deprecation warnings on, and fail if it
+  # prints any. Eg. adding to a string literal warns "literal string
+  # will be frozen in the future" on Ruby 4 (an error in a later Ruby).
+  # On Ruby 3.3 there's no such warning, so this passes.
+  #
+  def assert_no_deprecation_warnings
+    saved = Warning[ :deprecated ]
+    Warning[ :deprecated ] = true
+    _, err = capture_io { yield }
+    assert_empty err.lines.grep( /warning:/ ), 'expected no deprecation warnings'
+  ensure
+    Warning[ :deprecated ] = saved
+  end
+
 end

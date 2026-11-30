@@ -206,7 +206,7 @@ module Gloo
       # Render Outline
       # 
       def render_outline
-        @html = ""
+        @html = +''  # +'' : a string that can be added to
         @path = entity_path
         render_outline_r( @root[ :children ] )
 

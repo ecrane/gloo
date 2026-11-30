@@ -154,7 +154,7 @@ module Gloo
       # Get the expression after the given token
       #
       def expr_after( token, break_token = nil )
-        str = ''
+        str = +''  # +'' : a string that can be added to
         token_list = tokens_after( token )
         return str if token_list.nil?
 

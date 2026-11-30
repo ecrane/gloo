@@ -230,6 +230,11 @@ class TokensTest < BaseTest
     assert_equal 'show 2 + 5', str
   end
 
+  def test_expr_after_builds_a_string_without_warnings
+    o = Gloo::Core::Tokens.new( 'if true then show 2 + 5' )
+    assert_no_deprecation_warnings { o.expr_after( 'then' ) }
+  end
+
   def test_before_token_and_expr_after_with_multiple_candidates
     o = Gloo::Core::Tokens.new( 'if x then unless y do z' )
     assert_equal %w[if x], o.before_token( %w[then do] )

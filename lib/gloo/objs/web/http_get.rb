@@ -145,7 +145,7 @@ module Gloo
       # Get the URL for the service including all URL params.
       #
       def full_url_value
-        p = ''
+        p = +''  # +'' : a string that can be added to
         params = find_child_resolve_alias PARAMS
         params.children.each do |child|
           p << ( p.empty? ? '?' : '&' )

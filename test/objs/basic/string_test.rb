@@ -543,6 +543,10 @@ class StringTest < BaseEngineTest
     return o.msg_format_for_html
   end
 
+  def test_format_for_html_builds_a_string_without_warnings
+    assert_no_deprecation_warnings { format_for_html( "a\n  \tb" ) }
+  end
+
   def test_format_for_html_leading_spaces_appear_once
     assert_equal 'a<br/>&nbsp;&nbsp;b', format_for_html( "a\n  b" )
   end

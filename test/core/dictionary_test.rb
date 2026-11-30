@@ -178,4 +178,8 @@ class DictionaryTest < BaseEngineTest
     assert_equal Gloo::Verbs::Cls, @dic.find_verb( 'cls' )
   end
 
+  def test_show_keywords_builds_a_string_without_warnings
+    assert_no_deprecation_warnings { @dic.show_keywords }
+  end
+
 end

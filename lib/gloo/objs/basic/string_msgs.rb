@@ -352,7 +352,7 @@ module Gloo
 
         # Indentation: each leading space is one &nbsp;, each leading
         # tab four, in whatever order they come.
-        out = ""
+        out = +''  # +'' : a string that can be added to
         text.each_line do |line|
           i = 0
           while [ ' ', "\t" ].include?( line[ i ] )

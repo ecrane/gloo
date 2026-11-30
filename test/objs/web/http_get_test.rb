@@ -88,4 +88,20 @@ class HttpGetTest < BaseEngineTest
     assert_equal false, @engine.heap.it.value
   end
 
+  def test_full_url_value_builds_a_string_without_warnings
+    @engine.parser.run 'create g as get'
+    @engine.parser.run 'put "https://example.com" into g.uri'
+    @engine.parser.run 'create g.params.a as string : 1'
+    @engine.parser.run 'create g.params.b as string : 2'
+    url = nil
+    # Stub the request and keep the URL it was given.
+    record_url = ->( u, _skip ) { url = u; 'the body' }
+    assert_no_deprecation_warnings do
+      Gloo::Objs::HttpGet.stub( :invoke_request, record_url ) do
+        @engine.parser.run 'run g'
+      end
+    end
+    assert_equal 'https://example.com?a=1&b=2', url
+  end
+
 end

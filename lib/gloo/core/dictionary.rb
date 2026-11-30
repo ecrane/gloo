@@ -136,12 +136,12 @@ module Gloo
       # This includes verbs and objects, names and shortcuts.
       #
       def show_keywords
-        str = ''
+        str = +''  # +'' : a string that can be added to
         @keywords.sort.each_with_index do |k, i|
           str << k.ljust( 20, ' ' )
           if ( ( i + 1 ) % 6 ).zero?
             puts str
-            str = ''
+            str = +''
           end
         end
       end

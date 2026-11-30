@@ -48,4 +48,15 @@ class OutlineTest < BaseEngineTest
     assert names.include?( 'data' )
   end
 
+  def test_render_outline_builds_a_string_without_warnings
+    @engine.parser.run 'create o as outline'
+    o = @engine.heap.root.children.first
+    o.instance_variable_set( :@root, { name: 'root', id: nil, children: [] } )
+    o.add_topic 1, 'a/b'
+    o.add_topic 2, 'c'
+    html = nil
+    assert_no_deprecation_warnings { html = o.render_outline }
+    assert html.start_with?( '<ul>' )
+  end
+
 end
