@@ -1,3 +1,8 @@
+7.4.1 - 2026.12.01
+ - Fix for literal strings will be frozen warning.
+ - Getting started adds note about Ruby 4.
+
+
 7.4 - 2026.11.30
  - Moving from ruby 3.3.5 to 4.0.10.
 
