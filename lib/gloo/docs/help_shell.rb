@@ -46,7 +46,7 @@ module Gloo
       #
       def cmd_show_verbs( _obj, _context )
         theme = @engine.theme
-        data = "\n"
+        data = +"\n"  # +"" : a string that can be added to
         data << theme.heading( " Verbs (shortcut, name)\n" )
         @engine.dictionary.get_verbs.sort_by( &:keyword ).each do |v|
           cut = theme.accent( v.keyword_shortcut.ljust( 5, ' ' ) )
@@ -61,7 +61,7 @@ module Gloo
       #
       def cmd_show_objects( _obj, _context )
         theme = @engine.theme
-        data = "\n"
+        data = +"\n"  # +"" : a string that can be added to
         data << theme.heading( " Objects \n" )
         @engine.dictionary.get_obj_types.sort_by( &:typename ).each do |o|
           if o.short_typename != o.typename
@@ -92,7 +92,7 @@ module Gloo
         settings = @engine.settings
         config_file = File.join( settings.config_path, 'gloo.yml' )
 
-        data = "\n"
+        data = +"\n"  # +"" : a string that can be added to
         data << theme.heading( " Theme\n" )
         data << "   Current theme:  #{theme.emphasis( settings.theme )}\n\n"
         data << theme.muted( "   Change it in #{config_file}:\n" )
@@ -108,7 +108,7 @@ module Gloo
       #
       def cmd_show_extensions( _obj, _context )
         theme = @engine.theme
-        data = "\n"
+        data = +"\n"  # +"" : a string that can be added to
         data << theme.heading( " Extensions\n" )
         data << theme.muted(
           "   Use `load ext {name}` to load a User Extension, \n" \
@@ -130,7 +130,7 @@ module Gloo
       #
       def cmd_show_libraries( _obj, _context )
         theme = @engine.theme
-        data = "\n"
+        data = +"\n"  # +"" : a string that can be added to
         data << theme.heading( " Libraries\n" )
         data << theme.muted(
           "   Use `load lib {name}` to load a core library, \n" \
@@ -152,7 +152,7 @@ module Gloo
       #
       def cmd_show_docs( _obj, _context )
         theme = @engine.theme
-        data = "\n"
+        data = +"\n"  # +"" : a string that can be added to
         data << theme.heading( " Docs\n" )
         doc_page_names.each do |name|
           data << "   #{theme.emphasis( name )}\n"

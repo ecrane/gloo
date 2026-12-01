@@ -270,4 +270,17 @@ class HelpShellTest < BaseEngineTest
     assert_match( /Unknown command/, out )
   end
 
+  #
+  # The lists build their text without deprecation warnings (on Ruby 4,
+  # adding to a string literal warns that it will be frozen).
+  #
+  def test_lists_build_their_text_without_warnings
+    shell = Gloo::Docs::HelpShell.new( @engine )
+    assert_no_deprecation_warnings do
+      %w[verbs objects theme extensions libraries docs].each do |cmd|
+        shell.execute_once( [ cmd ] )
+      end
+    end
+  end
+
 end
