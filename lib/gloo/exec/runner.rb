@@ -11,20 +11,15 @@ module Gloo
 
       #
       # Dispatch run command to a verb, in its turn: only one script
-      # runs at a time (see Gloo::Exec::Turns). A run nested inside
-      # another goes straight on.
+      # runs at a time (see Gloo::Exec::Turns). The outermost run takes
+      # the turn (waiting for it if another thread has it) and comes
+      # back here; a run nested inside it goes straight on, with no
+      # extra stack frames, so deep recursion goes as deep as it did
+      # before turns.
       #
       def self.go( engine, verb )
-        engine.turns.take { go_now( engine, verb ) }
-      end
+        return engine.turns.take { go( engine, verb ) } unless engine.turns.mine?
 
-      #
-      # Dispatch run command to a verb, now.
-      # We abstract this out in case there are things
-      # that need to be done before or after a verb
-      # is done running.
-      #
-      def self.go_now( engine, verb )
         engine.log.debug "running verb #{verb.type_display}"
         engine.heap.error.start_tracking
         engine.exec_env.verbs.push verb

@@ -7,6 +7,7 @@
 - Modes
 - Script Mode and App Mode
 - Stopping with Ctrl-C
+- The Running App and Timers
 - Configuration
 - Logging
 - Help
@@ -97,7 +98,7 @@ When specifying a file there are a couple ways to reference the gloo file to ope
 
 Gloo runs a file in one of two ways, and they're meant for different things.
 
-**Script mode** (`gloo path/to/file.gloo`) is a transaction: gloo loads the file, runs its `on_load`, and quits. Use it for a job that does something and finishes.
+**Script mode** (`gloo path/to/file.gloo`) is a transaction: gloo loads the file, runs its `on_load`, and quits. Use it for a job that does something and finishes. (If the script leaves a timer running, gloo waits for it before quitting; see The Running App and Timers.)
 
 **App mode** (`gloo --app path/to/folder`) is a process: gloo loads the folder's `start.gloo`, and the app stays up — a shell taking commands, a web server, a connection — until it's told to stop. The folder is the app's root: `gloo.app` is that folder, and words after it on the command line are a command for the app, not files to load.
 
@@ -139,7 +140,8 @@ A new file saved with a relative name (`save notes to lists/notes`, or `save not
 
 Ctrl-C stops whatever is running and gives you a clean prompt. It isn't a way to leave gloo — `quit` is.
 
-- **A script** (`gloo file.gloo`, at a terminal): Ctrl-C stops the run and leaves you at the gloo prompt, with everything that was loaded and done so far still there to look at. `quit` then leaves.
+- **A script** (`gloo file.gloo`, at a terminal): Ctrl-C stops the run and leaves you at the gloo prompt, with everything that was loaded and done so far still there to look at. `quit` then leaves. If the script had left a timer running and gloo was waiting for it, the timer keeps going at the prompt: Ctrl-C gives you control back, it doesn't stop the timers (`tell {timer} to stop` does, and so does `quit`).
+- **A timer's `on_tick`**: Ctrl-C stops it like any command, and you're back at the prompt you were at. The timer itself keeps going.
 - **At a prompt** — gloo's own, a web app's (the same prompt), a gloo-cli shell's or a menu's: Ctrl-C during a command stops it and gives you that same prompt back. At an empty prompt it says how to leave, for example `Use 'quit' to stop running gloo.`; with something typed, the line is dropped.
 - **With no one at a terminal** (gloo run by cron or launchd, or with its input piped in) and in Test mode: Ctrl-C stops the run, runs `on_quit`, and exits.
 - **While gloo is quitting** (`on_quit`, or a web app's `on_stop`): Ctrl-C stops the rest of the quitting, and gloo exits at once, with a warning, `Quit cut short by Ctrl-C: {where}.`
@@ -147,6 +149,84 @@ Ctrl-C stops whatever is running and gives you a clean prompt. It isn't a way to
 Ctrl-C isn't an error: it doesn't run `on_error`, and `it` keeps whatever the last finished line put there. But it's never silent: when it stops something, gloo says where, `Stopped by Ctrl-C: app.sync.do, line 2.`, and logs it as a warning, since the work it stopped may be half done. What already ran stays done.
 
 After Ctrl-C has stopped something, gloo exits with status 130 when it ends (the usual status for a program stopped by Ctrl-C), so a shell script that ran it can tell.
+
+## The Running App and Timers
+
+### The Running App
+
+The **running app** is what's driving gloo. Until an app starts, it's the interpreter itself: it runs the files given on the command line, or reads commands at the `gloo >` prompt. An app object takes over when it's told to start (`tell {app} to start`), and the interpreter is the running app again when the app ends. The app objects are:
+
+- `shell`, from the gloo-cli core library: a command-line app.
+- `server`, from gloo-web: a web app.
+- `desktop`, from gloo-desktop (still to come): a desktop app.
+
+There is only ever one running app. A `shell` has two optional children that say which app it is, since several apps can be the same kind (two command-line apps, each with its own logs); `desktop` will have them too, and `server` doesn't yet:
+
+- `code [string]` — the app's code, for its log files and settings. Blank means the name of the app's folder (`gloo --app {folder}`).
+- `name [string]` — the app's name, for display. Blank means the code.
+
+```gloo
+start [can] :
+  sh [shell] :
+    code [string] : svt
+    name [string] : Service Tool
+    prompt [string] : svt >
+```
+
+### One Script at a Time
+
+Gloo runs one script at a time. Whatever starts a script (a command typed at a prompt, a timer going off, an app's event) waits for its turn if another is running. A script that runs another (`run x`, a function, an event script) is already inside its turn, so it goes straight on. A script waiting for typed input (at an `ask` or a shell's prompt) is paused, and other work can take a turn meanwhile.
+
+You don't have to do anything for this. It's why a timer can never go off in the middle of another script.
+
+### Timers
+
+A `timer` runs its `on_tick` script once after a while (`after`), or every so often (`every`):
+
+```gloo
+tea [timer] :
+  after [string] : 4 minutes
+  on_tick [script] :
+    show 'Tea is ready'
+
+refresh [timer] :
+  every [string] : 10 minutes
+  on_tick [script] :
+    tell data to reload
+```
+
+`tell tea to start` starts it, `tell tea to stop` stops it, `tell tea to restart` starts the count again (the snooze), and `check tea for running?` puts the answer in `it`. An `after` timer stops itself once it has gone off; `on_tick` can start it again. A second `start` warns (`Timer 'tea' is already running.`) and changes nothing, and so does `stop` on a stopped timer.
+
+The interval is a number of seconds (`30`, or `0.5`), or a whole number and a unit, as datetime's `add` takes them: second, minute, hour, day, week, fortnight, month or year (`90 minutes`, not `1.5 hours`). It can be an alias to a constant (`every [alias] : ROTATE_SECONDS`).
+
+When a timer goes off:
+
+- **At a prompt** (`gloo >`, a shell's, or an `ask` a script is waiting at): `on_tick` runs at once. Its output appears above the prompt, and the prompt comes back below it with what you'd typed so far and the cursor where it was. `on_tick` can ask a question of its own.
+- **While a script runs**: `on_tick` waits for the script to end, then runs. Ticks missed meanwhile become one: an `every` timer goes off once, and is next due its interval after that.
+- `on_tick` doesn't run while gloo waits at a `confirm` or `select` (gloo-cli), or for multiline input; it runs once the answer is in.
+
+An `every` timer is due again its interval after its `on_tick` last ran, so a slow `on_tick` never piles up.
+
+**In Script mode**, gloo doesn't quit while a timer is running: once the file has loaded and run, it waits, running ticks as they come due, and quits when no timer is left (an `after` timer has gone off, or the timers were stopped). `quit` in a tick quits at once.
+
+```gloo
+demo [can] :
+  n [int] : 0
+  beat [timer] :
+    every [string] : 1
+    on_tick [script] :
+      tell demo.n to inc
+      show 'beat ' + demo.n
+      if demo.n = 3 then tell demo.beat to stop
+  on_load [script] :
+    tell demo.beat to start
+```
+
+`gloo demo.gloo` shows three beats, a second apart, then quits.
+
+### Quitting
+
+`quit`, the end of input (Ctrl-D at an empty prompt, or the end of piped input) and the end of a Script mode run all quit the same way: the timers stop first, so none goes off while quitting, then the running app stops, then `on_quit` runs.
 
 ## Configuration
 

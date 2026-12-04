@@ -51,12 +51,23 @@ module Gloo
       #
       def ask( prompt = nil, default_value = nil )
         prompt ||= default_prompt
+        return read_line( "#{prompt} ", default_value )
+      end
+
+      #
+      # Read a line at a prompt shown exactly as given (ask adds a
+      # space): for a core library's own prompt, like gloo-cli's
+      # [shell]. As with ask, work that comes due while waiting runs,
+      # and the prompt comes back with what was typed. Nil at the end of
+      # input; Ctrl-C raises Interrupt.
+      #
+      def read_line( prompt_text, default_value = nil )
         typed = default_value
         point = nil
 
         loop do
           begin
-            return read_line( prompt, typed, point )
+            return read_once( prompt_text, typed, point )
           rescue WorkDue
             typed = Reline.line_buffer.to_s
             point = Reline.point
@@ -126,14 +137,14 @@ module Gloo
       # Read a line, starting with the text given (what was typed
       # before the prompt was left for work) and the cursor where it was.
       #
-      def read_line( prompt, typed, point )
+      def read_once( prompt_text, typed, point )
         unless typed.to_s.empty?
           Reline.pre_input_hook = proc do
             Reline.insert_text( typed )
             Reline.point = point if point
           end
         end
-        return reading_line { Reline.readline( "#{prompt} ", true ) }
+        return reading_line { Reline.readline( prompt_text, true ) }
       ensure
         Reline.pre_input_hook = nil
       end

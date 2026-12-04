@@ -24,7 +24,10 @@ module Gloo
       QUIT_HINT = "Use 'quit' to stop running gloo.".freeze
       INTERRUPTED_EXIT = 130
 
-      attr_reader :settings, :log, :running_app, :run_error_count, :turns
+      # How often script mode looks for timer ticks, in seconds.
+      TIMER_WAIT = 0.05
+
+      attr_reader :settings, :log, :running_app, :run_error_count, :turns, :clock
       attr_reader :args, :mode, :running, :platform,
                   :dictionary, :parser, :heap, :factory,
                   :ext_manager, :lib_manager
@@ -51,6 +54,9 @@ module Gloo
         # One script at a time (see Gloo::Exec::Turns). The prompt gives
         # the turn up while it waits for typed input.
         @turns = Gloo::Exec::Turns.new
+
+        # The interpreter's clock, for timers (see Gloo::Exec::Clock).
+        @clock = Gloo::Exec::Clock.new( @turns )
         if @platform.respond_to?( :prompt )
           @platform.prompt.turns = @turns
           @platform.prompt.on_idle = method( :run_queued )
@@ -114,6 +120,10 @@ module Gloo
       #
       def reset_state
         stop_running_app
+
+        # No timer from before goes off after.
+        @clock.clear
+        @turns.clear_queue
         @heap = Gloo::Core::Heap.new( self )
         @persist_man = Gloo::Persist::PersistMan.new( self )
       end
@@ -178,10 +188,30 @@ module Gloo
       def run_files
         # Ctrl-C stops the run; at a terminal, stay at the gloo prompt
         # to look at what ran.
-        self.loop if !run_interruptible { load_files } && interactive?
+        finished = run_interruptible do
+          load_files
+          wait_for_timers
+        end
+        self.loop if !finished && interactive?
         quit
         exit( INTERRUPTED_EXIT ) if interrupted?
         exit( 1 ) if run_failed?
+      end
+
+      #
+      # Script mode: while a timer is running, keep going, running its
+      # ticks as they come due. Quits when no timer is left (an after
+      # timer that has gone off, or timers that were stopped), or on
+      # quit.
+      #
+      def wait_for_timers
+        while @running && @clock.any?
+          if @turns.queued?
+            @turns.run_queued
+          else
+            sleep TIMER_WAIT
+          end
+        end
       end
 
       # 
@@ -291,6 +321,9 @@ module Gloo
             interrupted_at_prompt( @platform.prompt.line_typed )
             next
           end
+          # The end of input (Ctrl-D, or the end of piped input) quits.
+          break end_of_input if @last_cmd.nil?
+
           run_interruptible { process_cmd }
 
           # Work that came due while the command ran (merged ticks),
@@ -326,6 +359,16 @@ module Gloo
       end
 
       #
+      # The input has ended (Ctrl-D at an empty prompt, or the end of
+      # piped input): stop, as quit does. At a terminal, end the
+      # prompt's line first.
+      #
+      def end_of_input
+        puts if interactive?
+        stop_running
+      end
+
+      #
       # Request the engine to stop running.
       #
       def stop_running
@@ -337,6 +380,9 @@ module Gloo
       #
       def quit
         begin
+          # No tick runs while quitting.
+          stop_timers
+
           if app_running?
             @log.debug 'stopping running app...'
             stop_running_app
@@ -351,6 +397,16 @@ module Gloo
         end
 
         @log.info 'Gloo engine is quitting...'
+      end
+
+      #
+      # Stop every timer: nothing scheduled, the clock's thread ended,
+      # and nothing left waiting its turn.
+      #
+      def stop_timers
+        @clock.clear
+        @clock.stop
+        @turns.clear_queue
       end
 
 

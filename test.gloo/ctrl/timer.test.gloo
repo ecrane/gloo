@@ -1,0 +1,112 @@
+#
+# Timer tests: the object only. They never wait for a tick (a test
+# holds the turn while it runs, so a tick couldn't run until it ended);
+# the timing has Ruby unit tests with a clock they set.
+#
+# Each test has its own timer, set an hour out so none goes off during
+# the run, and stops it at the end.
+#
+
+tests.ctrl.timer [can] :
+
+  started [timer] :
+    every [string] : 1 hour
+    on_tick [script] :
+
+  stopped [timer] :
+    after [string] : 1 hour
+    on_tick [script] :
+
+  twice [timer] :
+    every [string] : 60
+    on_tick [script] :
+
+  not_running [timer] :
+    every [string] : 1 hour
+    on_tick [script] :
+
+  restarted [timer] :
+    after [string] : 1 hour
+    on_tick [script] :
+
+  no_interval [timer] :
+    on_tick [script] :
+
+  bad_interval [timer] :
+    every [string] : 1.5 hours
+    on_tick [script] :
+
+  zero [timer] :
+    every [string] : 0
+    on_tick [script] :
+
+  is_not_running_at_first [test] :
+    description [string] : A timer isn't running until it starts.
+    on_test [script] :
+      check ^^.not_running for running?
+      refute "expected a new timer not to be running"
+
+  start_runs_it [test] :
+    description [string] : After start, the timer is running.
+    on_test [script] :
+      tell ^^.started to start
+      check ^^.started for running?
+      assert "expected the timer to be running after start"
+      tell ^^.started to stop
+
+  stop_stops_it [test] :
+    description [string] : After stop, the timer isn't running.
+    on_test [script] :
+      tell ^^.stopped to start
+      tell ^^.stopped to stop
+      check ^^.stopped for running?
+      refute "expected the timer not to be running after stop"
+
+  restart_starts_a_stopped_timer [test] :
+    description [string] : restart starts a timer that wasn't running.
+    on_test [script] :
+      tell ^^.restarted to restart
+      check ^^.restarted for running?
+      assert "expected restart to start the timer"
+      tell ^^.restarted to stop
+
+  second_start_warns [test] :
+    description [string] : A second start warns and leaves the timer running.
+    expect_errors [bool] : true
+    on_test [script] :
+      tell ^^.twice to start
+      tell ^^.twice to start
+      check ^^.twice for running?
+      assert "expected the timer still running after a second start"
+      tell ^^.twice to stop
+
+  stop_when_stopped_warns [test] :
+    description [string] : stop on a timer that isn't running warns.
+    expect_errors [bool] : true
+    on_test [script] :
+      tell ^^.not_running to stop
+      check ^^.not_running for running?
+      refute "expected the timer still not running"
+
+  no_interval_is_an_error [test] :
+    description [string] : A timer with no after or every can't start; it is false.
+    expect_errors [bool] : true
+    on_test [script] :
+      tell ^^.no_interval to start
+      refute "expected it to be false"
+      check ^^.no_interval for running?
+      refute "expected the timer not to be running"
+
+  fraction_with_a_unit_is_an_error [test] :
+    description [string] : An interval of 1.5 hours isn't one (whole numbers only); it is false.
+    expect_errors [bool] : true
+    on_test [script] :
+      tell ^^.bad_interval to start
+      refute "expected it to be false"
+
+  zero_is_an_error [test] :
+    description [string] : An interval of 0 is an error; it is false.
+    expect_errors [bool] : true
+    on_test [script] :
+      tell ^^.zero to start
+      refute "expected it to be false"

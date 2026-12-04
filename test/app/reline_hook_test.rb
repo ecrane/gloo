@@ -141,6 +141,29 @@ class RelineHookTest < BaseEngineTest
     assert_equal 1, warnings.size
   end
 
+  def test_read_line_shows_the_prompt_as_given
+    shown = []
+    with_readline( -> { 'x' }, -> { 'y' } ) do
+      Reline.singleton_class.alias_method( :__stub_readline, :readline )
+      Reline.define_singleton_method( :readline ) { |text, *rest| shown << text; __stub_readline( text, *rest ) }
+      @prompt.read_line( 'cli> ' )
+      @prompt.ask( 'gloo >' )
+    ensure
+      Reline.singleton_class.send( :remove_method, :__stub_readline )
+    end
+    assert_equal [ 'cli> ', 'gloo > ' ], shown
+  end
+
+  def test_read_line_leaves_for_work_too
+    ran = false
+    @engine.turns.add { ran = true }
+    answer = with_readline( -> { raise Gloo::App::Prompt::WorkDue }, -> { 'done' } ) do
+      @prompt.read_line( 'cli> ' )
+    end
+    assert ran
+    assert_equal 'done', answer
+  end
+
   def test_engine_runs_queued_work
     @engine.parser.run 'create n as int : 0'
     @engine.turns.add( :tick ) { @engine.parser.run 'put n + 1 into n' }
