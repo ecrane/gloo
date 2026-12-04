@@ -13,6 +13,10 @@ module Gloo
   module App
     class Prompt
 
+      # The engine's turns (see Gloo::Exec::Turns), given up while
+      # waiting for typed input. Nil when there's no engine.
+      attr_accessor :turns
+
       #
       # Set up Prompt.
       #
@@ -31,7 +35,7 @@ module Gloo
         if default_value
           Reline.pre_input_hook = proc { Reline.insert_text( default_value ) }
         end
-        response = Reline.readline("#{prompt} ", true)
+        response = waiting_for_input { Reline.readline( "#{prompt} ", true ) }
         Reline.pre_input_hook = nil
 
         # I don't like this one because it appends a ':' to the prompt.
@@ -57,8 +61,10 @@ module Gloo
       # 
       def multiline( prompt )
         puts 'To end input, type a period on a line by itself.'
-        text = Reline.readmultiline( "#{prompt} ", true ) do |input|
-          input.split.last == '.'
+        text = waiting_for_input do
+          Reline.readmultiline( "#{prompt} ", true ) do |input|
+            input.split.last == '.'
+          end
         end
     
         return text.lines[0..-2]
@@ -69,7 +75,7 @@ module Gloo
       # Answer is yes or no.
       # 
       def yes?( prompt )
-        value = Ask.confirm "#{prompt} "
+        value = waiting_for_input { Ask.confirm "#{prompt} " }
         return value
       end
 
@@ -77,7 +83,7 @@ module Gloo
       # Show a selection list to choose from.
       # 
       def select( prompt, options )
-        i = Ask.list prompt, options
+        i = waiting_for_input { Ask.list prompt, options }
         return options[ i ]
       end
 
@@ -87,6 +93,16 @@ module Gloo
       # ---------------------------------------------------------------------
 
       private
+
+      #
+      # Wait for typed input: give up the turn while waiting, so
+      # another script can run (see Gloo::Exec::Turns).
+      #
+      def waiting_for_input( &block )
+        return yield unless @turns
+
+        return @turns.give_up( &block )
+      end
 
       #
       # Get the default prompt text.

@@ -10,12 +10,21 @@ module Gloo
     class Runner
 
       #
-      # Dispatch run command to a verb.
+      # Dispatch run command to a verb, in its turn: only one script
+      # runs at a time (see Gloo::Exec::Turns). A run nested inside
+      # another goes straight on.
+      #
+      def self.go( engine, verb )
+        engine.turns.take { go_now( engine, verb ) }
+      end
+
+      #
+      # Dispatch run command to a verb, now.
       # We abstract this out in case there are things
       # that need to be done before or after a verb
       # is done running.
       #
-      def self.go( engine, verb )
+      def self.go_now( engine, verb )
         engine.log.debug "running verb #{verb.type_display}"
         engine.heap.error.start_tracking
         engine.exec_env.verbs.push verb

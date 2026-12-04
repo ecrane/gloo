@@ -152,6 +152,50 @@ class RunnerTest < BaseEngineTest
   #
   # A value in the runaway container.
   #
+  # ---------------------------------------------------------------------
+  #    Turns: one script at a time
+  # ---------------------------------------------------------------------
+
+  def test_a_run_takes_the_turn
+    inside = nil
+    @engine.parser.run 'create s as script : "show 1"'
+    v = @engine.parser.parse_immediate 'run s'
+    v.define_singleton_method( :run ) { inside = @engine.turns.mine? }
+    Gloo::Exec::Runner.go @engine, v
+    assert inside
+    refute @engine.turns.taken?
+  end
+
+  def test_a_nested_run_goes_straight_on
+    @engine.parser.run 'create n as int : 0'
+    @engine.parser.run 'create inner as script : "put n + 1 into n"'
+    @engine.parser.run 'create outer as script : "run inner"'
+    @engine.parser.run 'run outer'
+    assert_equal 1, @engine.heap.root.find_child( 'n' ).value
+    refute @engine.turns.taken?
+  end
+
+  def test_a_run_from_another_thread_waits_its_turn
+    @engine.parser.run 'create n as string : ""'
+    order = Queue.new
+    @engine.turns.take do
+      other = Thread.new do
+        @engine.parser.run 'put "other" into n'
+        order << :other
+      end
+      sleep 0.05
+      order << :first
+      @engine.turns.give_up { other.join }
+    end
+    assert_equal :first, order.pop
+    assert_equal :other, order.pop
+    assert_equal 'other', @engine.heap.root.find_child( 'n' ).value
+  end
+
+  def test_the_prompt_gives_up_the_engines_turn
+    assert_same @engine.turns, @engine.platform.prompt.turns
+  end
+
   def rr_value( name )
     return @engine.heap.root.find_child( 'rr' ).find_child( name ).value
   end

@@ -24,7 +24,7 @@ module Gloo
       QUIT_HINT = "Use 'quit' to stop running gloo.".freeze
       INTERRUPTED_EXIT = 130
 
-      attr_reader :settings, :log, :running_app, :run_error_count
+      attr_reader :settings, :log, :running_app, :run_error_count, :turns
       attr_reader :args, :mode, :running, :platform,
                   :dictionary, :parser, :heap, :factory,
                   :ext_manager, :lib_manager
@@ -47,6 +47,11 @@ module Gloo
         @log = context.log.new( self, @args.quiet? )
         @log.debug "log (class: #{@log.class.name}) in use ..."
         @log.debug "platform (class: #{@platform.class.name}) in use ..."
+
+        # One script at a time (see Gloo::Exec::Turns). The prompt gives
+        # the turn up while it waits for typed input.
+        @turns = Gloo::Exec::Turns.new
+        @platform.prompt.turns = @turns if @platform.respond_to?( :prompt )
 
         @handling_exception = false
         @handling_error = false
