@@ -191,3 +191,58 @@ END
       eval load_beside_demo.s = 'beside'
       assert "expected fixtures/load_beside*.gloo to load from beside this file"
       tell load_beside_demo to unload
+
+  #
+  # One presenter per app: cli, web and desktop can't be loaded together.
+  # Each test starts with neither cli nor web loaded, and unloads both.
+  #
+  a_second_presenter_is_refused [test] :
+    description [string] : load lib web while cli is loaded is an error, and web registers nothing.
+    expect_errors [bool] : true
+    on_test [script] :
+      unload lib web
+      unload lib cli
+      load lib cli
+      put false into ^^.err_fired
+      load lib web
+      eval ^^.err_fired = true
+      assert "expected loading a second presenter to fire on_error"
+      exists? object svr
+      refute "expected web's svr type not to be registered"
+      exists? object shell
+      assert "expected cli's shell type to stay registered"
+      unload lib cli
+
+  the_refusal_leaves_it_false [test] :
+    description [string] : a refused presenter leaves it false.
+    expect_errors [bool] : true
+    on_test [script] :
+      unload lib web
+      unload lib cli
+      load lib cli
+      load lib web
+      refute "expected it to be false after a refused load lib"
+      unload lib cli
+
+  a_presenter_can_follow_an_unloaded_one [test] :
+    description [string] : after unload lib cli, web can be loaded.
+    on_test [script] :
+      unload lib web
+      unload lib cli
+      load lib cli
+      unload lib cli
+      load lib web
+      exists? object svr
+      assert "expected web to load once cli was unloaded"
+      unload lib web
+
+  a_presenter_with_other_libraries [test] :
+    description [string] : a presenter loads alongside libraries that aren't presenters.
+    on_test [script] :
+      unload lib web
+      unload lib cli
+      load lib md
+      load lib cli
+      exists? object shell
+      assert "expected cli to load alongside md"
+      unload lib cli
