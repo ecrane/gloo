@@ -69,7 +69,8 @@ Gem::Specification.new do |spec|
   # 
   spec.add_dependency 'colorize', '~> 1.1.0', '>= 1.1.0'
   spec.add_dependency 'inquirer'
-  spec.add_dependency 'reline'  
+  # Pinned: lib/gloo/app/reline_hook.rb uses Reline internals.
+  spec.add_dependency 'reline', '~> 0.7'
   spec.add_dependency 'terminal-table'
 
 end

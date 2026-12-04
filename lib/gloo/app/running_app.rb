@@ -1,19 +1,36 @@
 # Author::    Eric Crane  (mailto:eric.crane@mac.com)
 # Copyright:: Copyright (c) 2024 Eric Crane.  All rights reserved.
 #
-# The running application object within gloo.
-# It is set and accessed from the engine.
-# There can ever only be one runnign app within the instance of gloo.
+# The running app: the kind of app gloo is running, and the app object
+# that's running it ([shell], [svr], [desktop]; see Gloo::Core::AppObj).
+# The engine always has one. Until an app object starts, it's the
+# interpreter itself, with no object: it runs the files, or the prompt.
+# There is only ever one running app.
 #
 
 module Gloo
   module App
     class RunningApp
 
+      # The kind of app when no app object has started.
+      INTERPRETER = 'interpreter'.freeze
+
+      # The kind of app for an app object that doesn't say (one that
+      # doesn't include Gloo::Core::AppObj yet, like gloo-web's [svr]).
+      APP = 'app'.freeze
+
       attr_reader :obj, :db_time
 
       #
-      # Set up the running app for the given object.
+      # The interpreter as the running app: no app object.
+      #
+      def self.interpreter( engine )
+        return new( nil, engine )
+      end
+
+      #
+      # Set up the running app for the given object, or for the
+      # interpreter when there's none.
       #
       def initialize( obj, engine )
         @engine = engine
@@ -23,17 +40,59 @@ module Gloo
         @db_clients = {}
       end
 
-      # 
-      # Start the running app.
+      #
+      # Is an app object running, rather than the interpreter?
+      #
+      def app?
+        return !@obj.nil?
+      end
+
+      #
+      # The kind of app: the app object's (cli, web, desktop), or
+      # interpreter.
+      #
+      def kind
+        return INTERPRETER unless app?
+        return @obj.app_kind if @obj.respond_to?( :app_kind )
+
+        return APP
+      end
+
+      #
+      # The app's code (for log files and settings), or nil: the app
+      # object's, or for the interpreter, the app folder's name if gloo
+      # was run with one.
+      #
+      def code
+        return @obj.app_code if @obj.respond_to?( :app_code )
+
+        return Gloo::Core::AppObj.folder_code( @engine )
+      end
+
+      #
+      # Can the running app render web pages (gloo-web's [svr])?
+      #
+      def web?
+        return app? && @obj.respond_to?( :embedded_renderer )
+      end
+
+      #
+      # Start the running app: the app object's start. Nothing to start
+      # for the interpreter.
+      #
       def start
+        return unless app?
+
         obj.start
         @log.debug "running app started for #{@obj.pn}"
       end
 
       #
-      # The running app has been stopped.
+      # The running app has been stopped: the app object's stop.
       #
       def stop
+        return unless app?
+
         obj.stop
         @log.debug "running app stopped for #{@obj.pn}"
       end
@@ -86,7 +145,10 @@ module Gloo
       # Create a table renderer if the web server core lib is loaded.
       #
       def create_table_renderer
-        # if exists 
+        # Only a web app renders tables (and the interpreter is always
+        # a running app now).
+        return nil unless web?
+
         return WebSvr::TableRenderer.new( @engine )
       end
 

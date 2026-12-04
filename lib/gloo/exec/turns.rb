@@ -126,12 +126,17 @@ module Gloo
       end
 
       #
-      # Run the waiting work, in order, each in its turn, including
-      # work queued while this runs. Returns how many ran.
+      # Run the work that was waiting when this started, in order, each
+      # in its turn. Work queued while it runs waits for the next call,
+      # so slow work that comes due again can't keep the prompt from
+      # reading what's typed. Returns how many ran.
       #
       def run_queued
         count = 0
-        while ( item = next_item )
+        queued_count.times do
+          item = next_item
+          break unless item
+
           take { item.last.call }
           count += 1
         end

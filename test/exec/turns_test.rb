@@ -163,13 +163,16 @@ class TurnsTest < BaseTest
     assert inside
   end
 
-  def test_work_queued_while_running_runs_too
+  def test_work_queued_while_running_waits_for_the_next_call
     order = []
     @turns.add do
       order << :first
       @turns.add { order << :second }
     end
-    assert_equal 2, @turns.run_queued
+    assert_equal 1, @turns.run_queued
+    assert_equal %i[first], order
+
+    assert_equal 1, @turns.run_queued
     assert_equal %i[first second], order
   end
 

@@ -184,7 +184,7 @@ module Gloo
           return nil
         end
 
-        if @engine.running_app&.obj&.embedded_renderer
+        if @engine.web_app_running? && @engine.running_app.obj.embedded_renderer
           return_value = @engine.running_app.obj.embedded_renderer.render result, params_hash
         else
           return_value = result

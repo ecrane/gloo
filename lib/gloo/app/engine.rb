@@ -51,13 +51,19 @@ module Gloo
         # One script at a time (see Gloo::Exec::Turns). The prompt gives
         # the turn up while it waits for typed input.
         @turns = Gloo::Exec::Turns.new
-        @platform.prompt.turns = @turns if @platform.respond_to?( :prompt )
+        if @platform.respond_to?( :prompt )
+          @platform.prompt.turns = @turns
+          @platform.prompt.on_idle = method( :run_queued )
+        end
 
         @handling_exception = false
         @handling_error = false
         @run_error_count = 0
         @interrupted = false
         @interrupt_location = nil
+
+        # Until an app object starts, the interpreter is the running app.
+        @running_app = Gloo::App::RunningApp.interpreter( self )
         @log.debug 'engine intialized...'
       end
 
@@ -286,7 +292,19 @@ module Gloo
             next
           end
           run_interruptible { process_cmd }
+
+          # Work that came due while the command ran (merged ticks),
+          # unless the command was quit.
+          run_queued if @running
         end
+      end
+
+      #
+      # Run the work that came due (timer ticks), each in its turn.
+      # Ctrl-C stops it, like any run.
+      #
+      def run_queued
+        run_interruptible { @turns.run_queued }
       end
 
       #
@@ -400,27 +418,37 @@ module Gloo
       #    Running app within gloo
       # ---------------------------------------------------------------------
 
-      # 
-      # Set the running app object within gloo.
-      # 
+      #
+      # Make the given app object the running app, and start it.
+      #
       def start_running_app( obj )
         @running_app = Gloo::App::RunningApp.new( obj, self )
         @running_app.start
       end
 
-      # 
-      # Stop the running app object within gloo.
-      # 
+      #
+      # Stop the running app object; the interpreter is the running app
+      # again.
+      #
       def stop_running_app
-        @running_app.stop if @running_app
-        @running_app = nil
+        app = @running_app
+        @running_app = Gloo::App::RunningApp.interpreter( self )
+        app&.stop
       end
 
-      # 
-      # Is there a running app?
-      # 
+      #
+      # Has an app object ([shell], [svr], [desktop]) started? False
+      # while the interpreter is the running app.
+      #
       def app_running?
-        return @running_app ? true : false
+        return @running_app.app?
+      end
+
+      #
+      # Is the running app a web app, which can render pages?
+      #
+      def web_app_running?
+        return @running_app.web?
       end
 
 

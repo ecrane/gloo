@@ -79,7 +79,7 @@ module Gloo
         expr = Gloo::Expr::Expression.new( @engine, @tokens.params )
         to_site = expr.evaluate
 
-        if @engine.app_running?
+        if @engine.web_app_running?
           @engine.exec_env.running_script.break_out
           @engine.running_app.obj.redirect_hard = to_site
         else
@@ -93,7 +93,7 @@ module Gloo
       # 
       def redirect_to_target
         # TODO: Use a better way to determine if the target is a page or a script.
-        if @engine.app_running? && ( @target_obj.class.name == 'Objs::Page' )
+        if @engine.web_app_running? && ( @target_obj.class.name == 'Objs::Page' )
           redirect_to_page
         elsif @target_obj.can_receive_message?( RUN_MESSAGE )
           redirect_to_script
@@ -119,7 +119,7 @@ module Gloo
       # This requires a running web server.
       # 
       def redirect_to_page
-        if @engine.app_running?
+        if @engine.web_app_running?
           @engine.exec_env.running_script.break_out
           @engine.running_app.obj.redirect = @target_obj
         else

@@ -17,6 +17,15 @@ module Gloo
       # waiting for typed input. Nil when there's no engine.
       attr_accessor :turns
 
+      # Runs the queued work (Engine#run_queued) while waiting at the
+      # prompt. Nil when there's no engine.
+      attr_accessor :on_idle
+
+      class << self
+        # The prompt waiting for a line now, if any (see RelineHook).
+        attr_accessor :waiting
+      end
+
       #
       # Set up Prompt.
       #
@@ -26,26 +35,46 @@ module Gloo
       end
 
       #
+      # Raised by the Reline hook to leave the prompt when work is
+      # queued (a timer tick). Not a StandardError, so nothing between
+      # the hook and ask catches it.
+      #
+      class WorkDue < Exception; end
+
+      #
       # Show the prompt and get input.
       # Use the default prompt if none is provided.
       #
+      # Work that comes due while waiting (a timer tick) runs where the
+      # prompt was, and then the prompt is shown again below its output
+      # with what was typed, so the work can use a prompt of its own.
+      #
       def ask( prompt = nil, default_value = nil )
         prompt ||= default_prompt
+        typed = default_value
+        point = nil
 
-        if default_value
-          Reline.pre_input_hook = proc { Reline.insert_text( default_value ) }
+        loop do
+          begin
+            return read_line( prompt, typed, point )
+          rescue WorkDue
+            typed = Reline.line_buffer.to_s
+            point = Reline.point
+            run_work
+          end
         end
-        response = waiting_for_input { Reline.readline( "#{prompt} ", true ) }
-        Reline.pre_input_hook = nil
+      end
 
-        # I don't like this one because it appends a ':' to the prompt.
-        # response = Ask.input prompt
+      #
+      # Called by the Reline hook every 10ms while waiting for a line:
+      # if work is queued, clear the prompt and leave it, so ask can run
+      # the work. Not while work run from a prompt is still running.
+      #
+      def leave_for_work( editor )
+        return if @running_work || @on_idle.nil? || !@turns&.queued?
 
-        # This was just the brute force way to do it.
-        # puts prompt
-        # return $stdin.gets.chomp
-
-        return response
+        RelineHook.clear_prompt( editor )
+        raise WorkDue
       end
 
       #
@@ -87,12 +116,51 @@ module Gloo
         return options[ i ]
       end
 
-
       # ---------------------------------------------------------------------
       #    Private Functions
       # ---------------------------------------------------------------------
 
       private
+
+      #
+      # Read a line, starting with the text given (what was typed
+      # before the prompt was left for work) and the cursor where it was.
+      #
+      def read_line( prompt, typed, point )
+        unless typed.to_s.empty?
+          Reline.pre_input_hook = proc do
+            Reline.insert_text( typed )
+            Reline.point = point if point
+          end
+        end
+        return reading_line { Reline.readline( "#{prompt} ", true ) }
+      ensure
+        Reline.pre_input_hook = nil
+      end
+
+      #
+      # Run the queued work, its output where the prompt was. A prompt
+      # inside the work doesn't leave for more work until it's done.
+      #
+      def run_work
+        @running_work = true
+        @on_idle.call
+        RelineHook.finish_line
+      ensure
+        @running_work = false
+      end
+
+      #
+      # Wait for a line typed at a Reline prompt: give up the turn, and
+      # leave for queued work while waiting (see RelineHook).
+      #
+      def reading_line( &block )
+        outer = Prompt.waiting
+        Prompt.waiting = self
+        return waiting_for_input( &block )
+      ensure
+        Prompt.waiting = outer
+      end
 
       #
       # Wait for typed input: give up the turn while waiting, so
