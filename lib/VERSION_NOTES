@@ -1,3 +1,12 @@
+7.5 - 2026.12.04
+ - Adds support for upcoming gloo-desktop core library.
+ - Adds a timer object.
+ - Internal chnages for running app and present support.
+ - Support around scripts running first in first out (from different threads).
+ - Adds relative referencing ^[type] to go up to the closest object of a type.
+ - Adds app config and logs for running apps.
+
+
 7.4.1 - 2026.12.01
  - Fix for literal strings will be frozen warning.
  - Getting started adds note about Ruby 4.
