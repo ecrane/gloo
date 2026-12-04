@@ -142,7 +142,10 @@ module Gloo
             "#{WRONG_NUM_ARGS_ERR} — load expects 2 or 3 arguments (the verb, an optional reference type, and the file/ext/lib name).",
             'File not found: {name} — The file name given could not be ' \
               'resolved to a gloo file in any of the places it is ' \
-              'looked for.'
+              'looked for.',
+            "#{format( Gloo::Plugin::LibManager::PRESENTER_ERR, '{name}', '{other}' )} — " \
+              'web, cli and desktop are presenters, and an app picks one. Nothing of the ' \
+              'library is loaded, and it is false. Unload the other first to switch.'
           ],
           :notes => 'Several files can contribute to one container: ' \
             'declare it in each file and add different children, and ' \
@@ -162,7 +165,10 @@ module Gloo
             "non-empty doc wins, same as the first value.\n\n" \
             'A library or extension stays loaded until it is unloaded ' \
             '(unload lib, unload ext); loading one that is already ' \
-            'loaded does nothing.',
+            "loaded does nothing.\n\n" \
+            'The presenter libraries (web, cli and desktop) are the ' \
+            'ways an app presents itself, and an app uses only one: ' \
+            'loading one while another is loaded is an error.',
           :examples => <<~EXAMPLES.strip
             # Next to this file (or the app folder, in App mode)
             > load parts/helpers

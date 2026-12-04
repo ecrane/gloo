@@ -60,4 +60,105 @@ class HereTest < BaseEngineTest
     assert_equal false, @engine.heap.it.value
   end
 
+
+  # ---------------------------------------------------------------------
+  #    ^[type]: up to the nearest object of a type
+  # ---------------------------------------------------------------------
+
+  def test_nearest_type_is_recognised
+    assert_equal 'document', Gloo::Core::Here.nearest_type( '^[document]' )
+    assert_equal 'can', Gloo::Core::Here.nearest_type( '^[CAN]' )
+    assert_nil Gloo::Core::Here.nearest_type( '^^' )
+    assert_nil Gloo::Core::Here.nearest_type( '^[]' )
+    assert_nil Gloo::Core::Here.nearest_type( '^[a b]' )
+  end
+
+  def test_climbs_to_the_nearest_of_the_type
+    make_doc
+    @engine.parser.run 'create doc.panel.inner.s as script : "show ^[repeat].title"'
+    @engine.parser.run 'run doc.panel.inner.s'
+    assert_equal 'Book A', @engine.heap.it.value
+  end
+
+  def test_the_short_typename_works
+    make_doc
+    @engine.parser.run 'create doc.panel.inner.s as script : "show ^[can].mark"'
+    @engine.parser.run 'create doc.panel.inner.mark as string : "inner"'
+    @engine.parser.run 'run doc.panel.inner.s'
+    # The nearest can is the script's own parent.
+    assert_equal 'inner', @engine.heap.it.value
+  end
+
+  def test_the_long_typename_works
+    make_doc
+    @engine.parser.run 'create doc.panel.inner.mark as string : "inner"'
+    @engine.parser.run 'create doc.panel.inner.s as script : "show ^[container].mark"'
+    @engine.parser.run 'run doc.panel.inner.s'
+    assert_equal 'inner', @engine.heap.it.value
+  end
+
+  def test_the_type_ignores_case
+    make_doc
+    @engine.parser.run 'create doc.panel.inner.s as script : "show ^[REPEAT].title"'
+    @engine.parser.run 'run doc.panel.inner.s'
+    assert_equal 'Book A', @engine.heap.it.value
+  end
+
+  def test_the_object_itself_counts
+    make_doc
+    @engine.parser.run 'create doc.panel.inner.s as script : ""'
+    s = @engine.heap.root.find_child( 'doc' ).find_child( 'panel' ).find_child( 'inner' ).find_child( 's' )
+    assert_same s, Gloo::Core::Here.nearest_of_type( s, 'script' )
+    assert_same s.parent, Gloo::Core::Here.nearest_of_type( s, 'can' )
+    assert_nil Gloo::Core::Here.nearest_of_type( s, 'timer' )
+  end
+
+  def test_the_reference_alone_is_the_object
+    make_doc
+    @engine.parser.run 'create doc.panel.inner.s as script : "check ^[repeat] for contains?"'
+    @engine.parser.run 'run doc.panel.inner.s'
+    assert_equal true, @engine.heap.it.value
+  end
+
+  def test_put_into_the_nearest_of_a_type
+    make_doc
+    @engine.parser.run %q(create doc.panel.inner.s as script : "put 'Book B' into ^[repeat].title")
+    @engine.parser.run 'run doc.panel.inner.s'
+    assert_equal 'Book B', @engine.heap.root.find_child( 'doc' ).find_child( 'title' ).value
+  end
+
+  def test_no_object_of_the_type_is_not_found
+    make_doc
+    @engine.parser.run 'create doc.panel.inner.s as script : "show ^[timer].x"'
+    errors = capture_errors { @engine.parser.run 'run doc.panel.inner.s' }
+    assert_equal 1, errors.size
+    assert_includes errors.first, "'^[timer].x' was not found"
+  end
+
+  def test_outside_a_script_finds_nothing
+    make_doc
+    assert_nil Gloo::Core::Pn.new( @engine, '^[repeat].title' ).resolve
+  end
+
+  def test_in_an_alias
+    make_doc
+    @engine.parser.run 'create doc.panel.inner.t as alias : "^[repeat].title"'
+    @engine.parser.run 'create doc.panel.inner.s as script : "show ^.t"'
+    @engine.parser.run 'run doc.panel.inner.s'
+    assert_equal 'Book A', @engine.heap.it.value
+  end
+
+  private
+
+  #
+  # doc, a repeat, with a title, and a can two levels down:
+  # doc.panel.inner.
+  #
+  def make_doc
+    @engine.parser.run 'create doc as repeat'
+    @engine.parser.run 'create doc.title as string : "Book A"'
+    @engine.parser.run 'create doc.panel as can'
+    @engine.parser.run 'create doc.panel.inner as can'
+  end
+
 end

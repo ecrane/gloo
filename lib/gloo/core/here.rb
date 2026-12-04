@@ -4,12 +4,19 @@
 # Here helper class,
 # used to resolve relative referencing.
 #
+#   ^.x, ^^.x   up one parent per ^ from the running script
+#   ^[type].x   up to the nearest object of that type: the running
+#               script itself, then its parents (eg. ^[document])
+#
 
 module Gloo
   module Core
     class Here
 
       HERE = '^'.freeze
+
+      # ^[type]: the nearest object of a type (name or short name).
+      NEAREST_OF_TYPE = /\A\^\[\s*([^\]\s]+)\s*\]\z/
 
       #
       # Does the pathname start with here reference?
@@ -30,11 +37,63 @@ module Gloo
         here = pn.elements.first
         remainder = pn.elements[ 1..-1 ].join( '.' )
 
-        here.length.times { target = target&.parent }
+        type = nearest_type( here )
+        if type
+          target = nearest_of_type( target, type )
+        else
+          here.length.times { target = target&.parent }
+        end
         return unless target
 
-        full_path = target.pn.empty? ? remainder : "#{target.pn}.#{remainder}"
+        full_path = join( target.pn, remainder )
         pn.set_to full_path
+      end
+
+      #
+      # The type named in a ^[type] reference, downcased, or nil if the
+      # element isn't one.
+      #
+      def self.nearest_type( element )
+        match = NEAREST_OF_TYPE.match( element )
+        return match ? match[ 1 ].downcase : nil
+      end
+
+      #
+      # The nearest object of the given type: the object itself, then
+      # its parents. Nil if none is.
+      #
+      def self.nearest_of_type( obj, type )
+        while obj
+          return obj if of_type?( obj, type )
+
+          obj = obj.parent
+        end
+        return nil
+      end
+
+      #
+      # Is the object of the given type (its type's name or short name,
+      # as written in a declaration)?
+      #
+      def self.of_type?( obj, type )
+        klass = obj.class
+        return false unless klass.respond_to?( :typename )
+
+        short = klass.respond_to?( :short_typename ) ? klass.short_typename : nil
+        names = [ klass.typename, short ].compact.map { |n| n.to_s.downcase }
+        return names.include?( type )
+      end
+
+      #
+      # The full path: the object's path, then the rest. The root's
+      # path is empty, and a reference to the object itself has no rest.
+      #
+      def self.join( path, remainder )
+        return Pn::ROOT if path.empty? && remainder.empty?
+        return remainder if path.empty?
+        return path if remainder.empty?
+
+        return "#{path}.#{remainder}"
       end
 
     end

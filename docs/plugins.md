@@ -36,6 +36,20 @@ When working on a core library, `load lib` loads the installed gem, not the copy
 RUBYLIB="$(pwd)/lib" gloo --test test/
 ```
 
+### One Presenter per App
+
+Three core libraries are **presenters**, the ways an app presents itself: `web` (gloo-web), `cli` (gloo-cli) and `desktop` (gloo-desktop, still to come). An app uses only one, so a presenter can't be loaded while another is:
+
+```
+> load lib web
+> load lib cli
+Could not load lib cli: lib web is already loaded, and an app can use only one of web, cli and desktop.
+```
+
+Nothing of the refused library is loaded, and `it` is `false`. Unload the first (`unload lib web`) to switch. Other libraries (`db`, `md`, `yaml`, ...) load alongside any presenter.
+
+Each presenter can then use the natural names for its objects (`form`, `field`, `menu`, `confirm`) without clashing with another's. `show` and `log` work with every presenter.
+
 ### Available Core Libraries
 
 - **CLI** — Use the `gloo-cli` gem when building CLI applications.

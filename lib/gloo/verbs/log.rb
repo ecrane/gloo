@@ -17,7 +17,7 @@ module Gloo
       def run
         if @tokens.token_count > 1
           if is_clear_cmd?
-            @engine.log.clear
+            @engine.log.clear app_code
           else
             write_to_log
           end
@@ -54,8 +54,19 @@ module Gloo
         # is false.
         result, ok = evaluate_expr( @tokens.params )
         level = log_level_specified( result )
-        @engine.log.write result, level
+        @engine.log.write_app app_code, result, level
         @engine.heap.it.set_to( ok ? result : false )
+      end
+
+      #
+      # The code of the app whose own files a log statement writes to:
+      # the running app's, once an app object has started. Nil before
+      # that, so lines logged while the app loads go to gloo's files.
+      #
+      def app_code
+        return nil unless @engine.app_running?
+
+        return @engine.running_app.code
       end
 
       # 
@@ -97,7 +108,8 @@ module Gloo
         {
           :name => KEYWORD,
           :shortcut => KEYWORD_SHORT,
-          :description => 'Write to the standard gloo log, or to the gloo error log.',
+          :description => 'Write to the standard gloo log, or to the gloo error log. ' \
+            "In a running app with a code, write to the app's own log files instead.",
           :syntax => [ 'log {target} ({level})' ],
           :parameters => [
             '{target} — The message that will be written to the log. ' \
@@ -112,8 +124,19 @@ module Gloo
             'worked out so far is still logged, but it is false. A ' \
             'level that can\'t be worked out falls back to debug.',
           :notes => "Use `log clear` from the CLI to clear out both the " \
-            "standard log and the error log.\n\n" \
-            "> log clear",
+            "standard log and the error log. In a running app with a " \
+            "code, it clears the app's own two files instead, and " \
+            "leaves gloo's alone.\n\n" \
+            "> log clear\n\n" \
+            "Once an app object (a gloo-cli shell, for one) has started, " \
+            "log writes to the app's own files, named by its code: " \
+            "{code}.log, and {code}.error.log for warnings and errors, " \
+            "next to gloo's. Everything else gloo logs, and anything " \
+            "logged before the app starts, stays in gloo.log and " \
+            "error.log. A log with no level is debug, so like gloo's own " \
+            "debug lines it's written only when the debug setting is on; " \
+            "give it a level, log 'started' (info), to always write it. " \
+            "See Application, Logging.",
           :examples => <<~EXAMPLES.strip
             #
             # Show multiple messages in loggers

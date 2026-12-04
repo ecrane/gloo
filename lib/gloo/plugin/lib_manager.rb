@@ -15,6 +15,8 @@ module Gloo
 
       PINNED_ERR = "Could not unload library '%s': gloo loaded it itself, so it stays loaded.".freeze
       IN_USE_ERR = "Could not unload library '%s': objects of its types are on the heap (%s).".freeze
+      PRESENTER_ERR = 'Could not load lib %s: lib %s is already loaded, ' \
+                      'and an app can use only one of web, cli and desktop.'.freeze
 
       #
       # Set up the library manager.
@@ -26,7 +28,17 @@ module Gloo
         @registrations = {}
         # Libraries gloo loaded itself; unloading them is an error.
         @pinned = []
+        # The presenter library loaded (web, cli, desktop), if any: an
+        # app can use only one.
+        @presenter = nil
         @engine.log.debug 'library manager initialized...'
+      end
+
+      #
+      # The presenter library loaded (web, cli, desktop), or nil.
+      #
+      def presenter
+        return @presenter
       end
 
       # 
@@ -101,6 +113,8 @@ module Gloo
         @engine.log.debug "Looking for library entry point class to register: #{class_name}"
         begin
           plugin_class = Object.const_get( class_name )
+          return unless presenter_allowed?( name, plugin_class )
+
           inst = plugin_class.new
           lib_cb = Callback.new( @engine )
           @registrations[ name ] = lib_cb
@@ -110,6 +124,25 @@ module Gloo
         end
       end
 
+
+      #
+      # A presenter (web, cli, desktop) can't be loaded while another
+      # is: report it, and forget the library, so nothing is registered.
+      # Otherwise note the presenter. True if loading can go on.
+      #
+      def presenter_allowed?( name, plugin_class )
+        return true unless plugin_class.respond_to?( :presenter? ) && plugin_class.presenter?
+
+        if @presenter && @presenter != name
+          @engine.err format( PRESENTER_ERR, name, @presenter )
+          @engine.heap.it.set_to false
+          @libraries.delete( name )
+          return false
+        end
+
+        @presenter = name
+        return true
+      end
 
       #
       # Is the library one gloo loaded itself (see load_lib)?
@@ -148,6 +181,8 @@ module Gloo
         cb&.unregister
         @registrations.delete( name )
         @libraries.delete( name )
+        # Another presenter can be loaded now.
+        @presenter = nil if @presenter == name
         @engine.log.debug "Core library unloaded: #{name}"
         return true
       end

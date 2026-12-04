@@ -37,3 +37,57 @@ tests.lang.here [can] :
 
       eval ^^.r3 = 'level 1'
       assert "expected ^^^ to be the grandparent container"
+
+#
+# ^[type] climbs to the nearest object of that type: the running script
+# itself, then its parents. The type is written as in a declaration
+# (its name or short name).
+#
+tests.lang.nearest [can] :
+
+  r [string] :
+
+  doc [repeat] :
+    title [string] : Book A
+    panel [can] :
+      inner [can] :
+        mark [string] : inner
+        show_title [script] :
+          put ^[repeat].title into tests.lang.nearest.r
+        show_mark [script] :
+          put ^[can].mark into tests.lang.nearest.r
+        set_title [script] :
+          put 'Book B' into ^[repeat].title
+        missing [script] :
+          put ^[timer].x into tests.lang.nearest.r
+
+  finds_the_nearest_of_a_type [test] :
+    description [string] : ^[repeat] is the nearest repeat above the script, however deep.
+    on_test [script] :
+      tell ^^.doc.panel.inner.show_title to run
+      eval ^^.r = 'Book A'
+      assert "expected the repeat's title"
+
+  the_nearest_is_the_closest [test] :
+    description [string] : ^[can] is the closest can: the script's own container here.
+    on_test [script] :
+      tell ^^.doc.panel.inner.show_mark to run
+      eval ^^.r = 'inner'
+      assert "expected the closest can"
+
+  put_into_the_nearest [test] :
+    description [string] : A value can be put through ^[type].
+    on_test [script] :
+      tell ^^.doc.panel.inner.set_title to run
+      eval ^^.doc.title = 'Book B'
+      assert "expected the title changed through ^[repeat]"
+      put 'Book A' into ^^.doc.title
+
+  none_of_the_type_is_not_found [test] :
+    description [string] : With no object of the type above, the path isn't found.
+    expect_errors [bool] : true
+    on_test [script] :
+      put '' into ^^.r
+      tell ^^.doc.panel.inner.missing to run
+      eval ^^.r = ''
+      assert "expected nothing put"

@@ -70,6 +70,9 @@ module Gloo
 
         # Until an app object starts, the interpreter is the running app.
         @running_app = Gloo::App::RunningApp.interpreter( self )
+
+        # Value changes are announced unless made inside without_sync.
+        @quiet_sync = 0
         @log.debug 'engine intialized...'
       end
 
@@ -479,6 +482,9 @@ module Gloo
       #
       def start_running_app( obj )
         @running_app = Gloo::App::RunningApp.new( obj, self )
+
+        # Your settings for the app override its defaults before it runs.
+        Gloo::App::AppSettings.new( self, @running_app.code ).apply
         @running_app.start
       end
 
@@ -505,6 +511,40 @@ module Gloo
       #
       def web_app_running?
         return @running_app.web?
+      end
+
+
+      # ---------------------------------------------------------------------
+      #    Value changes
+      # ---------------------------------------------------------------------
+
+      #
+      # An object's value changed (Obj#value=): tell the running app, so
+      # a control showing the object can update. Not inside without_sync.
+      #
+      def value_changed( obj )
+        return if @quiet_sync.positive?
+
+        @running_app&.value_changed( obj )
+      end
+
+      #
+      # Run the block with value changes made quietly, not announced: a
+      # change that comes from a control (so it doesn't sync back to the
+      # same control). Nests.
+      #
+      def without_sync
+        @quiet_sync += 1
+        yield
+      ensure
+        @quiet_sync -= 1
+      end
+
+      #
+      # Are value changes being made quietly now?
+      #
+      def quiet_sync?
+        return @quiet_sync.positive?
       end
 
 

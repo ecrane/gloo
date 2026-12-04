@@ -37,7 +37,20 @@ module Gloo
         @log = @engine.log
         @obj = obj
 
+        # Does the app object want to hear about value changes? Asked
+        # once here, so each change costs one check.
+        @listens = !obj.nil? && obj.respond_to?( :value_changed )
+
         @db_clients = {}
+      end
+
+      #
+      # An object's value changed: tell the app object, if it listens
+      # (gloo-desktop updates the control showing the object). Nothing
+      # for the interpreter.
+      #
+      def value_changed( obj )
+        @obj.value_changed( obj ) if @listens
       end
 
       #

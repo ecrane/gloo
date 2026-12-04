@@ -374,6 +374,22 @@ A single use of `^` means: refer to an object at the same level as the running s
 
 Use of two `^^` here references means to go up a level, and so forth.
 
+### Up to the Nearest of a Type
+
+Counting carets breaks when the tree changes: a script deep inside a window, reaching the window's data with `^^^^^^.title`, has to be counted again whenever a panel is added or removed. **`^[type]`** climbs instead to the nearest object of that type: the running script itself, then its container, then that container's, and so on, until one is of the type. The type is written as in a declaration, by its name or short name (`^[container]` or `^[can]`), in any case.
+
+```gloo
+doc [repeat] :
+  title [string] : Book A
+  panel [can] :
+    inner [can] :
+      on_click [script] :
+        show ^[repeat].title          # Book A, however deep the script is
+        put 'Book B' into ^[repeat].title
+```
+
+In an app, the type is usually the app's own: `^[page]` from deep in a gloo-web partial, or `^[document]` from a control in a gloo-desktop window (still to come). `^[type]` is always the first part of a path, and works anywhere `^` does, aliases included. On its own, it's the object found (`check ^[repeat] for contains?`). If no object above the script is of the type, the path isn't found, like any other.
+
 See also: Pathname.
 
 ## It

@@ -289,6 +289,39 @@ gloo:
   theme: dark
 ```
 
+### An App's Settings
+
+An app can keep the settings you choose in `~/gloo/config/{code}.settings.gloo`, next to `gloo.yml`, overriding the defaults in its own files. The code is the app object's `code` child, or the app's folder name when that's blank (see The Running App and Timers). For example, how often Scriptorium's Random Quote rotates:
+
+```gloo
+# ~/gloo/app/scriptorium/app/consts.gloo -- the default
+ROTATE_SECONDS [int] : 900
+
+# ~/gloo/config/scriptorium.settings.gloo -- your choice
+ROTATE_SECONDS [int] : 600
+```
+
+The settings file is written like the declarations it overrides, but it isn't loaded like other files (where the first declaration of a name wins). When the app object starts (`tell sh to start`), after the app's own files are loaded and before its loop begins, each object in the settings file sets the value of the object at the same path in the app. Usually settings are flat constants at the top level, like the app's own `consts.gloo`, as in the example above. A setting inside containers is written inside the same containers:
+
+```gloo
+# ~/gloo/config/timer.settings.gloo
+start [can] :
+  TEA_TIME [string] : 3 minutes
+```
+
+The app's object converts the value as it would any other (`'600'` into an integer, for an `int`). A setting the app doesn't have is a warning (`Setting 'X' in svt.settings.gloo isn't in the app; it was ignored.`), and nothing is created. Nothing in the settings file runs. With no settings file, or an app with no code, the defaults stand.
+
+Secrets and keys go in a second file, `{code}.private.gloo`, written the same way:
+
+| File | In `~/gloo`'s git | For |
+| - | - | - |
+| `{code}.settings.gloo` | Yes, shared between machines | Your choices, the same everywhere |
+| `{code}.private.gloo` | No (`config/*.private.gloo` is ignored) | Secrets, keys, and anything for this machine only |
+
+Both are optional. The settings file is applied first and the private file second, so when both set the same path, the private value wins.
+
+Because settings are applied when the app object starts, anything done before that, such as starting a timer in `on_load` before `tell sh to start`, sees the defaults. Read settings after the app object starts.
+
 ## Color Theme
 
 Gloo colors its console output (prompts, `help settings`, warnings/errors, listings, the help shell) to be readable against a terminal background. There's no auto-detection — set `theme: dark` or `theme: light` in `gloo.yml` to match your terminal, and it applies everywhere at once. Defaults to `dark` if unset or set to anything else.
@@ -319,6 +352,23 @@ Example tail command to watch the gloo log:
 ```shell
 tail -f ~/gloo/logs/gloo.log
 tail -f ~/gloo/logs/error.log
+```
+
+### An App's Own Logs
+
+An app can have its own log files, for **its own `log` statements**. Once an app object (a gloo-cli `shell`, for one) has started, `log` writes to `{code}.log`, and warnings and errors to `{code}.error.log` too, in the same folder as gloo's. The code is the app object's `code` child, or the app's folder name when that's blank (see The Running App and Timers).
+
+| Written by | Messages | Errors and warnings |
+| - | - | - |
+| The app (its `log` statements) | `svt.log` | `svt.error.log` |
+| Everything else | `gloo.log` | `error.log` |
+
+Everything else stays in gloo's files: errors gloo reports (a line that fails, a `throw`), and anything logged before the app object starts, such as `log` lines in `start.gloo` while it loads the app's files. An app with no code (a script run without `--app`, with no `code` child) logs to gloo's files too.
+
+An app's warnings and errors show on the console and count in a test run's summary just as gloo's do, and debug lines need the `debug` setting, as gloo's do. A `log` with no level is a debug line, so to always write a line give it a level: `log 'tea started' (info)`. `log clear` in a running app clears only the app's own files; gloo's are left alone.
+
+```shell
+tail -f ~/gloo/logs/svt.log
 ```
 
 ## Help

@@ -11,8 +11,7 @@ module Gloo
 
       MISSING_PARAM_ERR = 'Missing parameter!'.freeze
 
-      attr_accessor :value
-      attr_reader :children, :parent
+      attr_reader :value, :children, :parent
 
       # The object's documentation: the cleaned comment block declared
       # immediately above it in its source file (Source::ObjNode#doc),
@@ -21,6 +20,17 @@ module Gloo
       # there's no verb/message path to change it, so it can't drift
       # from what the file actually says.
       attr_accessor :doc
+
+      #
+      # Set the object's value, and announce the change to the running
+      # app (so a control showing it can update at once), unless the
+      # change is made quietly (Engine#without_sync). Every write to a
+      # heap object's value comes here: set_value and put both end in it.
+      #
+      def value=( new_value )
+        @value = new_value
+        @engine&.value_changed( self )
+      end
 
       #
       # Set up the object.

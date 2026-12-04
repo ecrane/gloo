@@ -81,6 +81,16 @@ module Gloo
       end
 
       #
+      # The code as part of a file name ({code}.log,
+      # {code}.settings.gloo, {code}.private.gloo): anything but letters,
+      # digits, '-', '_' and '.' becomes '_', so a code can't reach
+      # outside its folder.
+      #
+      def self.file_code( code )
+        return code.to_s.strip.gsub( /[^\w.-]/, '_' )
+      end
+
+      #
       # The code taken from the app's folder (gloo --app {folder}), or
       # nil when gloo wasn't run with an app folder.
       #

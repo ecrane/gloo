@@ -118,7 +118,7 @@ module Gloo
           :parameters => [
             '{new.object.path} — The path and name of the new object. ' \
               'Like any path, it can start from the root, from here in ' \
-              'a script (^.box.new, ^^.new), or from the context (@.new).',
+              'a script (^.box.new, ^^.new, ^[can].new), or from the context (@.new).',
             '{type} — The type of the new object. Optional; if not provided the object will be untyped.',
             Gloo::Core::Verb::COMPUTED_PATH_DOC,
             "{value} — The initial value for the new object. Optional; if not provided the object will have the default value for the type."
