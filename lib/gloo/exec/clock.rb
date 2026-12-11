@@ -128,12 +128,16 @@ module Gloo
 
         count = 0
         due.each do |entry|
-          # Its key may still be waiting from before a restart; then try
-          # again at the next check.
-          next unless @turns.add( entry.key ) { run_entry( entry ) }
-
+          # Marked queued before it's added: the main thread may run it
+          # (and reschedule it, clearing the mark) before add returns.
           @lock.synchronize { entry.queued = true }
-          count += 1
+          if @turns.add( entry.key ) { run_entry( entry ) }
+            count += 1
+          else
+            # Its key is still waiting from before a restart: try again
+            # at the next check.
+            @lock.synchronize { entry.queued = false }
+          end
         end
         return count
       end

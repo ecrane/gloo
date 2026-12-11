@@ -121,6 +121,29 @@ class ClockTest < BaseTest
     assert_equal 1, @clock.check
   end
 
+  #
+  # Turns that run work the moment it's added: the main thread running
+  # a tick before the clock's thread, which queued it, carries on.
+  #
+  class EagerTurns
+    def add( _key = nil )
+      yield
+      return true
+    end
+  end
+
+  def test_every_keeps_going_when_it_runs_before_check_carries_on
+    clock = Gloo::Exec::Clock.new( EagerTurns.new, now: -> { @time }, thread: false )
+    clock.every( :refresh, 10 ) { @ran << @time }
+    @time += 10
+    clock.check
+    assert_equal 10, clock.next_due_in
+
+    @time += 10
+    clock.check
+    assert_equal [ 110.0, 120.0 ], @ran
+  end
+
   # ---------------------------------------------------------------------
   #    Cancelling and replacing
   # ---------------------------------------------------------------------
