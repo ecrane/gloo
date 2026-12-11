@@ -40,6 +40,13 @@ tests.ctrl.timer [can] :
     every [string] : 0
     on_tick [script] :
 
+  moving [can] :
+    t [timer] :
+      every [string] : 1 hour
+      on_tick [script] :
+
+  holder [can] :
+
   is_not_running_at_first [test] :
     description [string] : A timer isn't running until it starts.
     on_test [script] :
@@ -110,3 +117,12 @@ tests.ctrl.timer [can] :
     on_test [script] :
       tell ^^.zero to start
       refute "expected it to be false"
+
+  moved_keeps_running [test] :
+    description [string] : A running timer whose container is moved keeps running (only leaving the heap stops it).
+    on_test [script] :
+      tell ^^.moving.t to start
+      move ^^.moving to ^^.holder
+      check ^^.holder.moving.t for running?
+      assert "expected the moved timer to be running"
+      tell ^^.holder.moving.t to stop

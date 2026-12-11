@@ -32,12 +32,14 @@ module Gloo
       end
 
       #
-      # Unload the given obj--remove it from the heap.
+      # Unload the given obj--remove it from the heap. It and what's in
+      # it are told they're leaving (see Obj#leaving_heap).
       #
       def unload( obj )
         can = obj.parent.nil? ? @root : obj.parent
         return unless can
 
+        obj.leaving_heap
         can.remove_child obj
       end
 

@@ -10,8 +10,9 @@
 #
 # on_tick runs about when it's due, never in the middle of another
 # script, and never piled up: ticks missed while something else ran
-# become one. The running app supplies the clock (see
-# Gloo::Exec::Clock).
+# become one. Timers run on the engine's clock (see
+# Gloo::Exec::Clock). A timer that leaves the heap (unloaded, reloaded,
+# or deleted) stops; one that's moved keeps running.
 #
 
 module Gloo
@@ -57,10 +58,19 @@ module Gloo
       end
 
       #
-      # The clock the timer runs on: the running app's.
+      # The clock the timer runs on: the engine's.
       #
       def clock
-        return @engine.running_app.clock
+        return @engine.clock
+      end
+
+      #
+      # The timer is leaving the heap: it stops, so nothing is left on
+      # the clock that can't be named.
+      #
+      def leaving_heap
+        clock.cancel( self )
+        super
       end
 
       # ---------------------------------------------------------------------
@@ -290,7 +300,9 @@ module Gloo
           EXAMPLES
           :notes => 'A timer only goes off while gloo keeps running: at the gloo prompt, in an app, ' \
             'or in a script run while a timer is running (gloo waits for the timers, and quits ' \
-            'when none is left). See Application, Timers.'
+            'when none is left). A timer that leaves the heap (unloaded, reloaded, or deleted ' \
+            'with its container\'s children) stops; one that\'s moved keeps running. ' \
+            'See Application, Timers.'
         }
       end
 

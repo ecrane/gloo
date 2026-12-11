@@ -207,6 +207,8 @@ When a timer goes off:
 
 An `every` timer is due again its interval after its `on_tick` last ran, so a slow `on_tick` never piles up.
 
+A timer stops when it leaves the heap: when it or a container it's in is unloaded or reloaded (a reload whose `on_load` starts it again gives one timer, not two), or deleted with `delete_children`. Moving it with `move` doesn't stop it.
+
 **In Script mode**, gloo doesn't quit while a timer is running: once the file has loaded and run, it waits, running ticks as they come due, and quits when no timer is left (an `after` timer has gone off, or the timers were stopped). `quit` in a tick quits at once.
 
 ```gloo

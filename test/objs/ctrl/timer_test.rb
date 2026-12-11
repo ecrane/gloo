@@ -174,6 +174,65 @@ class TimerTest < BaseEngineTest
   end
 
   # ---------------------------------------------------------------------
+  #    Leaving the heap
+  # ---------------------------------------------------------------------
+
+  def test_unloading_its_container_stops_it
+    t = started_timer_in( 'c.inner' )
+    @engine.parser.run 'tell c to unload'
+    refute @clock.scheduled?( t )
+    refute @clock.any?
+  end
+
+  def test_unloading_the_timer_stops_it
+    t = started_timer_in( 'c' )
+    @engine.parser.run 'tell c.t to unload'
+    refute @clock.scheduled?( t )
+  end
+
+  def test_deleting_its_container_s_children_stops_it
+    t = started_timer_in( 'c.inner' )
+    @engine.parser.run 'tell c to delete_children'
+    refute @clock.scheduled?( t )
+    refute @clock.any?
+  end
+
+  def test_a_stopped_timer_leaves_quietly
+    started_timer_in( 'c' )
+    @engine.parser.run 'tell c.t to stop'
+    @engine.parser.run 'tell c to unload'
+    refute @engine.error?
+    refute @clock.any?
+  end
+
+  def test_reloading_its_file_stops_the_old_one
+    require 'tmpdir'
+    dir = Dir.mktmpdir
+    File.write( File.join( dir, 'tick.gloo' ),
+                "tick [can] :\n  t [timer] :\n    every [int] : 10\n    on_tick [script] :\n" )
+    @engine.settings.override_project_path( "#{dir}/" )
+    @engine.persist_man.load 'tick'
+    @engine.parser.run 'tell tick.t to start'
+    old = @engine.heap.root.find_child( 'tick' ).find_child( 't' )
+
+    @engine.parser.run 'tell tick to reload'
+
+    refute @clock.scheduled?( old )
+    refute @clock.any?
+  ensure
+    FileUtils.remove_entry dir if dir
+  end
+
+  def test_moving_its_container_keeps_it_running
+    t = started_timer_in( 'c' )
+    @engine.parser.run 'create d as can'
+    @engine.parser.run 'move c to d'
+    assert @clock.scheduled?( t )
+    tick( 10 )
+    assert_equal 1, n
+  end
+
+  # ---------------------------------------------------------------------
   #    The interval
   # ---------------------------------------------------------------------
 
@@ -275,6 +334,23 @@ class TimerTest < BaseEngineTest
     @engine.factory.create_string kind, value, t unless value.nil?
     script = t.find_child( 'on_tick' )
     on_tick.is_a?( Array ) ? script.set_array_value( on_tick ) : script.set_value( on_tick )
+  end
+
+  #
+  # An every-10-seconds timer named t, in the given container path
+  # (made as needed), counting its ticks in n. Started; returned.
+  #
+  def started_timer_in( path )
+    @engine.parser.run 'create n as int : 0'
+    parts = path.split( '.' )
+    parts.each_index { |i| @engine.parser.run "create #{parts[ 0..i ].join( '.' )} as can" }
+    @engine.parser.run "create #{path}.t as timer"
+    t = Gloo::Core::Pn.new( @engine, "#{path}.t" ).resolve
+    t.find_child( 'every' ).set_value( '10' )
+    t.find_child( 'on_tick' ).set_value( 'put n + 1 into n' )
+    @engine.parser.run "tell #{path}.t to start"
+    assert @clock.scheduled?( t )
+    return t
   end
 
   #

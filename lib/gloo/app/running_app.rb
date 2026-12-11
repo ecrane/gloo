@@ -83,16 +83,6 @@ module Gloo
       end
 
       #
-      # The clock that runs timers: the app object's if it has its own
-      # (gloo-desktop will), otherwise the interpreter's.
-      #
-      def clock
-        return @obj.clock if app? && @obj.respond_to?( :clock )
-
-        return @engine.clock
-      end
-
-      #
       # Can the running app render web pages (gloo-web's [svr])?
       #
       def web?

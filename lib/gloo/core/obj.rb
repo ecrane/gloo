@@ -290,12 +290,25 @@ module Gloo
       end
 
       #
-      # Delete all children from the container.
+      # Delete all children from the container. They leave the heap
+      # (see leaving_heap).
       #
       def delete_children
         @children.reverse.each do |o|
+          o.leaving_heap
           self.remove_child o
         end
+      end
+
+      #
+      # The object is leaving the heap: unloaded, reloaded, or deleted
+      # with its container's children; not when it's moved. It and
+      # everything in it can let go of what they hold outside the heap
+      # (a [timer] its place on the clock). A type that does overrides
+      # this and calls super.
+      #
+      def leaving_heap
+        @children.each( &:leaving_heap )
       end
 
       #
