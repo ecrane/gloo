@@ -235,4 +235,65 @@ class CreateTest < BaseEngineTest
     assert_nil @engine.heap.root.find_child( 'other' )
   end
 
+  # ---------------------------------------------------------------------
+  #    The value: the rest of the line, as text
+  # ---------------------------------------------------------------------
+
+  def test_a_value_of_several_words_is_kept_whole
+    @engine.parser.run 'create s as string : hello world'
+    assert_equal 'hello world', value_of( 's' )
+    assert_equal 'hello world', @engine.heap.it.value
+  end
+
+  def test_spaces_inside_the_value_are_kept
+    @engine.parser.run 'create s as string : a  b'
+    assert_equal 'a  b', value_of( 's' )
+  end
+
+  def test_a_datetime_keeps_its_time
+    @engine.parser.run 'create d as datetime : 2026-12-14 10:30'
+    assert_equal '2026.12.14 10:30:00 am', value_of( 'd' )
+  end
+
+  def test_a_value_that_is_one_quoted_string_loses_its_quotes
+    @engine.parser.run "create s as string : 'hello world'"
+    assert_equal 'hello world', value_of( 's' )
+  end
+
+  def test_quotes_inside_a_longer_value_are_kept
+    @engine.parser.run "create s as string : 'a' and b"
+    assert_equal "'a' and b", value_of( 's' )
+  end
+
+  def test_an_expression_is_text
+    @engine.parser.run 'create s as string : 1 + 2'
+    assert_equal '1 + 2', value_of( 's' )
+  end
+
+  def test_an_inline_comment_is_not_part_of_the_value
+    @engine.parser.run 'create s as string : hello world # a note'
+    assert_equal 'hello world', value_of( 's' )
+  end
+
+  def test_a_computed_path_with_a_value_of_several_words
+    @engine.parser.run 'create list as can'
+    @engine.parser.run "create ( 'list.' 'x' ) as string : two words"
+    assert_equal 'two words', @engine.heap.root.find_child( 'list' ).find_child( 'x' ).value
+  end
+
+  def test_no_value_after_the_colon_is_the_default
+    @engine.parser.run 'create n as int :'
+    refute @engine.error?
+    assert_equal 0, value_of( 'n' )
+  end
+
+  private
+
+  #
+  # The value of the top-level object with the given name.
+  #
+  def value_of( name )
+    return @engine.heap.root.find_child( name ).value
+  end
+
 end

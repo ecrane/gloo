@@ -325,4 +325,28 @@ class TokensTest < BaseTest
     assert_equal %w[tell ( p ) to run], t.tokens
   end
 
+  def test_text_after_is_the_rest_as_written
+    t = Gloo::Core::Tokens.new( "create s as string : 'a'  and  b" )
+    assert_equal "'a'  and  b", t.text_after( ':' )
+  end
+
+  def test_text_after_a_missing_token_is_nil
+    assert_nil Gloo::Core::Tokens.new( 'create s as string' ).text_after( ':' )
+  end
+
+  def test_text_after_the_last_token_is_nil
+    assert_nil Gloo::Core::Tokens.new( 'create s as string :  ' ).text_after( ':' )
+  end
+
+  def test_text_after_reads_the_command_as_written_after_a_replacement
+    t = Gloo::Core::Tokens.new( "create ( 'a' ) as string : two words" )
+    t2 = t.with_tokens_replaced( 1, 3, 'a' )
+    assert_equal 'two words', t2.text_after( ':' )
+  end
+
+  def test_text_after_skips_a_match_inside_an_earlier_token
+    t = Gloo::Core::Tokens.new( "create ( 'x:' ) as string : value" )
+    assert_equal 'value', t.text_after( ':' )
+  end
+
 end

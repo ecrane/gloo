@@ -26,7 +26,9 @@ module Gloo
 
         name = @tokens.second
         type = @tokens.after_token( AS )
-        value = @tokens.after_token( VAL )
+        # The rest of the line after the colon, as written, the way a
+        # declaration in a file reads its value.
+        value = @tokens.text_after( VAL )
 
         unless name
           @engine.syntax_err NO_NAME_ERR
@@ -77,7 +79,8 @@ module Gloo
       # the given initial value.
       #
       def create( name, type, value )
-        if Gloo::Expr::LString.string?( value )
+        # A value that's one quoted string loses its quotes.
+        if Gloo::Expr::LString.string?( value ) && Gloo::Core::Tokens.new( value ).token_count == 1
           value = Gloo::Expr::LString.strip_quotes( value )
         end
 
@@ -121,7 +124,9 @@ module Gloo
               'a script (^.box.new, ^^.new, ^[can].new), or from the context (@.new).',
             '{type} — The type of the new object. Optional; if not provided the object will be untyped.',
             Gloo::Core::Verb::COMPUTED_PATH_DOC,
-            "{value} — The initial value for the new object. Optional; if not provided the object will have the default value for the type."
+            "{value} — The initial value for the new object: the rest of the line after the colon, as written, the way a declaration in a file reads its value (`create note as string : hello world`). " \
+              "A value that's one quoted string loses its quotes. It's text, not an expression: to work a value out, create the object, then put the expression into it. " \
+              "Optional; if not provided the object will have the default value for the type."
           ],
           :result => "If nothing exists at the path, a new object is " \
             "created with the given (or type-default) value and added " \
@@ -138,6 +143,7 @@ module Gloo
             # Basic examples of creating an object from the gloo shell:
             > create x as integer : 1
             > create s : "abc"
+            > create when as datetime : 2026-12-14 10:30
             > create t
 
             # Create at a path worked out at runtime:

@@ -11,6 +11,22 @@ tests.verbs.create [can] :
       eval it = 'hello'
       assert "expected it to equal the created value"
 
+  several_words_are_kept [test] :
+    description [string] : The value is the rest of the line, as written, the way a file declaration reads it.
+    on_test [script] :
+      create ^^.words as string : hello world
+      eval tests.verbs.create.words = 'hello world'
+      assert "expected the whole value, not just its first word"
+      tell tests.verbs.create.words to unload
+
+  a_datetime_keeps_its_time [test] :
+    description [string] : A datetime given a date and a time keeps the time.
+    on_test [script] :
+      create ^^.when as datetime : 2026-12-14 10:30
+      eval tests.verbs.create.when = '2026.12.14 10:30:00 am'
+      assert "expected the time to be kept"
+      tell tests.verbs.create.when to unload
+
   here_box [can] :
 
   create_with_a_here_path [test] :

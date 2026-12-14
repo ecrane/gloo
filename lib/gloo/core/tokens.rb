@@ -167,6 +167,34 @@ module Gloo
       end
 
       #
+      # The command's own text after the given token, as it was written
+      # (spaces and quotes kept), trimmed; nil if the token isn't there
+      # or nothing follows it. Read from the original command, so it's
+      # what was typed even after a path argument was worked out (see
+      # with_tokens_replaced).
+      #
+      def text_after( token )
+        return nil unless @cmd
+
+        original = Tokens.new( @cmd )
+        i = original.index_of( token )
+        return nil unless i
+
+        # Each token is the command's text as written, in order: find
+        # each in turn, up to and including the one we're after.
+        pos = 0
+        original.tokens[ 0..i ].each do |t|
+          found = @cmd.index( t, pos )
+          return nil unless found
+
+          pos = found + t.length
+        end
+
+        text = @cmd[ pos..].strip
+        return text.empty? ? nil : text
+      end
+
+      #
       # Get the item after a given token.
       #
       def after_token( token )
