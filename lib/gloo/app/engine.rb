@@ -73,6 +73,7 @@ module Gloo
 
         # Value changes are announced unless made inside without_sync.
         @quiet_sync = 0
+        @in_app_start = false
         @log.debug 'engine intialized...'
       end
 
@@ -372,10 +373,16 @@ module Gloo
       end
 
       #
-      # Request the engine to stop running.
+      # Request the engine to stop running (quit). Then gloo quits
+      # through quit, once the prompt's loop or the script run ends.
+      # An app object whose start is still running, because it blocks
+      # while the app runs (a shell's prompt, wx's loop), is stopped now,
+      # so its start returns and gloo can get there. One whose start has
+      # returned (a web server) is stopped by quit, as usual.
       #
       def stop_running
         @running = false
+        stop_running_app if @in_app_start && app_running?
       end
 
       #
@@ -487,7 +494,16 @@ module Gloo
         # Quietly: there's nothing on screen to update yet, and the app
         # builds what it shows from the current values when it starts.
         without_sync { Gloo::App::AppSettings.new( self, @running_app.code ).apply }
-        @running_app.start
+
+        # Noted while start runs, so quit knows to stop it (see
+        # stop_running).
+        was_in_start = @in_app_start
+        @in_app_start = true
+        begin
+          @running_app.start
+        ensure
+          @in_app_start = was_in_start
+        end
       end
 
       #

@@ -230,6 +230,8 @@ demo [can] :
 
 `quit`, the end of input (Ctrl-D at an empty prompt, or the end of piped input) and the end of a Script mode run all quit the same way: the timers stop first, so none goes off while quitting, then the running app stops, then `on_quit` runs.
 
+`quit` inside a running app quits too: in a shell command's script, an event script in a desktop app (`on_last_window`, a button's `on_click`), or typed at the desktop's debugging prompt. The app ends (a shell stops reading commands, a desktop closes its windows), then gloo quits as above. It always means quit gloo, also for an app started from the `gloo >` prompt; to end just the app and go back to the prompt, stop it instead (`tell app.desktop to stop`).
+
 ## Configuration
 
 When gloo runs, it looks for a configuration file which it expects to find in `~/gloo/config/`. If there is no `gloo.yml` file in that directory, one will be created and default values added.
