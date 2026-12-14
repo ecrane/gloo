@@ -484,7 +484,9 @@ module Gloo
         @running_app = Gloo::App::RunningApp.new( obj, self )
 
         # Your settings for the app override its defaults before it runs.
-        Gloo::App::AppSettings.new( self, @running_app.code ).apply
+        # Quietly: there's nothing on screen to update yet, and the app
+        # builds what it shows from the current values when it starts.
+        without_sync { Gloo::App::AppSettings.new( self, @running_app.code ).apply }
         @running_app.start
       end
 

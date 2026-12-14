@@ -125,13 +125,15 @@ class AppSettingsTest < BaseEngineTest
     assert_equal 7, seen
   end
 
-  def test_the_app_hears_the_change
+  def test_applying_settings_is_not_announced
+    # Before start there are no controls to update: the app builds them
+    # from the current values when it starts.
     @engine.parser.run 'create n as int : 1'
     write_settings( 'svt', "n : 7\n" )
     heard = []
     start_app( 'svt', listen: heard )
-    assert_includes heard.map( &:name ), 'n'
-    refute_includes heard.map( &:name ), 'unused'
+    assert_empty heard
+    assert_equal 7, value_of( 'n' )
   end
 
   def test_the_code_comes_from_the_app_folder_when_blank

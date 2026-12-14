@@ -11,7 +11,9 @@ class ValueChangedTest < BaseEngineTest
   def setup
     super
     @heard = []
-    @app = make_app( @heard )
+    # What each announcement said at the time: path and value.
+    @said = []
+    @app = make_app( @heard, @said )
   end
 
   # ---------------------------------------------------------------------
@@ -101,9 +103,33 @@ class ValueChangedTest < BaseEngineTest
         # can't take the sample value, can't be checked here.
         next
       end
-      quiet << klass.typename unless @heard.include?( o )
+      count = @heard.count { |h| h.equal?( o ) }
+      quiet << "#{klass.typename} (#{count})" unless count == 1
     end
-    assert_empty quiet, "set_value didn't announce for: #{quiet.join( ', ' )}"
+    assert_empty quiet, "set_value didn't announce exactly once for: #{quiet.join( ', ' )}"
+  end
+
+  # ---------------------------------------------------------------------
+  #    Not too early
+  # ---------------------------------------------------------------------
+
+  def test_a_created_object_is_announced_once_under_its_parent
+    @engine.parser.run 'create c as can'
+    @engine.start_running_app( @app )
+    @engine.parser.run 'create c.n as int : 5'
+    assert_equal [ [ 'c.n', 5 ] ], @said
+  end
+
+  def test_a_date_is_announced_once_with_its_final_text
+    assert_dt_said_once( 'date', '2026-12-14' )
+  end
+
+  def test_a_time_is_announced_once_with_its_final_text
+    assert_dt_said_once( 'time', '10:30' )
+  end
+
+  def test_a_datetime_is_announced_once_with_its_final_text
+    assert_dt_said_once( 'datetime', '2026-12-14 10:30' )
   end
 
   # ---------------------------------------------------------------------
@@ -147,14 +173,32 @@ class ValueChangedTest < BaseEngineTest
   private
 
   #
-  # An app object that listens, noting each object it hears about.
+  # An app object that listens, noting each object it hears about, and
+  # its path and value at that moment.
   #
-  def make_app( heard )
+  def make_app( heard, said )
     o = @engine.factory.create_can( 'app', @engine.heap.root )
     o.define_singleton_method( :start ) {}
     o.define_singleton_method( :stop ) {}
-    o.define_singleton_method( :value_changed ) { |changed| heard << changed }
+    o.define_singleton_method( :value_changed ) do |changed|
+      heard << changed
+      said << [ changed.pn, changed.value ]
+    end
     return o
+  end
+
+  #
+  # Setting an object of the date/time type to the given value is
+  # announced once, already with its final text (a string in its type's
+  # format, not a Ruby date or time on the way there).
+  #
+  def assert_dt_said_once( type, given )
+    @engine.parser.run "create d as #{type}"
+    @engine.start_running_app( @app )
+    find( 'd' ).set_value( given )
+    assert_equal 1, @said.size, "announced: #{@said.inspect}"
+    assert_kind_of String, @said.first[ 1 ]
+    assert_equal find( 'd' ).value, @said.first[ 1 ]
   end
 
   #

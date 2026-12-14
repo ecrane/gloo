@@ -177,8 +177,10 @@ module Gloo
 
         o = type.new( @engine )
         o.name = name
-        o.set_value value
+        # In its place first, so the change is announced with its full
+        # path.
         parent.add_child( o )
+        o.set_value value
         return o
       end
 

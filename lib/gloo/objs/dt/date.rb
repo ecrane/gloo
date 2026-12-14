@@ -30,15 +30,12 @@ module Gloo
       # Set the value with any necessary type conversions.
       #
       def set_value( new_value )
-        if DtTools.is_dt_type? new_value
-          self.value = new_value
-        else
-          self.value = @engine.converter.convert( new_value, 'Date', nil )
-        end
-
-        if DtTools.is_dt_type? self.value
-          self.value = self.value.strftime( DEFAULT_FORMAT )
-        end
+        # Worked out first and set once, so the change is announced with
+        # the text it ends as.
+        v = new_value
+        v = @engine.converter.convert( new_value, 'Date', nil ) unless DtTools.is_dt_type? v
+        v = v.strftime( DEFAULT_FORMAT ) if DtTools.is_dt_type? v
+        self.value = v
       end
 
       #
