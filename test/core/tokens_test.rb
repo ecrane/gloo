@@ -281,6 +281,15 @@ class TokensTest < BaseTest
     assert_equal 'invoke(', o.at( 1 )
   end
 
+  def test_a_malformed_nearest_reference_is_a_syntax_problem
+    err = Gloo::Core::Here::BAD_NEAREST_ERR
+    assert_equal format( err, '^[can' ), Gloo::Core::Tokens.new( 'show ^[can.x' ).syntax_problem
+    assert_equal format( err, '^[]' ), Gloo::Core::Tokens.new( 'put 1 into ^[].x' ).syntax_problem
+    assert_nil Gloo::Core::Tokens.new( 'show ^[can].x' ).syntax_problem
+    # Quoted text isn't a path.
+    assert_nil Gloo::Core::Tokens.new( "show '^[can'" ).syntax_problem
+  end
+
   def test_syntax_problem
     assert_nil Gloo::Core::Tokens.new( 'show "hello"' ).syntax_problem
     assert_nil Gloo::Core::Tokens.new( 'show "a (b"' ).syntax_problem

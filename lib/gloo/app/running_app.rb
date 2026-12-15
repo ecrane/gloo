@@ -96,8 +96,10 @@ module Gloo
       def start
         return unless app?
 
+        # Before the call: an app's start can block for as long as it
+        # runs (a shell, a desktop).
+        @log.debug "running app starting for #{@obj.pn}"
         obj.start
-        @log.debug "running app started for #{@obj.pn}"
       end
 
       #

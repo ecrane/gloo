@@ -65,9 +65,11 @@ module Gloo
       end
 
       #
-      # Create the default [file] logger.
+      # Create the default [file] logger. Any made before are closed
+      # first, so their files aren't left open.
       #
       def create_loggers
+        [ @logger, @error ].compact.each( &:close )
         @logger = Logger.new( log_file )
         @logger.level = Logger::DEBUG
 
@@ -136,7 +138,8 @@ module Gloo
         else
           File.write( app_log_file( code ), CLEARED )
           File.write( app_err_file( code ), CLEARED )
-          @app_loggers.delete( safe_code( code ) )
+          # Closed, not just dropped: made again the next time it logs.
+          @app_loggers.delete( safe_code( code ) )&.each( &:close )
         end
       end
 

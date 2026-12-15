@@ -17,6 +17,8 @@ module Gloo
 
       # ^[type]: the nearest object of a type (name or short name).
       NEAREST_OF_TYPE = /\A\^\[\s*([^\]\s]+)\s*\]\z/
+      NEAREST_OPEN = '^['.freeze
+      BAD_NEAREST_ERR = "'%s' isn't a ^[type] reference: it needs a type and a closing ], eg. ^[can].".freeze
 
       #
       # Does the pathname start with here reference?
@@ -40,6 +42,10 @@ module Gloo
         type = nearest_type( here )
         if type
           target = nearest_of_type( target, type )
+        elsif malformed_nearest?( here )
+          # Not climbed one parent per character: the lookup finds
+          # nothing. The command reports it (Tokens#syntax_problem).
+          return
         else
           here.length.times { target = target&.parent }
         end
@@ -47,6 +53,14 @@ module Gloo
 
         full_path = join( target.pn, remainder )
         pn.set_to full_path
+      end
+
+      #
+      # Does the element start like a ^[type] reference but isn't one
+      # (^[can with no ], ^[], ^[a b])?
+      #
+      def self.malformed_nearest?( element )
+        return element.start_with?( NEAREST_OPEN ) && nearest_type( element ).nil?
       end
 
       #

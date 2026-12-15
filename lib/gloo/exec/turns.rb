@@ -64,17 +64,25 @@ module Gloo
         return yield unless mine?
 
         depth = @depth
-        @owner = nil
-        @depth = 0
-        @lock.unlock
+        released = false
         begin
+          # Ctrl-C mustn't land halfway through giving it up, or through
+          # taking it back: the run that gave it up still holds it, as
+          # far as it knows. A Ctrl-C before the release leaves the turn
+          # as it was.
+          Thread.handle_interrupt( Object => :never ) do
+            @owner = nil
+            @depth = 0
+            @lock.unlock
+            released = true
+          end
           return yield
         ensure
-          # Ctrl-C mustn't stop us halfway through taking it back:
-          # the run that gave it up still holds it, as far as it knows.
-          Thread.handle_interrupt( Object => :never ) { @lock.lock }
-          @owner = Thread.current
-          @depth = depth
+          Thread.handle_interrupt( Object => :never ) do
+            @lock.lock if released
+            @owner = Thread.current
+            @depth = depth
+          end
         end
       end
 

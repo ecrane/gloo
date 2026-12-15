@@ -388,7 +388,7 @@ doc [repeat] :
         put 'Book B' into ^[repeat].title
 ```
 
-In an app, the type is usually the app's own: `^[page]` from deep in a gloo-web partial, or `^[document]` from a control in a gloo-desktop window (still to come). `^[type]` is always the first part of a path, and works anywhere `^` does, aliases included. On its own, it's the object found (`check ^[repeat] for contains?`). If no object above the script is of the type, the path isn't found, like any other.
+In an app, the type is usually the app's own: `^[page]` from deep in a gloo-web partial, or `^[document]` from a control in a gloo-desktop window (still to come). `^[type]` is always the first part of a path, and works anywhere `^` does, aliases included. On its own, it's the object found (`check ^[repeat] for contains?`). If no object above the script is of the type, the path isn't found, like any other. A `^[` that isn't a whole `^[type]` (`^[can` with no closing `]`, or `^[]`) is a syntax error, and the path isn't found.
 
 See also: Pathname.
 

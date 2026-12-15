@@ -132,11 +132,34 @@ class AppLogTest < BaseEngineTest
     refute_includes read( 'error.log' ), 'gloo line'
   end
 
+  def test_log_clear_in_an_app_closes_its_old_files
+    start_app( 'svt' )
+    @engine.parser.run "log 'old' (error)"
+    old = @engine.log.send( :app_loggers, 'svt' )
+    @engine.parser.run 'log clear'
+    old.each { |l| assert closed?( l ) }
+  end
+
+  def test_log_clear_outside_an_app_closes_gloos_old_files
+    old = %i[@logger @error].map { |v| @engine.log.instance_variable_get( v ) }
+    @engine.parser.run 'log clear'
+    old.each { |l| assert closed?( l ) }
+    @engine.log.error 'after'
+    assert_includes read( 'error.log' ), 'after'
+  end
+
   def test_a_code_cant_reach_outside_the_logs_folder
     assert_equal File.join( @dir, '.._x.log' ), @engine.log.app_log_file( '../x' )
   end
 
   private
+
+  #
+  # Is the logger's file closed?
+  #
+  def closed?( logger )
+    return logger.instance_variable_get( :@logdev ).dev.closed?
+  end
 
   #
   # Start an app object with the given code child (nil: none).

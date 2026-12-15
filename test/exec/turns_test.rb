@@ -93,6 +93,18 @@ class TurnsTest < BaseTest
     refute @turns.taken?
   end
 
+  def test_ctrl_c_while_the_turn_is_given_up_takes_it_back
+    # Ctrl-C at a prompt a script is waiting at.
+    @turns.take do
+      @turns.take do
+        assert_raises( Interrupt ) { @turns.give_up { raise Interrupt } }
+        assert @turns.mine?
+      end
+      assert @turns.mine?
+    end
+    refute @turns.taken?
+  end
+
   def test_give_up_without_the_turn_just_runs_the_block
     assert_equal 3, @turns.give_up { 3 }
     refute @turns.taken?

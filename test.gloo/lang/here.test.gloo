@@ -60,6 +60,8 @@ tests.lang.nearest [can] :
           put 'Book B' into ^[repeat].title
         missing [script] :
           put ^[timer].x into tests.lang.nearest.r
+        malformed [script] :
+          put 'x' into ^[repeat.title
 
   finds_the_nearest_of_a_type [test] :
     description [string] : ^[repeat] is the nearest repeat above the script, however deep.
@@ -91,3 +93,11 @@ tests.lang.nearest [can] :
       tell ^^.doc.panel.inner.missing to run
       eval ^^.r = ''
       assert "expected nothing put"
+
+  malformed_is_an_error_and_changes_nothing [test] :
+    description [string] : ^[repeat with no closing ] is a syntax error; it doesn't climb anywhere.
+    expect_errors [bool] : true
+    on_test [script] :
+      tell ^^.doc.panel.inner.malformed to run
+      eval ^^.doc.title = 'Book A'
+      assert "expected the title unchanged"

@@ -148,6 +148,31 @@ class HereTest < BaseEngineTest
     assert_equal 'Book A', @engine.heap.it.value
   end
 
+  def test_malformed_nearest_is_recognised
+    [ '^[can', '^[', '^[]', '^[can.x' ].each do |e|
+      assert Gloo::Core::Here.malformed_nearest?( e ), e
+    end
+    [ '^[can]', '^^', '^', 'name' ].each do |e|
+      refute Gloo::Core::Here.malformed_nearest?( e ), e
+    end
+  end
+
+  def test_a_malformed_reference_is_a_syntax_error_and_climbs_nowhere
+    # ^[cann has 6 characters: it used to climb 6 parents.
+    make_doc
+    @engine.parser.run %q(create doc.panel.inner.s as script : "put 'x' into ^[repeat.title")
+    errors = capture_errors { @engine.parser.run 'run doc.panel.inner.s' }
+    assert_includes errors.first, format( Gloo::Core::Here::BAD_NEAREST_ERR, '^[repeat' )
+    assert_equal 'Book A', @engine.heap.root.find_child( 'doc' ).find_child( 'title' ).value
+  end
+
+  def test_an_empty_type_is_a_syntax_error
+    make_doc
+    @engine.parser.run 'create doc.panel.inner.s as script : "show ^[].title"'
+    errors = capture_errors { @engine.parser.run 'run doc.panel.inner.s' }
+    assert_includes errors.first, format( Gloo::Core::Here::BAD_NEAREST_ERR, '^[]' )
+  end
+
   private
 
   #

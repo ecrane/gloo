@@ -43,10 +43,11 @@ module Gloo
       # ---------------------------------------------------------------------
 
       #
-      # A syntax problem in the command (an unclosed quote, or
-      # parentheses that don't match), or nil. The tokens are still
-      # the best guess: an unclosed quote runs to the end of the line.
-      # Quotes are read the same way tokenize reads them.
+      # A syntax problem in the command (an unclosed quote, parentheses
+      # that don't match, or a path starting with a malformed ^[type]),
+      # or nil. The tokens are still the best guess: an unclosed quote
+      # runs to the end of the line. Quotes are read the same way
+      # tokenize reads them.
       #
       def syntax_problem
         quote = nil
@@ -73,6 +74,21 @@ module Gloo
         return UNCLOSED_QUOTE_ERR if quote
         return UNCLOSED_PAREN_ERR if depth.positive?
 
+        return malformed_nearest_problem
+      end
+
+      #
+      # A path in the command that starts with a malformed ^[type]
+      # (^[can with no ], ^[]), as a syntax problem, or nil. Quoted
+      # text isn't a path.
+      #
+      def malformed_nearest_problem
+        @tokens.each do |t|
+          next if QUOTE_CHARS.include?( t[ 0 ] )
+
+          first = t.split( '.' ).first.to_s
+          return format( Here::BAD_NEAREST_ERR, first ) if Here.malformed_nearest?( first )
+        end
         return nil
       end
 

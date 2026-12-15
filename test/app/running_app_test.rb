@@ -117,6 +117,23 @@ class RunningAppTest < BaseEngineTest
     assert_equal 1, errors.size
   end
 
+  def test_starting_is_logged_before_the_app_runs
+    # An app's start can block for as long as it runs.
+    events = []
+    app = make_app
+    app.define_singleton_method( :start ) { events << :running }
+    log = @engine.log
+    original = log.method( :debug )
+    log.define_singleton_method( :debug ) do |msg, *rest|
+      events << :logged if msg.to_s.include?( 'running app starting' )
+      original.call( msg, *rest )
+    end
+    @engine.start_running_app( app )
+    assert_equal %i[logged running], events
+  ensure
+    log.singleton_class.send( :remove_method, :debug ) if log&.singleton_methods&.include?( :debug )
+  end
+
   private
 
   #
