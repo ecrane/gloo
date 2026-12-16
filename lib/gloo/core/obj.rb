@@ -180,7 +180,16 @@ module Gloo
       # Is this a container object?
       # 
       def is_container?
-        return self.type_display == Gloo::Objs::Container.typename
+        # An array is a kind of container.
+        return self.is_a?( Gloo::Objs::Container )
+      end
+
+      #
+      # Does creating an object in this one always add a new child at
+      # the end (an array), rather than finding one by name?
+      #
+      def appends_children?
+        return false
       end
 
       # 

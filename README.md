@@ -42,7 +42,7 @@ Read in order for a guided tour of the language, top to bottom, or jump straight
 3. [Language, Objects](docs/language_objects.md) — object naming, keywords, literals, value conversion
 4. [Language, Syntax](docs/language_syntax.md) — color, errors, events, system objects, here/it, pathnames
 5. [Language, Scripting](docs/language_scripting.md) — script files, constants, line continuation
-6. [Objects](docs/objects.md) — a tour of built-in object types (string, container, integer)
+6. [Objects](docs/objects.md) — a tour of built-in object types (string, container, array, integer)
 7. [Verbs](docs/verbs.md) — a tour of verbs (run, tell, put)
 8. [Operators](docs/operators.md) — math and comparison operators
 9. [Iterators](docs/iterators.md) — each, repeat

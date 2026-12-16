@@ -93,6 +93,9 @@ class ValueChangedTest < BaseEngineTest
     @engine.start_running_app( @app )
     quiet = []
     @dic.get_obj_types.each do |klass|
+      # An array has no value of its own (setting one is an error).
+      next if klass <= Gloo::Objs::Array
+
       @heard.clear
       begin
         o = klass.new( @engine )

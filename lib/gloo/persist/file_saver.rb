@@ -217,6 +217,8 @@ module Gloo
       def moved_node( obj, indent, name )
         _fs, first = @index.entries_for( obj ).first
         return nil unless first
+        # Into or out of an array: written again (items have no names).
+        return nil if obj.parent&.appends_children? || first.item_style
 
         node = first.detached( first.changed? ? @writer.changed_text( first ) : first.raw )
         node.rename( name ) unless name == node.name

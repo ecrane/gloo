@@ -193,7 +193,7 @@ module Gloo
       def handle_json_to_obj( json, parent )
         if json.class == Hash
           json.each do |k, v|
-            if ( v.class == Array ) || ( v.class == Hash )
+            if ( v.class == ::Array ) || ( v.class == Hash )
               o = parent.find_add_child( k, 'can' )
               handle_json_to_obj( v, o )
             else
@@ -201,7 +201,7 @@ module Gloo
               o.set_value v
             end
           end
-        elsif json.class == Array
+        elsif json.class == ::Array
           json.each_with_index do |o, index|
             child = parent.find_add_child( index.to_s, 'can' )
             handle_json_to_obj( o, child )
@@ -217,7 +217,7 @@ module Gloo
         path_to_value.to_s.split( '.' ).each do |segment|
           data = case data
                  when Hash then data[ segment ]
-                 when Array then segment.match?( /\A\d+\z/ ) ? data[ segment.to_i ] : nil
+                 when ::Array then segment.match?( /\A\d+\z/ ) ? data[ segment.to_i ] : nil
                  end
           return nil if data.nil?
         end

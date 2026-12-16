@@ -1,0 +1,110 @@
+#
+# Array tests: items reached by position.
+#
+
+tests.objs.array [can] :
+
+  color [array] :
+    red
+    light blue
+    [int] : 3
+    "[x] done"
+  author [arr] :
+    [[🚹 Mark G. Graff]]
+    [[🚹 Kenneth R. van Wyk]]
+  people [array] :
+    [can] :
+      name : Ann
+    [can] :
+      name : Bo
+  out [string] :
+  ptr [alias] :
+
+  walk [each] :
+    child [alias] :
+    in [alias] : tests.objs.array.color
+    do [script] :
+      put tests.objs.array.out + tests.objs.array.walk.child + ',' into tests.objs.array.out
+
+  by_position [test] :
+    description [string] : Items are reached by position, from 0.
+    on_test [script] :
+      eval tests.objs.array.color.0 = 'red'
+      assert "expected red first"
+      eval tests.objs.array.color.1 = 'light blue'
+      assert "expected the whole line as the value"
+      eval tests.objs.array.color.2 + 1 = 4
+      assert "expected a typed item"
+      eval tests.objs.array.color.3 = '[x] done'
+      assert "expected the quoted text"
+      eval tests.objs.array.people.1.name = 'Bo'
+      assert "expected a record's field"
+
+  from_the_end [test] :
+    description [string] : Negative positions count from the end.
+    on_test [script] :
+      eval tests.objs.array.color.-1 = '[x] done'
+      assert "expected the last item"
+      eval tests.objs.array.color.-4 = 'red'
+      assert "expected the first item, from the end"
+
+  links_need_no_quotes [test] :
+    description [string] : Brackets holding more than a word are part of the value.
+    on_test [script] :
+      eval tests.objs.array.author.0 = '[[🚹 Mark G. Graff]]'
+      assert "expected the link"
+
+  count_and_exists [test] :
+    description [string] : count and child_exists work by position.
+    on_test [script] :
+      tell tests.objs.array.color to count
+      eval it = 4
+      assert "expected 4 items"
+      tell tests.objs.array.color to child_exists ('-1')
+      assert "expected a last item"
+      tell tests.objs.array.color to child_exists ('4')
+      refute "expected no item 4"
+
+  each_child_in_order [test] :
+    description [string] : each child walks the items in order.
+    on_test [script] :
+      put '' into tests.objs.array.out
+      run tests.objs.array.walk
+      eval tests.objs.array.out = 'red,light blue,3,[x] done,'
+      assert "expected every item, in order"
+
+  create_appends [test] :
+    description [string] : Creating in an array adds an item at the end, whatever the name.
+    on_test [script] :
+      create tests.objs.array.scratch as array
+      create tests.objs.array.scratch.x : one
+      create tests.objs.array.scratch.0 : two
+      tell tests.objs.array.scratch to count
+      eval it = 2
+      assert "expected two items"
+      eval tests.objs.array.scratch.1 = 'two'
+      assert "expected the second at the end"
+      put 'TWO' into tests.objs.array.scratch.1
+      eval tests.objs.array.scratch.-1 = 'TWO'
+      assert "expected put into an item"
+
+  alias_follows_the_position [test] :
+    description [string] : An alias to a position follows the position, not the item.
+    on_test [script] :
+      create tests.objs.array.moving as array
+      create tests.objs.array.moving.x : first
+      create tests.objs.array.moving.x : second
+      put 'tests.objs.array.moving.0' into tests.objs.array.ptr*
+      tell tests.objs.array.moving to delete_children
+      create tests.objs.array.moving.x : new
+      eval tests.objs.array.ptr = 'new'
+      assert "expected the alias to follow position 0"
+
+  no_value_of_its_own [test] :
+    description [string] : An array has no value; putting one is an error.
+    expect_errors [bool] : true
+    on_test [script] :
+      put 'x' into tests.objs.array.color
+      tell tests.objs.array.color to count
+      eval it = 4
+      assert "expected the items unchanged"

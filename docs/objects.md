@@ -10,6 +10,7 @@ An object's **type declares which messages it can receive** — `up` and `trim` 
 
 - String
 - Container
+- Array
 - Integer
 
 ## String
@@ -104,6 +105,45 @@ names [can] :
 The children are named `1`, `2`, `3`, the same way `split_list` names them, so `child_value_at ( 0 )` is the child named `1`. `( 'names.list.' names.next )` is a computed path: gloo works out the expression and uses its value as the path (see Language, Syntax, Computed Arguments). The fixed part is quoted because it's text.
 
 Older code does the same through an alias: `put 'names.list.' + names.next into names.slot*` points the alias at the path (the `*` refers to the alias itself rather than what it points to), then `create names.slot* as string` and `put ^.word into names.slot`. That still works.
+
+## Array
+
+An array (short `arr`) is a list. It's like a container, but its items have no names of their own: you reach them by position. The first item is `0`, the next `1`, and a negative position counts from the end, so `-1` is the last item and `-2` the one before it.
+
+```gloo
+book [can] :
+  color [array] :
+    red
+    light blue
+    [int] : 3
+  author [array] :
+    [[Mark G. Graff]]
+    [[Kenneth R. van Wyk]]
+  people [arr] :
+    [can] :
+      name : Ann
+    [can] :
+      name : Bo
+  on_load [script] :
+    show book.color.0          # red
+    show book.color.-1         # 3
+    put 'teal' into book.color.1
+    show book.people.1.name    # Bo
+```
+
+Each line under an array is an item:
+
+- A bare line is an untyped item, and the whole line is its value: `light blue` is one item.
+- `[type] : value` is a typed item. `[can] :` or `[array] :` with lines under it is a record or a list inside the list.
+- A quoted line is an item whose value is the text inside the quotes.
+
+A `[` starts a type only when the brackets hold a single word, like `[int]` or `[can]` (an unknown word is still reported as an unknown type). Anything else starting with `[` is part of the value, so a link like `[[Mark G. Graff]]` or a checkbox like `[ ] buy milk` needs no quotes. Quote a value that starts with a single-word bracket (`"[x] done"`), a quote, `#` or `:`, or that has spaces at either end. When gloo saves an array, it adds the quotes itself where they're needed, so a saved file always loads back the same.
+
+An array has no value of its own, only items: a value on its declaration line is a syntax error, and putting a value into the array itself is an error. Put it into an item instead. Creating an object in an array adds an item at the end, whatever name it's given (`create book.color.x : green`).
+
+An array is a kind of container, so a container's messages work on it (`count`, `delete_children`, `child_value_at`, `show_key_value_table` and the rest), `child_exists` asks whether there's an item at a position, and `each child` walks the items in order.
+
+Positions shift when items are removed: after removing item `0`, the old item `1` is item `0`. An alias to a position follows the position, not the item.
 
 ## Integer
 

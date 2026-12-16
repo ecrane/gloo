@@ -37,6 +37,7 @@ module Gloo
       #
       def changed_text( node )
         obj = node.obj
+        return item_text( obj, node.raw_indent ) if %i[bare quoted].include?( node.item_style )
         return body_text( node.head, node.raw_tail, obj, body_indent( node ), trailing_blanks( node ) ) if body?( obj, node.block_style == :body )
 
         return value_text( node.head, separator( node ), obj, node.raw_indent, node.block_style == :begin_end )
@@ -48,6 +49,8 @@ module Gloo
       # dotted path for a shorthand line).
       #
       def new_node( obj, indent, name = obj.name )
+        return new_item_node( obj, indent ) if obj.parent&.appends_children?
+
         spelled = @style.type_for( obj )
         head = spelled ? "#{indent}#{name} [#{spelled}]" : "#{indent}#{name}"
         node = Source::ObjNode.new( :name => name, :raw_type => spelled || obj.type_display )
@@ -65,6 +68,79 @@ module Gloo
       end
 
       private
+
+      # ---------------------------------------------------------------------
+      #    Items in an array
+      # ---------------------------------------------------------------------
+
+      #
+      # A source node for a new item: no name; an untyped one written
+      # bare (or quoted), any other with its [type].
+      #
+      def new_item_node( obj, indent )
+        spelled = @style.type_for( obj )
+        untyped = obj.is_a?( Gloo::Objs::Untyped )
+        if untyped && !needs_typed_item?( obj )
+          node = Source::ObjNode.new( :name => obj.name, :raw_type => obj.type_display )
+          node.raw_indent = indent
+          node.head = indent
+          node.obj = obj
+          node.raw = item_text( obj, indent )
+          node.raw_tail = node.raw.chomp.delete_prefix( indent )
+          node.item_style = node.raw_tail.start_with?( '"' ) ? :quoted : :bare
+          return node
+        end
+
+        head = "#{indent}[#{spelled || obj.type_display}]"
+        node = Source::ObjNode.new( :name => obj.name, :raw_type => spelled || obj.type_display )
+        node.raw_indent = indent
+        node.head = head
+        node.obj = obj
+        node.item_style = :typed
+        node.raw = if body?( obj, false )
+                     body_text( head, ' :', obj, "#{indent}#{@style.unit}", '' )
+                   else
+                     value_text( head, SEP, obj, indent, false )
+                   end
+        node.block_style = block_style_of( node.raw )
+        node.raw_tail = node.raw.scrub.lines.first.chomp.delete_prefix( head )
+        return node
+      end
+
+      #
+      # An untyped item, on its line: bare, or quoted when it wouldn't
+      # read back the same. One that can't be on a line (eg. it has a
+      # line break) is written as a typed item.
+      #
+      def item_text( obj, indent )
+        return value_text( "#{indent}[#{obj.type_display}]", SEP, obj, indent, false ) if needs_typed_item?( obj )
+
+        value = obj.value_display.to_s
+        value = "\"#{value}\"" if needs_quotes?( value )
+        return "#{indent}#{value}\n"
+      end
+
+      #
+      # Does an untyped item need writing as a typed item (a value that
+      # can't go on one line)?
+      #
+      def needs_typed_item?( obj )
+        return false unless obj.is_a?( Gloo::Objs::Untyped )
+
+        return block?( obj.value_display.to_s, false )
+      end
+
+      #
+      # Would a bare item with this value read back differently?
+      #
+      def needs_quotes?( value )
+        return true if value.empty? || value != value.strip
+        return true if ItemSplitter.quoted?( value )
+        return true if value.start_with?( '#', ':', '"', "'" )
+        return true if value.match?( ItemSplitter::TYPE_START )
+
+        return false
+      end
 
       # ---------------------------------------------------------------------
       #    Script bodies

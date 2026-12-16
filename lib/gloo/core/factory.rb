@@ -173,7 +173,8 @@ module Gloo
       #
       def create_new( name, value, type, parent )
         # Check to see if the object exists already
-        return parent.find_child( name ) if parent.contains_child?( name )
+        # (In an array, a new object is always a new item.)
+        return parent.find_child( name ) if !parent.appends_children? && parent.contains_child?( name )
 
         o = type.new( @engine )
         o.name = name

@@ -37,6 +37,8 @@ module Gloo
       INVALID_UTF8_WARNING = 'Line is not valid UTF-8; using U+FFFD for ' \
         'the bytes that are not.'.freeze
       NO_END_WARNING = "BEGIN block has no END; it runs to the end of the file.".freeze
+      ARRAY_VALUE_ERR = "An array has no value of its own, only items; " \
+        "ignoring the value of '%s'.".freeze
       CONTINUATION = "\\\n".freeze
 
       # A 'load lib {name}' (or 'load ext {name}') statement at the top
@@ -333,21 +335,18 @@ module Gloo
       # line, and start body collection if its type calls for one.
       #
       def create_declared_obj( line, raw, line_tabs )
-        name, type, value, style = split_declaration( line )
-        style[ :repair ] ||= name.nil?
-        name ||= placeholder_name( @indent_stack.parent )
-        leaf, parent, roots, created = @shorthand.expand( name, @indent_stack.parent )
-        roots.each { |r| @ledger.root( r ) }
-        created.each { |c| @ledger.created( c ) }
-
-        prior = parent.find_child( leaf )
-        params = { :name => leaf, :type => type, :value => value, :parent => parent }
-        @last = @engine.factory.create( params )
-        @ledger.clash( prior, leaf, value ) if prior
-        @ledger.created( @last )
-        @ledger.root( @last ) if parent == @engine.heap.root
+        array = @indent_stack.parent
+        array = nil unless array&.appends_children?
+        name, type, value, style = split_declaration( line, array )
+        value = no_array_value( name, type, value )
+        if array
+          name = create_item( array, type, value )
+        else
+          name = create_named( name, type, value, style )
+        end
 
         node = build_obj_node( line, raw, name, type, value, style )
+        node.item_style = style[ :item_style ]
         # A declaration gloo had to guess at is written as understood.
         node.repaired_head = "#{node.raw_indent}#{name} [#{type}]" if style[ :repair ]
         node.leading_doc = @trivia.take_leading_doc( line_tabs, @indent_stack.node.children )
@@ -369,6 +368,50 @@ module Gloo
       end
 
       #
+      # Create a declared object with a name (anywhere but in an
+      # array). Returns the name as written.
+      #
+      def create_named( name, type, value, style )
+        style[ :repair ] ||= name.nil?
+        name ||= placeholder_name( @indent_stack.parent )
+        leaf, parent, roots, created = @shorthand.expand( name, @indent_stack.parent )
+        roots.each { |r| @ledger.root( r ) }
+        created.each { |c| @ledger.created( c ) }
+
+        prior = parent.find_child( leaf )
+        params = { :name => leaf, :type => type, :value => value, :parent => parent }
+        @last = @engine.factory.create( params )
+        @ledger.clash( prior, leaf, value ) if prior
+        @ledger.created( @last )
+        @ledger.root( @last ) if parent == @engine.heap.root
+        return name
+      end
+
+      #
+      # Create an item at the end of an array. Returns its name (its
+      # position).
+      #
+      def create_item( array, type, value )
+        name = array.child_count.to_s
+        params = { :name => name, :type => type, :value => value, :parent => array }
+        @last = @engine.factory.create( params )
+        @ledger.created( @last )
+        return name
+      end
+
+      #
+      # An array has no value of its own: a value on its declaration
+      # line is a syntax error, and is ignored.
+      #
+      def no_array_value( name, type, value )
+        return value if value.nil? || value.strip.empty?
+        return value unless @engine.dictionary.find_obj( type.to_s )&.<=( Gloo::Objs::Array )
+
+        @engine.syntax_err format( ARRAY_VALUE_ERR, name || type )
+        return nil
+      end
+
+      #
       # Split a declaration line into name/type/value, plus a style
       # hash (:block_style, :raw_tail), folding in any BEGIN/END block
       # value collected just before it. raw_tail is the exact source
@@ -376,12 +419,20 @@ module Gloo
       # " : BEGIN" or " :" -- kept for a save to reproduce the
       # declaration's original spacing when unchanged.
       #
-      def split_declaration( line )
-        splitter = LineSplitter.new( line, @indent_stack&.tabs || 0 )
-        name, type, value = splitter.split
-        @engine.syntax_err "#{MISSING_BRACKET_ERR}'#{type}'." if splitter.missing_bracket
-        style = { :raw_tail => splitter.raw_tail, :block_style => :inline,
-                  :repair => splitter.missing_bracket && closable?( splitter.raw_tail ) }
+      def split_declaration( line, array = nil )
+        if array
+          name = nil
+          splitter = ItemSplitter.new( line, @indent_stack&.tabs || 0 )
+          type, value = splitter.split
+          style = { :raw_tail => splitter.raw_tail, :block_style => :inline,
+                    :item_style => splitter.style }
+        else
+          splitter = LineSplitter.new( line, @indent_stack&.tabs || 0 )
+          name, type, value = splitter.split
+          @engine.syntax_err "#{MISSING_BRACKET_ERR}'#{type}'." if splitter.missing_bracket
+          style = { :raw_tail => splitter.raw_tail, :block_style => :inline,
+                    :repair => splitter.missing_bracket && closable?( splitter.raw_tail ) }
+        end
         return name, type, value, style unless @save_raw
 
         value = @block_value

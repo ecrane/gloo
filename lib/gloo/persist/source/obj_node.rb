@@ -33,9 +33,13 @@ module Gloo
         # both taken when the file finished loading: the object is still
         # in its place if its parent is home, and unchanged if its value
         # equals the snapshot.
+        #
+        # item_style is set for an item in an array (:bare, :quoted or
+        # :typed; see ItemSplitter), which has no name written; nil for
+        # any other declaration.
         attr_accessor :name, :raw_type, :raw_indent, :raw_tail, :block_style,
                       :raw_value, :leading_doc, :obj, :raw, :head,
-                      :home, :snapshot, :repaired_head
+                      :home, :snapshot, :repaired_head, :item_style
         attr_reader :children
 
         #

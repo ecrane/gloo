@@ -165,6 +165,64 @@ class SaveScenariosTest < BaseEngineTest
   end
 
   # ---------------------------------------------------------------------
+  #    Arrays
+  # ---------------------------------------------------------------------
+
+  def test_an_edited_item_changes_only_its_line
+    load_file 'a', "app [can] :\n  c [array] :\n    red\n    [int] : 3\n    \"[x] done\"\n"
+    gloo "put 'dark red' into app.c.0", 'put 4 into app.c.1', "put 'ok' into app.c.2"
+    gloo 'save app'
+    assert_equal "app [can] :\n  c [array] :\n    dark red\n    [int] : 4\n    ok\n", read( 'a' )
+    assert_reloads_the_same [ 'a' ], [ 'app' ]
+  end
+
+  def test_an_item_is_quoted_when_it_would_not_read_back
+    load_file 'a', "app [can] :\n  c [array] :\n    a\n    b\n    c\n    d\n    e\n    f\n"
+    gloo "put '[x] done' into app.c.0", "put '# hash' into app.c.1", "put ': colon' into app.c.2",
+         "put ' spaced' into app.c.3", "put '' into app.c.4", "put '[[link]]' into app.c.5"
+    gloo 'save app'
+    assert_equal "app [can] :\n  c [array] :\n    \"[x] done\"\n    \"# hash\"\n    \": colon\"\n" \
+                 "    \" spaced\"\n    \"\"\n    [[link]]\n", read( 'a' )
+    assert_reloads_the_same [ 'a' ], [ 'app' ]
+  end
+
+  def test_new_items_are_written_without_names
+    load_file 'a', "app [can] :\n  c [array] :\n    red\n"
+    gloo 'create app.c.x : blue', 'create app.c.y as int : 3', 'create app.c.z as can',
+         'create app.c.3.name as string : Ann', "create app.c.w : [x] done"
+    gloo 'save app'
+    # The file doesn't spell int, so it's written with its own name.
+    assert_equal "app [can] :\n  c [array] :\n    red\n    blue\n    [integer] : 3\n    [can] :\n" \
+                 "      name [string] : Ann\n    \"[x] done\"\n", read( 'a' )
+    assert_reloads_the_same [ 'a' ], [ 'app' ]
+  end
+
+  def test_a_new_array_is_written_with_its_items
+    load_file 'a', "app [can] :\n  n [int] : 1\n"
+    gloo 'create app.c as array', 'create app.c.x : red', 'create app.c.y : two words'
+    gloo 'save app'
+    assert_equal "app [can] :\n  n [int] : 1\n  c [array] :\n    red\n    two words\n", read( 'a' )
+    assert_reloads_the_same [ 'a' ], [ 'app' ]
+  end
+
+  def test_an_item_with_a_line_break_is_a_block
+    load_file 'a', "app [can] :\n  c [array] :\n    red\n"
+    gloo "put 'red' into app.c.0"
+    @engine.heap.root.find_child( 'app' ).find_child( 'c' ).children.first.set_value( "two\nlines\n" )
+    gloo 'save app'
+    assert_equal "app [can] :\n  c [array] :\n    [untyped] : BEGIN\ntwo\nlines\n    END\n", read( 'a' )
+    assert_reloads_the_same [ 'a' ], [ 'app' ]
+  end
+
+  def test_deleted_items_drop_their_lines
+    load_file 'a', "app [can] :\n  c [array] :\n    red\n    # about green\n    green\n  n [int] : 1\n"
+    gloo 'tell app.c to delete_children'
+    gloo 'save app'
+    assert_equal "app [can] :\n  c [array] :\n  n [int] : 1\n", read( 'a' )
+  end
+
+
+  # ---------------------------------------------------------------------
   #    New and deleted objects
   # ---------------------------------------------------------------------
 

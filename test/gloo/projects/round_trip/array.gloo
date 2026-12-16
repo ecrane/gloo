@@ -1,0 +1,27 @@
+# Arrays: item lines are written back exactly.
+book [can] :
+  color [array] :
+    red
+    light blue   
+    # a comment between items
+
+    [int] : 3
+    "[x] done"
+    ''
+    : with colon
+  author [arr] :
+    [[🚹 Mark G. Graff]]
+    [ ] buy milk
+  people [array] :
+    [can] :
+      name : Ann
+    [array] :
+      a
+      b
+  notes [array] :
+    [text] : BEGIN
+two
+lines
+END
+    [script] :
+      show 'hi'
