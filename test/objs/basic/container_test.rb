@@ -154,9 +154,10 @@ class ContainerTest < BaseEngineTest
     assert @engine.error?
   end
 
-  def test_child_at_negative_is_out_of_range
+  def test_child_at_negative_counts_from_the_end
     make_list
-    assert_equal false, run_it( 'tell c to child_path_at (-1)' )
+    assert_equal 'c.z', run_it( 'tell c to child_path_at (-1)' )
+    assert_equal false, run_it( 'tell c to child_path_at (-4)' )
     assert @engine.error?
   end
 
@@ -215,6 +216,92 @@ class ContainerTest < BaseEngineTest
     @engine.parser.run 'check c for child_exists'
     assert @engine.error?
     assert_equal false, @engine.heap.it.value
+  end
+
+
+  # ---------------------------------------------------------------------
+  #    List messages
+  # ---------------------------------------------------------------------
+
+  def test_join
+    list 'b', 'a', 'c'
+    assert_equal 'b, a, c', run_it( "tell p to join (', ')" )
+  end
+
+  def test_sort_numbers_before_text_ignoring_case
+    list 'pear', '10', 'Apple', '9', 'banana'
+    run_it 'tell p to sort'
+    assert_equal '9,10,Apple,banana,pear', run_it( "tell p to join (',')" )
+    # Names travel with the children.
+    assert_equal %w[d b c e a], find( 'p' ).children.map( &:name )
+  end
+
+  def test_sort_keeps_equal_ones_in_order
+    list 'b', 'a', 'B'
+    run_it 'tell p to sort'
+    assert_equal %w[b a c], find( 'p' ).children.map( &:name )
+    assert_equal 'a,b,B', run_it( "tell p to join (',')" )
+  end
+
+  def test_sort_records_by_a_field
+    @engine.parser.run 'create p as can'
+    { 'x' => 'Cy', 'y' => 'Ann', 'z' => 'Bo' }.each do |n, v|
+      @engine.parser.run "create p.#{n} as can"
+      @engine.parser.run "create p.#{n}.name : #{v}"
+    end
+    run_it "tell p to sort ('name')"
+    assert_equal %w[y z x], find( 'p' ).children.map( &:name )
+  end
+
+  def test_reverse
+    list 'a', 'b', 'c'
+    run_it 'tell p to reverse'
+    assert_equal 'c,b,a', run_it( "tell p to join (',')" )
+  end
+
+  def test_unique_keeps_the_first_and_matches_exactly
+    list 'a', 'b', 'a', 'A', 'b'
+    assert_equal 2, run_it( 'tell p to unique' )
+    assert_equal 'a,b,A', run_it( "tell p to join (',')" )
+    assert_equal %w[a b d], find( 'p' ).children.map( &:name )
+  end
+
+  def test_remove_at_negative_positions_and_out_of_range
+    list 'a', 'b', 'c'
+    assert_equal 'c', run_it( 'tell p to remove_at (-1)' )
+    assert_equal 'a', run_it( 'tell p to remove_at (0)' )
+    errors = capture_errors { assert_equal false, run_it( 'tell p to remove_at (5)' ) }
+    assert_includes errors.first, 'out of range'
+    assert_equal 'b', run_it( "tell p to join (',')" )
+  end
+
+  def test_index_of_and_includes_match_as_text
+    list 'a', '3', 'A'
+    assert_equal 1, run_it( 'tell p to index_of (3)' )
+    assert_equal 2, run_it( "tell p to index_of ('A')" )
+    assert_equal false, run_it( "tell p to index_of ('z')" )
+    assert_equal true, run_it( "check p for includes? ('a')" )
+    assert_equal false, run_it( "check p for includes? ('z')" )
+  end
+
+  def test_child_value_at_takes_negative_positions
+    list 'a', 'b', 'c'
+    assert_equal 'c', run_it( 'tell p to child_value_at (-1)' )
+    assert_equal 'p.a', run_it( 'tell p to child_path_at (-3)' )
+  end
+
+  private
+
+  #
+  # p: a container whose children a, b, c ... have the values.
+  #
+  def list( *values )
+    @engine.parser.run 'create p as can'
+    values.each_with_index { |v, i| @engine.parser.run "create p.#{( 'a'.ord + i ).chr} : #{v}" }
+  end
+
+  def find( name )
+    return @engine.heap.root.find_child( name )
   end
 
 end

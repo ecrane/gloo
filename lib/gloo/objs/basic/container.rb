@@ -36,7 +36,8 @@ module Gloo
       #
       def self.messages
         return super + %w[count delete_children child_exists show_key_value_table
-                          child_value_at child_path_at random_child_value random_child_path]
+                          child_value_at child_path_at random_child_value random_child_path
+                          join sort reverse unique remove_at index_of includes?]
       end
 
       #
@@ -52,7 +53,7 @@ module Gloo
       # Delete all children in the container.
       #
       def msg_delete_children
-        self.delete_children
+        changing_list { self.delete_children }
       end
 
       #
@@ -123,6 +124,163 @@ module Gloo
       end
 
       # ---------------------------------------------------------------------
+      #    List Messages
+      # ---------------------------------------------------------------------
+
+      #
+      # Join the children's values into one string, with the delimiter
+      # between them. It will have the string.
+      #
+      def msg_join
+        return false unless params_given?( 1 )
+
+        delim, ok = param_value( 0 )
+        return false unless ok
+
+        return put_it( children.map { |c| child_value( c ).to_s }.join( delim.to_s ) )
+      end
+
+      #
+      # Sort the children by value, smallest first; with a parameter,
+      # by the value of that child of each (records). Numbers (and text
+      # that is a number) sort as numbers, before everything else, which
+      # sorts as text, ignoring case. Equal ones keep their order.
+      #
+      def msg_sort
+        field = nil
+        if @params&.token_count&.positive?
+          field, ok = param_value( 0 )
+          return false unless ok
+        end
+
+        sorted = children.each_with_index.sort_by do |c, i|
+          [ sort_key( field ? field_value( c, field ) : child_value( c ) ), i ]
+        end
+        changing_list { reorder_children( sorted.map( &:first ) ) }
+        return put_it( true )
+      end
+
+      #
+      # Reverse the order of the children.
+      #
+      def msg_reverse
+        changing_list { reorder_children( children.reverse ) }
+        return put_it( true )
+      end
+
+      #
+      # Remove children whose value repeats one before it, keeping the
+      # first of each. Values match exactly, as text. It will have the
+      # number removed.
+      #
+      def msg_unique
+        seen = {}
+        repeats = children.select do |c|
+          key = child_value( c ).to_s
+          next true if seen.key?( key )
+
+          seen[ key ] = true
+          false
+        end
+        changing_list { repeats.each { |c| drop_child( c ) } }
+        return put_it( repeats.size )
+      end
+
+      #
+      # Remove the child at a position (negative ones count from the
+      # end). It will have the removed child's value.
+      #
+      def msg_remove_at
+        child = child_at_param
+        return child if child == false
+
+        value = child_value( child )
+        changing_list { drop_child( child ) }
+        return put_it( value )
+      end
+
+      #
+      # The position of the first child with the value (matched exactly,
+      # as text). It will have the position, or false if none has it.
+      #
+      def msg_index_of
+        return false unless params_given?( 1 )
+
+        data, ok = param_value( 0 )
+        return false unless ok
+
+        index = children.index { |c| child_value( c ).to_s == data.to_s }
+        return put_it( index.nil? ? false : index )
+      end
+
+      #
+      # Does any child have the value (matched exactly, as text)?
+      #
+      def msg_includes?
+        return false unless params_given?( 1 )
+
+        data, ok = param_value( 0 )
+        return false unless ok
+
+        return put_it( children.any? { |c| child_value( c ).to_s == data.to_s } )
+      end
+
+      # ---------------------------------------------------------------------
+      #    List Helpers
+      # ---------------------------------------------------------------------
+
+      #
+      # Make a change to the list of children. A container doesn't
+      # announce it; an array does (once).
+      #
+      def changing_list
+        yield
+      end
+
+      #
+      # Put the children in a new order (the same children).
+      #
+      def reorder_children( list )
+        children.replace( list )
+      end
+
+      #
+      # Remove a child: it leaves the heap.
+      #
+      def drop_child( child )
+        child.leaving_heap
+        remove_child( child )
+      end
+
+      #
+      # A child's value, through an alias.
+      #
+      def child_value( child )
+        return Gloo::Objs::Alias.resolve_alias( @engine, child )&.value
+      end
+
+      #
+      # The value of a child's child (a record's field), or nil.
+      #
+      def field_value( child, field )
+        record = Gloo::Objs::Alias.resolve_alias( @engine, child )
+        return record&.find_child_value( field.to_s )
+      end
+
+      #
+      # How a value sorts: numbers first, by number; then text,
+      # ignoring case.
+      #
+      def sort_key( value )
+        return [ 0, value ] if value.is_a?( Numeric )
+
+        text = value.to_s
+        return [ 0, text.to_f ] if text.strip.match?( /\A-?\d+(\.\d+)?\z/ )
+
+        return [ 1, text.downcase ]
+      end
+
+      # ---------------------------------------------------------------------
       #    Child Access Helpers
       # ---------------------------------------------------------------------
 
@@ -145,12 +303,22 @@ module Gloo
           return put_it( false )
         end
 
+        index += child_count if index.negative?
         if index.negative? || index >= child_count
-          @engine.err "Index #{index} is out of range (0 to #{child_count - 1})!"
+          @engine.err "Index #{data} is out of range (#{range_text})!"
           return put_it( false )
         end
 
         return children[ index ]
+      end
+
+      #
+      # The positions there are, for an out-of-range error.
+      #
+      def range_text
+        return 'it is empty' if child_count.zero?
+
+        return "0 to #{child_count - 1}, or -1 to -#{child_count}"
       end
 
       #
@@ -224,12 +392,21 @@ module Gloo
             'delete_children — Delete all children objects from the container.',
             'show_key_value_table — Show a table with key (name) and values for all children in the container.',
             'child_exists ({name}) — Check to see if there is a child with the given name. A parameter is required. It will have a boolean.',
-            'child_value_at ({index}) — Get the value of the child at position {index}. Positions are 0-based and in the order the children were added, so after split_list, index 0 is the child named 1. A parameter is required. It will have the value; an out-of-range or non-numeric index, or a child that is a container, is an error, and it will have false.',
-            'child_path_at ({index}) — Get the path (from root) of the child at position {index}, 0-based. Works for any child, including a container; put it into an alias (put it into ptr*) to reach the child and its fields. A parameter is required. It will have the path; an out-of-range or non-numeric index is an error, and it will have false.',
+            'child_value_at ({index}) — Get the value of the child at position {index}. Positions are 0-based and in the order the children were added, so after split_list, index 0 is the child named 1; a negative position counts from the end (-1 is the last). A parameter is required. It will have the value; an out-of-range or non-numeric index, or a child that is a container, is an error, and it will have false.',
+            'child_path_at ({index}) — Get the path (from root) of the child at position {index}, 0-based (negative from the end). Works for any child, including a container; put it into an alias (put it into ptr*) to reach the child and its fields. A parameter is required. It will have the path; an out-of-range or non-numeric index is an error, and it will have false.',
             'random_child_value — Get the value of a randomly chosen child. It will have the value; an empty container, or picking a child that is a container, is an error, and it will have false.',
-            'random_child_path — Get the path (from root) of a randomly chosen child. It will have the path; an empty container is an error, and it will have false.'
+            'random_child_path — Get the path (from root) of a randomly chosen child. It will have the path; an empty container is an error, and it will have false.',
+            'join ({delim}) — Join the children\'s values into one string, in order, with {delim} between them. It will have the string.',
+            'sort ({child}) — Sort the children by value, smallest first: numbers (and text that is a number) as numbers, before everything else, which sorts as text ignoring case. With {child}, sort records by the value of that child of each (sort (\'name\')). Equal ones keep their order. Names travel with the children. It will be true.',
+            'reverse — Reverse the order of the children. It will be true.',
+            'unique — Remove each child whose value repeats one before it (matched exactly, as text), keeping the first. It will have the number removed.',
+            'remove_at ({index}) — Remove the child at a position (negative from the end). It will have the removed child\'s value; an out-of-range index is an error, and it will have false.',
+            'index_of ({value}) — Find the position of the first child with the value (matched exactly, as text). It will have the position, or false if no child has it.',
+            'includes? ({value}) — Check whether any child has the value (matched exactly, as text); use with check: check list for includes? (\'red\'). It will have a boolean.'
           ],
-          :notes => 'The random_child messages pick with replacement: two ' \
+          :notes => 'A sort or reverse changes the order the children are ' \
+            'saved in. ' \
+            'The random_child messages pick with replacement: two ' \
             'calls can pick the same child. For distinct picks, pick a ' \
             'random index with an integer\'s randomize message, keep the ' \
             'indexes already used as children of another container, and ' \

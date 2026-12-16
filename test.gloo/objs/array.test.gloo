@@ -108,3 +108,49 @@ tests.objs.array [can] :
       tell tests.objs.array.color to count
       eval it = 4
       assert "expected the items unchanged"
+
+  list_messages [test] :
+    description [string] : add, insert_at, remove_at, unique and join on an array.
+    on_test [script] :
+      create tests.objs.array.list as array
+      tell tests.objs.array.list to add ('b')
+      tell tests.objs.array.list to add ('a')
+      tell tests.objs.array.list to add ('b')
+      tell tests.objs.array.list to insert_at (0 'z')
+      eval it = 'tests.objs.array.list.0'
+      assert "expected the new item's path"
+      tell tests.objs.array.list to unique
+      eval it = 1
+      assert "expected one repeat removed"
+      tell tests.objs.array.list to remove_at (-1)
+      eval it = 'a'
+      assert "expected the removed value"
+      tell tests.objs.array.list to join ('|')
+      eval it = 'z|b'
+      assert "expected z|b"
+
+  add_a_record [test] :
+    description [string] : add_new makes an empty item of a type, to fill in.
+    on_test [script] :
+      create tests.objs.array.club as array
+      tell tests.objs.array.club to add_new ('can')
+      eval it = 'tests.objs.array.club.0'
+      assert "expected the new item's path"
+      create tests.objs.array.club.-1.name : Cy
+      tell tests.objs.array.club to add_new ('can')
+      create tests.objs.array.club.-1.name : Ann
+      tell tests.objs.array.club to sort ('name')
+      eval tests.objs.array.club.0.name = 'Ann'
+      assert "expected the records sorted by name"
+
+  split_list_replaces [test] :
+    description [string] : split_list into an array replaces its items.
+    on_test [script] :
+      create tests.objs.array.parts as array
+      tell tests.objs.array.parts to add ('old')
+      create tests.objs.array.csv as string : 'x,y'
+      tell tests.objs.array.csv to split_list (',' tests.objs.array.parts)
+      tell tests.objs.array.parts to join (',')
+      eval it = 'x,y'
+      assert "expected exactly the parts"
+

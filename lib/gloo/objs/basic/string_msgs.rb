@@ -57,7 +57,7 @@ module Gloo
           'split ({from} {to}) — Get the substring from index {from} up to (not including) index {to}. Indexes are 0-based; out-of-range indexes are clamped to the start or end of the string. Both parameters are required. Either can be a group: split ( n ( n + 3 ) ). Does not change the value of the string. It will have the substring.',
           'splitl ({index}) — Get the substring to the left of index {index} (same as split (0, {index})). A parameter is required. Does not change the value of the string. It will have the substring.',
           'splitr ({index}) — Get the substring from index {index} to the end of the string (same as split ({index}, size)). A parameter is required. Does not change the value of the string. It will have the substring.',
-          'split_list ({delim} {dst.path}) — Split the string by {delim} and put the parts into children of the container at {dst.path} (or an alias that points to one), one part per child, in order. Existing children are matched by position and have their values set; extra parts get new (untyped) children, numbered from 1; extra existing children are left alone. Both parameters are required. {delim} can be a group; {dst.path} in parentheses is a computed path: split_list ( \',\' ( \'parts.\' n ) ). Does not change the value of the string. It will be true (also when the string is empty), or false if a parameter or the target is bad.',
+          'split_list ({delim} {dst.path}) — Split the string by {delim} and put the parts into children of the container at {dst.path} (or an alias that points to one), one part per child, in order. Existing children are matched by position and have their values set; extra parts get new (untyped) children, numbered from 1; extra existing children are left alone. Into an array, its items are replaced: one untyped item per part. Both parameters are required. {delim} can be a group; {dst.path} in parentheses is a computed path: split_list ( \',\' ( \'parts.\' n ) ). Does not change the value of the string. It will be true (also when the string is empty), or false if a parameter or the target is bad.',
           'word_wrap ({width}) — Word-wrap the string to {width} columns, breaking on whitespace (never mid-word; an overlong word is left on its own line rather than broken). The {width} parameter is optional; it defaults to the terminal\'s current width. This message changes the value of the string. It will have the wrapped string.',
           'page — Show the value in a pager (less), for viewing long content a screen at a time.'
         ]
@@ -244,6 +244,8 @@ module Gloo
         return false unless target
 
         parts = value.split( delim )
+        return split_into_array( target, parts ) if target.appends_children?
+
         existing = target.children
         parts.each_with_index do |part, index|
           child = existing[ index ]
@@ -528,6 +530,18 @@ module Gloo
       end
 
       private
+
+      #
+      # split_list into an array: its items are replaced, one untyped
+      # item per part, announced once.
+      #
+      def split_into_array( target, parts )
+        target.changing_list do
+          target.delete_children
+          parts.each { |part| @engine.factory.create_untyped( target.child_count.to_s, part, target ) }
+        end
+        return @engine.heap.it.set_to( true )
+      end
 
       #
       # Resolve the target container path for split_list. The path may

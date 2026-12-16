@@ -119,6 +119,59 @@ class ArrayTest < BaseEngineTest
   end
 
   # ---------------------------------------------------------------------
+  #    Adding items
+  # ---------------------------------------------------------------------
+
+  def test_add_appends_an_untyped_item_keeping_its_type
+    colors
+    @engine.parser.run 'tell c to add (7)'
+    assert_equal 'c.3', @engine.heap.it.value
+    item = Gloo::Core::Pn.new( @engine, 'c.3' ).resolve
+    assert_equal 'untyped', item.type_display
+    assert_equal 7, item.value
+  end
+
+  def test_add_new_appends_an_empty_item_of_a_type
+    colors
+    @engine.parser.run "tell c to add_new ('can')"
+    assert_equal 'c.3', @engine.heap.it.value
+    @engine.parser.run 'create c.3.name : Ann'
+    assert_equal 'Ann', value_at( 'c.-1.name' )
+  end
+
+  def test_insert_at_goes_before_the_position
+    colors
+    @engine.parser.run "tell c to insert_at (0 'first')"
+    assert_equal 'c.0', @engine.heap.it.value
+    @engine.parser.run "tell c to insert_at (-1 'before blue')"
+    @engine.parser.run "tell c to insert_at (5 'last')"
+    assert_equal [ 'first', 'red', 'green', 'before blue', 'blue', 'last' ], values( 'c' )
+    assert_equal %w[0 1 2 3 4 5], Gloo::Core::Pn.new( @engine, 'c' ).resolve.children.map( &:name )
+  end
+
+  def test_insert_at_out_of_range_is_an_error
+    colors
+    errors = capture_errors { @engine.parser.run "tell c to insert_at (4 'x')" }
+    assert_includes errors.first, 'out of range'
+    assert_equal false, @engine.heap.it.value
+    assert_equal 3, values( 'c' ).size
+  end
+
+  def test_split_list_replaces_the_items
+    colors
+    @engine.parser.run "create s as string : 'a,b'"
+    @engine.parser.run "tell s to split_list (',' c)"
+    assert_equal %w[a b], values( 'c' )
+  end
+
+  def test_sorting_renumbers_the_items
+    colors
+    @engine.parser.run 'tell c to sort'
+    assert_equal %w[blue green red], values( 'c' )
+    assert_equal 'blue', value_at( 'c.0' )
+  end
+
+  # ---------------------------------------------------------------------
   #    Loading
   # ---------------------------------------------------------------------
 

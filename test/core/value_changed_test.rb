@@ -173,6 +173,43 @@ class ValueChangedTest < BaseEngineTest
     assert_equal 7, @engine.without_sync { 7 }
   end
 
+  # ---------------------------------------------------------------------
+  #    Arrays announce changes to their list
+  # ---------------------------------------------------------------------
+
+  def test_an_array_announces_each_list_message_once
+    @engine.parser.run 'create c as array'
+    %w[b a c].each { |v| @engine.parser.run "tell c to add ('#{v}')" }
+    @engine.parser.run 'create s as string : x;y;z;w'
+    @engine.start_running_app( @app )
+    [ "tell c to add ('d')", "tell c to add_new ('can')", "tell c to insert_at (0 'e')",
+      'tell c to remove_at (-1)', 'tell c to sort', 'tell c to reverse',
+      "tell c to add ('a')", 'tell c to unique', "tell s to split_list (';' c)",
+      'tell c to delete_children', 'create c.x : new' ].each do |cmd|
+      @heard.clear
+      @engine.parser.run cmd
+      assert_equal 1, @heard.count { |h| h.equal?( find( 'c' ) ) }, cmd
+    end
+  end
+
+  def test_a_container_does_not_announce_its_list
+    @engine.parser.run 'create p as can'
+    @engine.parser.run 'create p.b : 2'
+    @engine.parser.run 'create p.a : 1'
+    @engine.start_running_app( @app )
+    @engine.parser.run 'tell p to sort'
+    @engine.parser.run 'tell p to remove_at (0)'
+    assert_empty @heard
+  end
+
+  def test_an_items_value_is_announced_on_the_item
+    @engine.parser.run 'create c as array'
+    @engine.parser.run "tell c to add ('a')"
+    @engine.start_running_app( @app )
+    @engine.parser.run "put 'b' into c.0"
+    assert_equal [ 'c.0' ], @heard.map( &:pn )
+  end
+
   private
 
   #

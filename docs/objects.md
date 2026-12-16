@@ -74,9 +74,23 @@ books [can] :
     show books.ptr.title
 ```
 
-An index that is out of range (including a negative one) or isn't a number, or an empty container for the `random_` messages, is an error, and `it` is `false`.
+A negative position counts from the end: `child_value_at ( -1 )` is the last child. An index that is out of range or isn't a number, or an empty container for the `random_` messages, is an error, and `it` is `false`.
 
 The `random_` messages pick with replacement, so two calls can give the same child. For distinct picks, pick a random index with an integer's `randomize` message, keep the indexes already used as children of another container, and check it with `child_exists` before using `child_path_at`.
+
+### Working with the list of children
+
+These messages treat the children as a list, by position or by value:
+
+- `join (delim)` — the children's values as one string, in order, with `delim` between them.
+- `sort` — sorts the children by value, smallest first. Numbers (and text that is a number) come first, as numbers; everything else sorts as text, ignoring case. `sort ('name')` sorts records by one of their fields. Equal ones keep their order.
+- `reverse` — reverses the order.
+- `unique` — removes each child whose value repeats one before it, keeping the first.
+- `remove_at (index)` — removes the child at a position; `it` has its value.
+- `index_of (value)` — the position of the first child with the value, or `false` if none has it.
+- `includes? (value)` — asks whether any child has the value: `check list for includes? ('red')`.
+
+`index_of`, `includes?` and `unique` match values exactly, as text, so `'Red'` isn't `'red'`; `sort` ignores case because it's about order, not equality. On a container, the names travel with the children: after a `sort`, `list.1` may not be first. A sorted or reversed container is saved in its new order.
 
 ### Building a numbered list
 
@@ -141,9 +155,27 @@ A `[` starts a type only when the brackets hold a single word, like `[int]` or `
 
 An array has no value of its own, only items: a value on its declaration line is a syntax error, and putting a value into the array itself is an error. Put it into an item instead. Creating an object in an array adds an item at the end, whatever name it's given (`create book.color.x : green`).
 
-An array is a kind of container, so a container's messages work on it (`count`, `delete_children`, `child_value_at`, `show_key_value_table` and the rest), `child_exists` asks whether there's an item at a position, and `each child` walks the items in order.
+An array is a kind of container, so a container's messages work on it (`count`, `delete_children`, `child_value_at`, `show_key_value_table`, and the list messages above, `join`, `sort` and the rest), `child_exists` asks whether there's an item at a position, and `each child` walks the items in order. Three more messages add items:
 
-Positions shift when items are removed: after removing item `0`, the old item `1` is item `0`. An alias to a position follows the position, not the item.
+- `add (value)` — an untyped item at the end, keeping the value's type (`add (3)` is a number); `it` has the new item's path.
+- `add_new (type)` — an empty item of a type at the end, such as `add_new ('can')` for a record; `it` has its path, so you can fill it in through an alias or by position (`create people.-1.name : Ann`).
+- `insert_at (index value)` — an untyped item before a position.
+
+```gloo
+list [can] :
+  csv [string] : red,green,blue
+  colors [array] :
+  on_load [script] :
+    tell list.csv to split_list (',' list.colors)
+    tell list.colors to add ('amber')
+    tell list.colors to sort
+    tell list.colors to join (', ')
+    show it                      # amber, blue, green, red
+```
+
+`split_list` into an array replaces its items, one per part, and `join` puts them back together. When a running app (such as a desktop) is listening, an array announces a change to its list of items, once per message, so a view showing the array can follow it.
+
+Positions shift when items are added, removed or reordered: after removing item `0`, the old item `1` is item `0`. An alias to a position follows the position, not the item. An array is saved in its current order, each item with the comments just above it.
 
 ## Integer
 

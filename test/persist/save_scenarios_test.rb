@@ -214,6 +214,38 @@ class SaveScenariosTest < BaseEngineTest
     assert_reloads_the_same [ 'a' ], [ 'app' ]
   end
 
+  def test_a_sorted_array_saves_in_its_new_order_with_its_comments
+    load_file 'a', "app [can] :\n  c [array] :\n    pear\n    # about apple\n    apple\n    fig\n    # the end\n"
+    gloo 'tell app.c to sort'
+    gloo 'save app'
+    assert_equal "app [can] :\n  c [array] :\n    # about apple\n    apple\n    fig\n    pear\n    # the end\n", read( 'a' )
+    assert_reloads_the_same [ 'a' ], [ 'app' ]
+  end
+
+  def test_reverse_unique_and_insert_at_save_in_order
+    load_file 'a', "app [can] :\n  c [array] :\n    a\n    b\n    a\n"
+    gloo 'tell app.c to unique', 'tell app.c to reverse', "tell app.c to insert_at (1 'mid')"
+    gloo 'save app'
+    assert_equal "app [can] :\n  c [array] :\n    b\n    mid\n    a\n", read( 'a' )
+    assert_reloads_the_same [ 'a' ], [ 'app' ]
+  end
+
+  def test_a_sorted_container_saves_in_its_new_order
+    load_file 'a', "app [can] :\n  p [can] :\n    b : 2\n    a : 1\n"
+    gloo 'tell app.p to sort'
+    gloo 'save app'
+    assert_equal "app [can] :\n  p [can] :\n    a : 1\n    b : 2\n", read( 'a' )
+    assert_reloads_the_same [ 'a' ], [ 'app' ]
+  end
+
+  def test_an_unsorted_save_keeps_the_file_as_it_was
+    text = "app [can] :\n  c [array] :\n    # one\n    b\n\n    a\n"
+    load_file 'a', text
+    gloo "put 'b' into app.c.0"
+    gloo 'save app'
+    assert_equal text, read( 'a' )
+  end
+
   def test_deleted_items_drop_their_lines
     load_file 'a', "app [can] :\n  c [array] :\n    red\n    # about green\n    green\n  n [int] : 1\n"
     gloo 'tell app.c to delete_children'

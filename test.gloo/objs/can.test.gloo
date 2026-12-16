@@ -147,3 +147,58 @@ tests.objs.can_child [can] :
 
       eval ^^.found = 3
       assert "expected no index to be picked twice"
+
+
+#
+# List messages: the ones that need no name work on containers.
+#
+
+tests.objs.can_list [can] :
+
+  p [can] :
+    a : pear
+    b : 10
+    c : Apple
+    d : 9
+  people [can] :
+    x [can] :
+      name : Cy
+    y [can] :
+      name : Ann
+
+  join_and_sort [test] :
+    description [string] : join puts the values together; sort puts numbers first, then text ignoring case.
+    on_test [script] :
+      tell tests.objs.can_list.p to join (', ')
+      eval it = 'pear, 10, Apple, 9'
+      assert "expected the values joined, in order"
+      tell tests.objs.can_list.p to sort
+      tell tests.objs.can_list.p to join (',')
+      eval it = '9,10,Apple,pear'
+      assert "expected numbers, then text ignoring case"
+      eval tests.objs.can_list.p.d = '9'
+      assert "expected the names to travel with the values"
+      tell tests.objs.can_list.p to reverse
+      tell tests.objs.can_list.p to child_value_at (-1)
+      eval it = '9'
+      assert "expected reverse and a negative position"
+
+  sort_records [test] :
+    description [string] : sort ({child}) sorts records by a field.
+    on_test [script] :
+      tell tests.objs.can_list.people to sort ('name')
+      tell tests.objs.can_list.people to child_path_at (0)
+      eval it = 'tests.objs.can_list.people.y'
+      assert "expected Ann first"
+
+  find_values [test] :
+    description [string] : index_of and includes? match values as text.
+    on_test [script] :
+      tell tests.objs.can_list.p to index_of ('Apple')
+      eval it > -1
+      assert "expected a position"
+      tell tests.objs.can_list.p to index_of ('apple')
+      eval it = false
+      assert "expected an exact match only"
+      check tests.objs.can_list.p for includes? (10)
+      assert "expected 10"

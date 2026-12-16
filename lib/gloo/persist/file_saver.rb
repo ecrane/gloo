@@ -152,7 +152,38 @@ module Gloo
           copy.children.insert( at, unplaced( child, indent ) )
           at += 1
         end
+        copy.children.replace( in_current_order( node.obj, copy.children ) )
         return copy
+      end
+
+      #
+      # A container's declarations in the order of its children now (a
+      # sort, reverse or insert changes it), each with the comments and
+      # blank lines just above it; any after the last stay at the end.
+      # Unchanged when the order already matches, or when a declaration
+      # isn't one of its own children (eg. a dotted one).
+      #
+      def in_current_order( obj, nodes )
+        return nodes unless obj&.is_container?
+
+        segments = []
+        pending = []
+        nodes.each do |n|
+          pending << n
+          next unless n.is_a?( Source::ObjNode )
+
+          segments << pending
+          pending = []
+        end
+        return nodes if segments.size < 2
+
+        positions = segments.map { |seg| obj.children.index { |c| c.equal?( seg.last.obj ) } }
+        return nodes if positions.any?( &:nil? )
+
+        order = segments.each_index.sort_by { |i| [ positions[ i ], i ] }
+        return nodes if order == order.sort
+
+        return order.flat_map { |i| segments[ i ] } + pending
       end
 
       #
