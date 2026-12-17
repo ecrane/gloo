@@ -119,3 +119,31 @@ tests.objs.json_arrays [can] :
       tell tests.objs.json_arrays.again to get ( 'tags.1' )
       eval it = 'b'
       assert "expected the tags back in a JSON array"
+
+
+#
+# An object with a value and children: "_value".
+#
+
+tests.objs.json_value [can] :
+
+  source [can] :
+    doc [string] : notes.md
+      title [string] : T
+  text [json] :
+  back [can] :
+
+  value_and_children_round_trip [test] :
+    description [string] : set writes a value with children as _value; parse reads it back.
+    on_test [script] :
+      tell tests.objs.json_value.text to set ( tests.objs.json_value.source )
+      tell tests.objs.json_value.text to get ( 'doc._value' )
+      eval it = 'notes.md'
+      assert "expected the value under _value"
+      tell tests.objs.json_value.text to parse ( tests.objs.json_value.back )
+      eval tests.objs.json_value.back.doc = 'notes.md'
+      assert "expected the value read back"
+      eval tests.objs.json_value.back.doc.title = 'T'
+      assert "expected the child read back"
+      tell tests.objs.json_value.back.doc to child_exists ( '_value' )
+      refute "expected no _value child"

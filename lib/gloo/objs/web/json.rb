@@ -11,6 +11,8 @@ module Gloo
 
       KEYWORD = 'json'.freeze
       KEYWORD_SHORT = 'json'.freeze
+      # The key for the value of an object that also has children.
+      VALUE_KEY = '_value'.freeze
 
       #
       # The name of the object type.
@@ -151,7 +153,7 @@ module Gloo
         return false unless attempt( "parse the JSON in #{self.pn}", JSON::ParserError ) do
           json = JSON.parse( self.value )
         end
-        Gloo::Convert::DataTree.new( @engine ).fill( parent, json )
+        Gloo::Convert::DataTree.new( @engine, value_key: VALUE_KEY ).fill( parent, json )
         return @engine.heap.it.set_to( true )
       end
 
@@ -175,7 +177,7 @@ module Gloo
       # value (see Gloo::Convert::DataTree).
       #
       def self.convert_obj_to_hash( obj )
-        return Gloo::Convert::DataTree.new( obj.engine ).data_of( obj )
+        return Gloo::Convert::DataTree.new( obj.engine, value_key: VALUE_KEY ).data_of( obj )
       end
 
       # 
@@ -210,8 +212,8 @@ module Gloo
             'putting a JSON string into the object works.',
           :messages => [
             'get ({path}) — Get a value from the JSON data. Example: tell myjson to get (\'title\'). The parameter is the path in JSON to the value we want. The value is put into it.',
-            'set ({obj.path}) — Convert an object to an approximate JSON value. Example: tell myjson to set (my.object). The parameter is the path to the object used as the source. A container becomes a JSON object (an empty one is {}), an array a JSON array, and anything else its value. Note this is an approximate conversion — a gloo object can have both a simple value and be a container for child objects, which JSON can\'t represent the same way.',
-            'parse ({dst.path}) — Parse the JSON data and put values in the object specified by the parameter; it will be true. A JSON object becomes a container, a JSON array an array (plain values keep their type; parsing into an existing array replaces its items), and a plain value an untyped child. If the destination is missing or the JSON is bad, that is an error and it will be false. Example: tell myjson to parse (path.to.dst).',
+            'set ({obj.path}) — Convert an object to an approximate JSON value. Example: tell myjson to set (my.object). The parameter is the path to the object used as the source. A container becomes a JSON object (an empty one is {}), an array a JSON array, and anything else its value. An object with both a value and children becomes a JSON object with its value under the key _value, first: {"_value": "notes.md", "title": "T"}.',
+            'parse ({dst.path}) — Parse the JSON data and put values in the object specified by the parameter; it will be true. A JSON object becomes a container, a JSON array an array (plain values keep their type; parsing into an existing array replaces its items), and a plain value an untyped child. A _value key is the object\'s own value, not a child, so set then parse gives the same objects back. If the destination is missing or the JSON is bad, that is an error and it will be false. Example: tell myjson to parse (path.to.dst).',
             'pretty — Make the JSON format pretty. The value of the json is changed. It will have the pretty JSON.'
           ],
           :examples => <<~EXAMPLES.strip

@@ -28,15 +28,23 @@ module Gloo
       CONTAINER = 'container'.freeze
       ARRAY = 'array'.freeze
       MISMATCH_WARNING = "'%s' is %s here but %s in the data; it was left unchanged.".freeze
+      VALUE_KEY_WARNING = "'%s' can't take the %s in the data (an array has no value, " \
+        "and a value can't be a block or a list); it was left unchanged.".freeze
 
       #
       # Set up the converter. items says what a plain value becomes:
       # :untyped keeps its Ruby type (JSON); :string holds it as text
       # (md and YAML, the way they've always read values).
       #
-      def initialize( engine, items: :untyped )
+      # value_key, when given (JSON's '_value'), is the key that holds
+      # the value of an object that also has children: data_of writes
+      # it, and fill reads it back as the object's value instead of
+      # making a child.
+      #
+      def initialize( engine, items: :untyped, value_key: nil )
         @engine = engine
         @items = items
+        @value_key = value_key
       end
 
       # ---------------------------------------------------------------------
@@ -156,6 +164,8 @@ module Gloo
       #
       def fill_hash( obj, hash, existing )
         hash.each do |key, val|
+          next fill_own_value( obj, val ) if @value_key && key.to_s == @value_key
+
           child = obj.find_child( key.to_s )
           next if child.nil? && existing
 
@@ -165,6 +175,19 @@ module Gloo
 
           fill( child, val, existing: existing )
         end
+      end
+
+      #
+      # The value_key's value: the object's own value. An array has no
+      # value of its own, so it's warned about there.
+      #
+      def fill_own_value( obj, val )
+        unless self.class.plain?( val ) && !obj.appends_children?
+          @engine.warn format( VALUE_KEY_WARNING, obj.pn, @value_key )
+          return
+        end
+
+        set_plain( obj, val )
       end
 
       #
@@ -250,6 +273,7 @@ module Gloo
       #
       def hash_data( obj, old, existing )
         result = old.is_a?( ::Hash ) ? old.dup : {}
+        result[ @value_key ] = obj.value if own_value?( obj )
         obj.children.each do |child|
           key = result.keys.find { |k| k.to_s == child.name } || child.name
           prior = result[ key ]
@@ -274,6 +298,17 @@ module Gloo
         return old if self.class.text_of( old ) == value.to_s
 
         return self.class.typed_value( old, value.to_s )
+      end
+
+      #
+      # Is the object's own value written under the value_key? Only when
+      # there's a key, and the object has both children and a value.
+      #
+      def own_value?( obj )
+        return false unless @value_key && obj.child_count.positive?
+
+        value = obj.value
+        return !( value.nil? || ( value.is_a?( ::String ) && value.empty? ) )
       end
 
       # ---------------------------------------------------------------------

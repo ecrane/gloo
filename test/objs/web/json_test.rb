@@ -236,6 +236,54 @@ class JsonTest < BaseEngineTest
     assert_equal JSON.parse( text ), JSON.parse( at( 'out' ).value )
   end
 
+  # ---------------------------------------------------------------------
+  #    A value and children: _value
+  # ---------------------------------------------------------------------
+
+  def test_a_value_and_children_writes_value_first
+    @engine.parser.run 'create d as can'
+    @engine.parser.run "create d.doc as string : 'notes.md'"
+    @engine.parser.run "create d.doc.title : T"
+    h = Gloo::Objs::Json.convert_obj_to_hash( at( 'd' ) )
+    assert_equal( { 'doc' => { '_value' => 'notes.md', 'title' => 'T' } }, h )
+    assert_equal '_value', h[ 'doc' ].keys.first
+  end
+
+  def test_only_a_value_or_only_children_has_no_value_key
+    @engine.parser.run 'create d as can'
+    @engine.parser.run "create d.s as string : 'x'"
+    @engine.parser.run 'create d.c as can'
+    @engine.parser.run 'create d.c.k : 1'
+    @engine.parser.run 'create d.n as int : 0'
+    @engine.parser.run 'create d.n.k : 1'
+    h = Gloo::Objs::Json.convert_obj_to_hash( at( 'd' ) )
+    assert_equal( { 's' => 'x', 'c' => { 'k' => '1' }, 'n' => { '_value' => 0, 'k' => '1' } }, h )
+  end
+
+  def test_parse_reads_value_back
+    parse_into '{"doc": {"_value": "notes.md", "title": "T"}, "_value": 7}'
+    assert_equal 'notes.md', at( 'd.doc' ).value
+    assert_nil at( 'd.doc._value' )
+    assert_equal 'T', at( 'd.doc.title' ).value
+    assert_equal 7, at( 'd' ).value
+  end
+
+  def test_value_and_children_round_trip
+    text = '{"doc": {"_value": "notes.md", "title": "T"}, "plain": 3}'
+    parse_into text
+    @engine.parser.run 'create out as json'
+    @engine.parser.run 'tell out to set (d)'
+    assert_equal JSON.parse( text ), JSON.parse( at( 'out' ).value )
+  end
+
+  def test_value_for_an_array_is_warned_about
+    @engine.parser.run 'create d as can'
+    @engine.parser.run 'create d.list as array'
+    warnings = capture_warnings { parse_into '{"list": {"_value": 1}}', create: false }
+    refute_empty warnings
+    assert_equal 0, at( 'd.list' ).child_count
+  end
+
   private
 
   #
