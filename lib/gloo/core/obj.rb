@@ -13,6 +13,9 @@ module Gloo
 
       attr_reader :value, :children, :parent
 
+      # The engine the object belongs to.
+      attr_reader :engine
+
       # The object's documentation: the cleaned comment block declared
       # immediately above it in its source file (Source::ObjNode#doc),
       # copied on at load time by FileLoader. '' for an object with no

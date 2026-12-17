@@ -151,7 +151,7 @@ module Gloo
         return false unless attempt( "parse the JSON in #{self.pn}", JSON::ParserError ) do
           json = JSON.parse( self.value )
         end
-        self.handle_json_to_obj( json, parent )
+        Gloo::Convert::DataTree.new( @engine ).fill( parent, json )
         return @engine.heap.it.set_to( true )
       end
 
@@ -169,44 +169,13 @@ module Gloo
         return json
       end
 
-      # 
-      # Convert the object to a hash of name and values.
-      # 
+      #
+      # Convert the object to data for JSON: a container is an object
+      # (an empty one too), an array a JSON array, anything else its
+      # value (see Gloo::Convert::DataTree).
+      #
       def self.convert_obj_to_hash( obj )
-        h = {}
-
-        if obj.child_count > 0
-          obj.children.each do |child|
-            h[ child.name ] = convert_obj_to_hash( child )
-          end
-        else
-          return obj.value
-        end
-
-        return h
-      end
-
-      #
-      # Handle JSON, creating objects and setting values.
-      # Note that this is a recursive function.
-      #
-      def handle_json_to_obj( json, parent )
-        if json.class == Hash
-          json.each do |k, v|
-            if ( v.class == ::Array ) || ( v.class == Hash )
-              o = parent.find_add_child( k, 'can' )
-              handle_json_to_obj( v, o )
-            else
-              o = parent.find_add_child( k, 'untyped' )
-              o.set_value v
-            end
-          end
-        elsif json.class == ::Array
-          json.each_with_index do |o, index|
-            child = parent.find_add_child( index.to_s, 'can' )
-            handle_json_to_obj( o, child )
-          end
-        end
+        return Gloo::Convert::DataTree.new( obj.engine ).data_of( obj )
       end
 
       # 
@@ -241,8 +210,8 @@ module Gloo
             'putting a JSON string into the object works.',
           :messages => [
             'get ({path}) — Get a value from the JSON data. Example: tell myjson to get (\'title\'). The parameter is the path in JSON to the value we want. The value is put into it.',
-            'set ({obj.path}) — Convert an object to an approximate JSON value. Example: tell myjson to set (my.object). The parameter is the path to the object used as the source. Note this is an approximate conversion — a gloo object can have both a simple value and be a container for child objects, which JSON can\'t represent the same way.',
-            'parse ({dst.path}) — Parse the JSON data and put values in the object specified by the parameter; it will be true. If the destination is missing or the JSON is bad, that is an error and it will be false. Example: tell myjson to parse (path.to.dst).',
+            'set ({obj.path}) — Convert an object to an approximate JSON value. Example: tell myjson to set (my.object). The parameter is the path to the object used as the source. A container becomes a JSON object (an empty one is {}), an array a JSON array, and anything else its value. Note this is an approximate conversion — a gloo object can have both a simple value and be a container for child objects, which JSON can\'t represent the same way.',
+            'parse ({dst.path}) — Parse the JSON data and put values in the object specified by the parameter; it will be true. A JSON object becomes a container, a JSON array an array (plain values keep their type; parsing into an existing array replaces its items), and a plain value an untyped child. If the destination is missing or the JSON is bad, that is an error and it will be false. Example: tell myjson to parse (path.to.dst).',
             'pretty — Make the JSON format pretty. The value of the json is changed. It will have the pretty JSON.'
           ],
           :examples => <<~EXAMPLES.strip
@@ -263,6 +232,21 @@ module Gloo
                   "sub":{"data":"in sub-object",
                     "child":{"msg":"third level"}} }
                 END
+
+            #
+            # JSON arrays become arrays, and back.
+            #
+
+            json_list [can] :
+              data [json] : {"tags": ["a", "b"], "people": [{"name": "Ann"}]}
+              out [can] :
+              back [json] :
+              on_load [script] :
+                tell json_list.data to parse (json_list.out)
+                show json_list.out.tags.1
+                show json_list.out.people.0.name
+                tell json_list.back to set (json_list.out)
+                show json_list.back
           EXAMPLES
         }
       end

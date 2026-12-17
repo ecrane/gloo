@@ -77,3 +77,45 @@ tests.objs.json [can] :
       tell ^^.assigned to get ( 'lang' )
       eval it = 'gloo'
       assert "expected the run-time JSON string to be assigned and readable"
+
+
+#
+# JSON arrays, both ways.
+#
+
+tests.objs.json_arrays [can] :
+
+  data [json] : BEGIN
+    { "tags": ["a", "b"], "n": [1, 2],
+      "people": [ { "name": "Ann" }, { "name": "Bo" } ] }
+    END
+
+  out [can] :
+  again [json] :
+  copy [can] :
+
+  parse_makes_arrays [test] :
+    description [string] : parse makes a JSON array an array, keeping plain values.
+    on_test [script] :
+      tell tests.objs.json_arrays.data to parse ( tests.objs.json_arrays.out )
+      eval tests.objs.json_arrays.out.tags.0 = 'a'
+      assert "expected the first tag"
+      eval tests.objs.json_arrays.out.n.-1 + 1 = 3
+      assert "expected a number, from the end"
+      eval tests.objs.json_arrays.out.people.1.name = 'Bo'
+      assert "expected a record in the array"
+      tell tests.objs.json_arrays.out.tags to join ( ',' )
+      eval it = 'a,b'
+      assert "expected an array to join"
+
+  set_makes_json_arrays [test] :
+    description [string] : set turns an array back into a JSON array, so parse and set round-trip.
+    on_test [script] :
+      tell tests.objs.json_arrays.data to parse ( tests.objs.json_arrays.copy )
+      tell tests.objs.json_arrays.again to set ( tests.objs.json_arrays.copy )
+      tell tests.objs.json_arrays.again to get ( 'people.1.name' )
+      eval it = 'Bo'
+      assert "expected the record back in a JSON array"
+      tell tests.objs.json_arrays.again to get ( 'tags.1' )
+      eval it = 'b'
+      assert "expected the tags back in a JSON array"

@@ -173,4 +173,85 @@ class JsonTest < BaseEngineTest
     assert_nil Gloo::Objs::Json.get_value_in_json( json, 'list.z' )
   end
 
+
+  # ---------------------------------------------------------------------
+  #    Arrays, both ways
+  # ---------------------------------------------------------------------
+
+  def test_parse_keeps_plain_values_in_arrays
+    parse_into '{"tags": ["a", "b"], "n": [1, 2.5, true, null]}'
+    assert_equal 'array', at( 'd.tags' ).type_display
+    assert_equal %w[a b], at( 'd.tags' ).children.map( &:value )
+    assert_equal [ 1, 2.5, true, nil ], at( 'd.n' ).children.map( &:value )
+  end
+
+  def test_parse_mixed_and_nested_arrays
+    parse_into '{"m": [1, {"a": 2}, [3, 4]], "people": [{"name": "Ann"}, {"name": "Bo"}]}'
+    assert_equal 1, at( 'd.m.0' ).value
+    assert_equal 2, at( 'd.m.1.a' ).value
+    assert_equal 'array', at( 'd.m.2' ).type_display
+    assert_equal 4, at( 'd.m.-1.1' ).value
+    assert_equal 'Bo', at( 'd.people.1.name' ).value
+  end
+
+  def test_parsing_again_replaces_an_array
+    parse_into '{"tags": ["a", "b", "c"]}'
+    parse_into '{"tags": ["x"]}', create: false
+    assert_equal [ 'x' ], at( 'd.tags' ).children.map( &:value )
+  end
+
+  def test_a_declared_container_is_filled_by_name
+    @engine.parser.run 'create d as can'
+    @engine.parser.run 'create d.tags as can'
+    parse_into '{"tags": ["a", "b"]}', create: false
+    assert_equal 'container', at( 'd.tags' ).type_display
+    assert_equal 'b', at( 'd.tags.1' ).value
+  end
+
+  def test_an_array_becomes_a_json_array
+    @engine.parser.run 'create c as can'
+    @engine.parser.run 'create c.list as array'
+    @engine.parser.run "tell c.list to add ('a')"
+    @engine.parser.run 'tell c.list to add (2)'
+    @engine.parser.run "tell c.list to add_new ('can')"
+    @engine.parser.run 'create c.list.2.x : y'
+    @engine.parser.run 'create c.nums as can'
+    @engine.parser.run 'create c.nums.0 : zero'
+    h = Gloo::Objs::Json.convert_obj_to_hash( at( 'c' ) )
+    assert_equal( { 'list' => [ 'a', 2, { 'x' => 'y' } ], 'nums' => { '0' => 'zero' } }, h )
+  end
+
+  def test_an_empty_container_is_an_object
+    @engine.parser.run 'create c as can'
+    @engine.parser.run 'create c.empty as can'
+    @engine.parser.run 'create c.none as array'
+    assert_equal( { 'empty' => {}, 'none' => [] }, Gloo::Objs::Json.convert_obj_to_hash( at( 'c' ) ) )
+  end
+
+  def test_parse_then_set_round_trips
+    text = '{"n": 41, "tags": ["a", "b"], "people": [{"name": "Ann", "kids": []}], "m": [[1], {}], "x": null}'
+    parse_into text
+    @engine.parser.run 'create out as json'
+    @engine.parser.run 'tell out to set (d)'
+    assert_equal JSON.parse( text ), JSON.parse( at( 'out' ).value )
+  end
+
+  private
+
+  #
+  # Parse the JSON into d (created first, unless told not to).
+  #
+  def parse_into( text, create: true )
+    @engine.parser.run 'create d as can' if create
+    j = @engine.heap.root.find_child( 'j' )
+    j ||= @engine.factory.create( { :name => 'j', :type => 'json', :value => nil, :parent => @engine.heap.root } )
+    j.set_value( text )
+    @engine.parser.run 'tell j to parse (d)'
+    assert_equal true, @engine.heap.it.value
+  end
+
+  def at( path )
+    return Gloo::Core::Pn.new( @engine, path ).resolve
+  end
+
 end
