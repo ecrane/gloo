@@ -1,3 +1,11 @@
+7.6 - 2026.12.17
+ - Adds array object type for nested values (JSON, YAML, MD frontmatter).
+ - Bug fix for create with multi-word values.
+ - Fixes a number of 7.5 issues (timers, quit, etc.)
+ - Other minor changes setting up for gloo-desktop library.
+
+
+
 7.5 - 2026.12.04
  - Adds support for upcoming gloo-desktop core library.
  - Adds a timer object.
