@@ -74,11 +74,11 @@ module Gloo
       #
       # The data for an object: a Hash for a container (an empty one
       # too), an Array for an array, the value for anything else (an
-      # object with children is a Hash). With old data (as read from the file), each plain value
-      # keeps its old type, an unchanged list comes back as it was, and
-      # keys with no child are kept, in their place. With existing, a
-      # child whose shape doesn't match the old data is warned about,
-      # and the old data kept.
+      # object with children is a Hash). With old data (as read from
+      # the file), each plain value keeps its old type, an unchanged
+      # list comes back as it was, and keys with no child are kept, in
+      # their place. With existing, a child whose shape doesn't match
+      # the old data is warned about, and the old data kept.
       #
       def data_of( obj, old = nil, existing: false )
         # An alias is its own value (the path), not what it points to:
