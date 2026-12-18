@@ -15,7 +15,7 @@
 
 - Ruby
 
-Gloo requires Ruby 4.0 or later to run (since gloo 7.4). Nothing else is required for the core interpreter.
+Gloo requires Ruby 3.2 or later to run. It's developed on Ruby 4, and the `gloo-desktop` core library needs Ruby 4. Nothing else is required for the core interpreter.
 
 If you don't have Ruby installed, you can download it from here: http://www.ruby-lang.org/en/downloads/
 
