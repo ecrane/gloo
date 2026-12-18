@@ -1,3 +1,8 @@
+7.6.1 - 2026.12.18
+ - Adds support for older versions of ruby back in.
+ - Fixes runaway recursion bug.
+
+
 7.6 - 2026.12.17
  - Adds array object type for nested values (JSON, YAML, MD frontmatter).
  - Bug fix for create with multi-word values.
