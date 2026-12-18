@@ -60,17 +60,48 @@ class GlooSystemTest < BaseEngineTest
   end
 
   def test_user
-    i = @engine.parser.parse_immediate 'show $.user'
-    i.run
-    i = @engine.heap.it.value
-    assert_equal ENV[ 'USER' ], i
+    with_env( 'USER' => 'mac_user' ) do
+      i = @engine.parser.parse_immediate 'show $.user'
+      i.run
+      i = @engine.heap.it.value
+      assert_equal 'mac_user', i
 
-    # same as this
-    j = @engine.parser.parse_immediate 'show gloo.user'
-    j.run
-    j = @engine.heap.it.value
-    assert_equal ENV[ 'USER' ], j
-    assert_equal i, j
+      # same as this
+      j = @engine.parser.parse_immediate 'show gloo.user'
+      j.run
+      j = @engine.heap.it.value
+      assert_equal 'mac_user', j
+      assert_equal i, j
+    end
+  end
+
+  def test_user_from_username_when_user_is_not_set
+    with_env( 'USER' => nil, 'USERNAME' => 'win_user' ) do
+      assert_equal 'win_user', user_answer
+    end
+  end
+
+  def test_user_from_username_when_user_is_blank
+    with_env( 'USER' => ' ', 'USERNAME' => 'win_user' ) do
+      assert_equal 'win_user', user_answer
+    end
+  end
+
+  def test_user_from_the_system_when_neither_is_set
+    with_env( 'USER' => nil, 'USERNAME' => nil ) do
+      assert_equal Gloo::Core::GlooSystem.system_user, user_answer
+      refute_empty user_answer.to_s
+    end
+  end
+
+  def test_system_user_is_the_login_or_account_name
+    assert_equal( Etc.getlogin || Etc.getpwuid.name, Gloo::Core::GlooSystem.system_user )
+  end
+
+  def test_system_user_is_nil_when_the_system_cannot_say
+    Etc.stub :getlogin, -> { raise SystemCallError, 'no login' } do
+      assert_nil Gloo::Core::GlooSystem.system_user
+    end
   end
 
   def test_gloo_home
@@ -168,6 +199,26 @@ class GlooSystemTest < BaseEngineTest
 
     # Assert that only 1 of these is true
     assert (is_mac || is_windows || is_linux || is_wsl)
+  end
+
+  #
+  # Run the block with the given environment variables set (nil
+  # unsets one), and put them back afterwards.
+  #
+  def with_env( vars )
+    saved = vars.keys.to_h { |k| [ k, ENV[ k ] ] }
+    vars.each { |k, v| ENV[ k ] = v }
+    yield
+  ensure
+    saved.each { |k, v| ENV[ k ] = v }
+  end
+
+  #
+  # The answer to $.user.
+  #
+  def user_answer
+    @engine.parser.run 'eval $.user'
+    return @engine.heap.it.value
   end
 
   #

@@ -56,9 +56,11 @@ tests.lang.gloo_sys [can] :
       eval it = ''
       refute "expected user_home to not be empty"
 
-      eval $.user
-      eval it = ''
+      # Put into a string first: a missing name is nil, which isn't = ''.
+      put $.user into ^.name
+      check ^.name for blank?
       refute "expected user to not be empty"
+    name [string] :
 
   get_gloo_dirs [test] :
     description [string] : Get the gloo directories.

@@ -7,6 +7,7 @@
 # actually an object in the normal sense of the word.
 #
 require 'os'
+require 'etc'
 
 module Gloo
   module Core
@@ -149,9 +150,16 @@ module Gloo
         return Socket.gethostname
       end
 
-      # Get the logged in User.
+      #
+      # Get the logged in user: the USER variable, or USERNAME on
+      # Windows. When neither is set (as in some containers), ask the
+      # system instead.
+      #
       def msg_user
-        return ENV[ 'USER' ]
+        name = ENV[ 'USER' ]
+        name = ENV[ 'USERNAME' ] if name.to_s.strip.empty?
+        name = GlooSystem.system_user if name.to_s.strip.empty?
+        return name
       end
 
       # Get the user's home directory.
@@ -275,6 +283,16 @@ module Gloo
           File.read('/proc/sys/kernel/osrelease').downcase.include?('microsoft')
       rescue
         return false
+      end
+
+      #
+      # The logged in user's name from the system: the login name, or
+      # the name of the account gloo runs as. Nil if the system can't say.
+      #
+      def self.system_user
+        return Etc.getlogin || Etc.getpwuid&.name
+      rescue StandardError
+        return nil
       end
 
       #
