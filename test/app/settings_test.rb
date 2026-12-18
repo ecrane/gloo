@@ -203,6 +203,51 @@ class SettingsTest < BaseEngineTest
     end
   end
 
+  def test_history_is_off_by_default
+    Dir.mktmpdir do |root|
+      s = settings_from_yml( root, '' )
+      assert_equal false, s.save_history
+      assert_equal 500, s.history_size
+      assert_equal File.join( s.config_path, 'gloo.history' ), s.history_file
+    end
+  end
+
+  def test_history_settings_written_to_new_settings_file
+    Dir.mktmpdir do |root|
+      s = Gloo::App::Settings.new( @engine, File.join( root, 'gloo' ) )
+      assert_equal false, s.save_history
+      assert_equal 500, s.history_size
+
+      yml = File.read( File.join( s.config_path, 'gloo.yml' ) )
+      assert_includes yml, 'save_history: false'
+      assert_includes yml, 'history_size: 500'
+    end
+  end
+
+  def test_history_settings_read_from_settings_file
+    Dir.mktmpdir do |root|
+      s = settings_from_yml( root, "  save_history: true\n  history_size: 20\n" )
+      assert_equal true, s.save_history
+      assert_equal 20, s.history_size
+    end
+  end
+
+  def test_history_size_falls_back_to_default_when_invalid
+    [ '', '0', '-5', 'lots', '2.5' ].each do |size|
+      Dir.mktmpdir do |root|
+        s = settings_from_yml( root, "  history_size: #{size}\n" )
+        assert_equal 500, s.history_size, "history_size: #{size}"
+      end
+    end
+  end
+
+  def test_show_includes_the_history_settings
+    out, = capture_io { @engine.settings.show }
+    assert_includes out, 'Save History?'
+    assert_includes out, 'History Size:'
+    assert_includes out, 'gloo.history'
+  end
+
   private
 
   #

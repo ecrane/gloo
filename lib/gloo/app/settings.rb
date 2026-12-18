@@ -13,11 +13,14 @@ module Gloo
 
       DEFAULT_THEME = 'dark'.freeze
       THEMES = %w[dark light].freeze
+      DEFAULT_HISTORY_SIZE = 500
+      HISTORY_FILE = 'gloo.history'.freeze
 
       attr_reader :user_root, :log_path,
         :config_path, :project_path, :ext_path,
         :start_with, :list_indent, :list_levels, :list_docs, :tmp_path,
-        :debug_path, :debug, :theme
+        :debug_path, :debug, :theme,
+        :save_history, :history_size, :history_file
 
       #
       # Load setting from the yml file.
@@ -45,6 +48,8 @@ module Gloo
         puts theme.accent( '   List Docs:  ' ) + theme.emphasis( @list_docs.to_s )
         puts theme.accent( '   Debug?  ' ) + theme.emphasis( @debug.to_s )
         puts theme.accent( '   Theme:  ' ) + theme.emphasis( @theme )
+        puts theme.accent( '   Save History?  ' ) + theme.emphasis( @save_history.to_s )
+        puts theme.accent( '   History Size:  ' ) + theme.emphasis( @history_size.to_s )
         puts theme.accent( '   Screen Lines:  ' ) + theme.emphasis( Gloo::App::Settings.lines( @engine ).to_s )
         puts theme.accent( '   Page Size:  ' ) + theme.emphasis( Gloo::App::Settings.page_size( @engine ).to_s )
         self.show_paths
@@ -61,6 +66,7 @@ module Gloo
         puts theme.accent( '   Extensions Path:  ' ) + theme.emphasis( @ext_path )
         puts theme.accent( '   Tmp Path:  ' ) + theme.emphasis( @tmp_path )
         puts theme.accent( '   Debug Path:  ' ) + theme.emphasis( @debug_path )
+        puts theme.accent( '   History File:  ' ) + theme.emphasis( @history_file )
         puts "\n"
       end
 
@@ -134,6 +140,7 @@ module Gloo
 
         @config_path = File.join( @user_root, 'config' )
         Dir.mkdir( @config_path ) unless File.exist?( @config_path )
+        @history_file = File.join( @config_path, HISTORY_FILE )
 
         @ext_path = File.join( @user_root, 'extensions' )
         Dir.mkdir( @ext_path ) unless File.exist?( @ext_path )
@@ -165,6 +172,19 @@ module Gloo
 
         @theme = settings[ 'gloo' ][ 'theme' ]&.strip&.downcase
         @theme = DEFAULT_THEME unless THEMES.include?( @theme )
+
+        @save_history = settings[ 'gloo' ][ 'save_history' ] == true
+        init_history_size( settings[ 'gloo' ][ 'history_size' ] )
+      end
+
+      #
+      # Set how many commands are kept in the saved history: the
+      # history_size setting if it's a whole number above zero, or
+      # the default.
+      #
+      def init_history_size( size )
+        valid = size.is_a?( Integer ) && size.positive?
+        @history_size = valid ? size : DEFAULT_HISTORY_SIZE
       end
 
       #
@@ -254,6 +274,19 @@ module Gloo
             # Match this to your terminal's background.
             #
             theme: #{DEFAULT_THEME}
+
+            #
+            # Save the commands typed at the gloo prompt, and bring them
+            # back the next time gloo starts. They're kept as plain text
+            # in #{HISTORY_FILE}, in the config directory, without
+            # duplicates. A command that starts with a space isn't saved.
+            #
+            save_history: false
+
+            #
+            # How many commands to keep in the saved history.
+            #
+            history_size: #{DEFAULT_HISTORY_SIZE}
         TEXT
         return str
       end

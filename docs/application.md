@@ -291,7 +291,42 @@ gloo:
   # Match this to your terminal's background.
   #
   theme: dark
+
+  #
+  # Save the commands typed at the gloo prompt, and bring them
+  # back the next time gloo starts. They're kept as plain text
+  # in gloo.history, in the config directory, without
+  # duplicates. A command that starts with a space isn't saved.
+  #
+  save_history: false
+
+  #
+  # How many commands to keep in the saved history.
+  #
+  history_size: 500
 ```
+
+### Saved Command History
+
+At the `gloo >` prompt, the up arrow and Ctrl-R go back through the commands you've typed. Normally they're forgotten when gloo quits. With `save_history: true` in `gloo.yml`, they're saved to `~/gloo/config/gloo.history` and brought back the next time gloo starts. It's off by default.
+
+Gloo writes `gloo.yml` only when there isn't one, so add the settings to an existing file yourself, under `gloo:`:
+
+```yaml
+  save_history: true
+  history_size: 500
+```
+
+- Only commands typed at the `gloo >` prompt are saved: not the answers to a script's questions, and not what you type at the help shell or an app's own prompt (a `[shell]`). Within a session those can still be reached with the up arrow, as before.
+- A command that starts with a space isn't saved. Use this for a command with a password or key in it.
+- There are no duplicates. Entering a command again moves it to the newest place, both in the file and for the up arrow. Commands must match exactly: a difference in case or spacing makes a different command. Duplicates already in the file are removed when gloo starts.
+- Blank lines aren't saved.
+- Each command is saved as you enter it. When gloo starts, the file is trimmed to the newest `history_size` commands (500 unless set to another whole number above zero).
+- Nothing is read or saved when gloo's input isn't a terminal, such as commands piped in.
+- With two gloo sessions open, both save to the file; each sees the other's commands the next time it starts.
+- If the file can't be read or written, gloo warns once and carries on without saving.
+
+The file is plain text that only you can read, but it holds whatever you typed. If you keep `~/gloo` in git, add `config/gloo.history` to its `.gitignore`. To clear the history, quit gloo and delete the file. `help settings` shows whether saving is on, and where the file is.
 
 ### An App's Settings
 

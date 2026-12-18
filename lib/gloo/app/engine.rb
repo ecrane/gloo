@@ -317,6 +317,8 @@ module Gloo
       # Prompt, Get input, process.
       #
       def loop
+        load_history
+
         while @running
           begin
             @last_cmd = @platform.prompt.ask
@@ -327,6 +329,10 @@ module Gloo
           end
           # The end of input (Ctrl-D, or the end of piped input) quits.
           break end_of_input if @last_cmd.nil?
+
+          # Saved before it runs, so a command that quits or is stopped
+          # is kept too.
+          save_to_history( @last_cmd )
 
           run_interruptible { process_cmd }
 
@@ -714,6 +720,32 @@ module Gloo
       # ---------------------------------------------------------------------
 
       private
+
+      #
+      # Bring back the commands saved in earlier sessions, if the
+      # save_history setting is on. Only at a terminal: piped input
+      # neither reads nor writes the saved history.
+      #
+      def load_history
+        history.load if interactive?
+      end
+
+      #
+      # Save a command typed at the gloo prompt (see History). Only
+      # these: not the answers to a script's questions, or what's typed
+      # at the help shell or an app's own prompt.
+      #
+      def save_to_history( cmd )
+        history.add( cmd ) if interactive?
+      end
+
+      #
+      # The saved command history. One for the life of the engine, so a
+      # restart (reload) doesn't load it a second time.
+      #
+      def history
+        @history ||= Gloo::App::History.new( self )
+      end
 
       #
       # The Ctrl-C message, with where it stopped if known; the location
