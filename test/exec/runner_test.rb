@@ -97,6 +97,9 @@ class RunnerTest < BaseEngineTest
   def test_runaway_recursion_abandons_the_line_that_started_it
     run_runaway 'run rr.starter'
     assert_equal true, rr_value( 'carried_on' )
+    # Reported partway up: the stacks go back to where that line
+    # started, and starter's own end empties them.
+    assert_stacks_empty
   end
 
   # The same when the starting script was run by an event, like on_load.
@@ -139,7 +142,57 @@ class RunnerTest < BaseEngineTest
     assert_nil env.running_script
   end
 
+  # Ruby can run out of stack anywhere, even halfway through popping a
+  # script: after the scripts pop, before the here pop. Every stack is
+  # put back as it was where the runaway is reported.
+  def test_running_out_of_stack_inside_a_pop_leaves_the_stacks_empty
+    overflow_on_call( @engine.exec_env.here, :pop, 1 )
+    run_outer_and_inner
+    assert_stacks_empty
+  end
+
+  # The same halfway through pushing one: after the scripts push, before
+  # the here push.
+  def test_running_out_of_stack_inside_a_push_leaves_the_stacks_empty
+    overflow_on_call( @engine.exec_env.here, :push, 2 )
+    run_outer_and_inner
+    assert_stacks_empty
+  end
+
   private
+
+  #
+  # Make the given call of a stack's method (counting from 1) raise
+  # SystemStackError, as Ruby does when it runs out of stack there.
+  #
+  def overflow_on_call( stack, meth, call )
+    calls = 0
+    original = stack.method( meth )
+    stack.define_singleton_method( meth ) do |*args|
+      calls += 1
+      raise SystemStackError, 'stack level too deep' if calls == call
+
+      original.call( *args )
+    end
+  end
+
+  #
+  # Run a script that runs another one.
+  #
+  def run_outer_and_inner
+    @engine.parser.run 'create inner as script : "show 1"'
+    @engine.parser.run 'create outer as script : "run inner"'
+    @engine.parser.run 'run outer'
+  end
+
+  #
+  # Every run stack is empty, and no script is running.
+  #
+  def assert_stacks_empty
+    env = @engine.exec_env
+    assert_equal [ 0, 0, 0, 0 ], [ env.verbs.size, env.actions.size, env.scripts.size, env.here.size ]
+    assert_nil env.running_script
+  end
 
   #
   # Load the runaway scripts and run the given command.

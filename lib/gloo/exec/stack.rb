@@ -39,6 +39,17 @@ module Gloo
       end
 
       #
+      # Drop items from the top until the stack is no bigger than size.
+      # A stack already that size or smaller is left as it is.
+      #
+      def truncate( size )
+        return if @stack.size <= size
+
+        @stack.slice!( size.. )
+        self.update_out_file if @engine.settings.debug
+      end
+
+      #
       # Get the current size of the call stack.
       #
       def size

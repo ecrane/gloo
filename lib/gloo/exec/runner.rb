@@ -22,7 +22,12 @@ module Gloo
 
         engine.log.debug "running verb #{verb.type_display}"
         engine.heap.error.start_tracking
-        engine.exec_env.verbs.push verb
+        env = engine.exec_env
+        # The stacks as this line starts, to put back if a runaway is
+        # reported here (see runaway).
+        depths = env.depths
+        reported = false
+        env.verbs.push verb
         begin
           verb&.check_syntax
           verb&.run
@@ -32,16 +37,20 @@ module Gloo
           # otherwise stop gloo altogether.
           engine.handle_exception( ex )
         rescue SystemStackError
-          runaway( engine, runaway_recursion( engine ) )
+          reported = runaway( engine, runaway_recursion( engine ) )
         rescue Gloo::Exec::RunawayRecursion => ex
-          runaway( engine, ex )
+          reported = runaway( engine, ex )
         rescue Interrupt
           # Ctrl-C: note where it stopped, and let it unwind the run to
           # whatever is waiting for it (see Engine#run_interruptible).
           engine.note_interrupt_location
           raise
         ensure
-          engine.exec_env.verbs.pop
+          env.verbs.pop
+          # Ruby can run out of stack anywhere, even halfway through
+          # pushing or popping a script, leaving the stacks out of step.
+          # Here, where it's reported, there's stack to spare.
+          env.restore_depths( depths ) if reported
         end
         engine.heap.error.clear_if_no_errors
       end
@@ -73,7 +82,8 @@ module Gloo
       # Runaway recursion unwinds the run to the line that started it,
       # and is reported there, once; that line is abandoned like any
       # failed line, and its script carries on. Every verb inside passes
-      # it on. The outermost verb reports it in any case.
+      # it on. The outermost verb reports it in any case. Returns true
+      # when it was reported here.
       #
       def self.runaway( engine, ex )
         env = engine.exec_env
@@ -81,6 +91,7 @@ module Gloo
 
         engine.err ex.message, location: ex.location
         engine.heap.it.set_to false
+        return true
       end
 
       #

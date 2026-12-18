@@ -36,6 +36,16 @@ tests.lang.runaway_recursion [can] :
       eval ^^.after = 0
       assert "expected no line after the recursive run to run"
 
+  here_is_the_same_afterwards [test] :
+    description [string] : After a runaway, ^ in the next line still means the test, not a script left over from the recursion.
+    expect_errors [bool] : true
+    mark [bool] : false
+    on_test [script] :
+      run ^^.again
+      put true into ^.mark
+      eval ^.mark
+      assert "expected ^.mark to be found and set after the runaway"
+
   a_function_invoking_itself [test] :
     description [string] : A function that invokes itself is stopped the same way.
     expect_errors [bool] : true

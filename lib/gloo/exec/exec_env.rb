@@ -75,6 +75,27 @@ module Gloo
       end
 
       #
+      # The size of each run stack, to put them back to later with
+      # restore_depths.
+      #
+      def depths
+        return [ @verbs.size, @actions.size, @scripts.size, @here.size ]
+      end
+
+      #
+      # Put each run stack back to the size it had (see depths), and the
+      # running script with it. Used after runaway recursion: Ruby can
+      # run out of stack anywhere, even halfway through pushing or
+      # popping a script, which leaves the stacks out of step.
+      #
+      def restore_depths( sizes )
+        [ @verbs, @actions, @scripts, @here ].zip( sizes ).each do |stack, size|
+          stack.truncate( size )
+        end
+        @running_script = @scripts.stack.last
+      end
+
+      #
       # Push an action onto the stack.
       #
       def push_action( action )
