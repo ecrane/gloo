@@ -133,12 +133,12 @@ module Gloo
           :messages => [
             'inc — Increment the integer value by 1. Changes the value, and puts the new value in it.',
             'dec — Decrement the integer value by 1. Changes the value, and puts the new value in it.',
-            'randomize ({count}) — Set the value of the integer to a random ' \
+            'randomize {count} — Set the value of the integer to a random ' \
               'whole number from 0 up to one less than the count given: ' \
-              'randomize (6) gives 0 to 5. With no count it is 100, so 0 to 99. ' \
-              'To model a 6-sided die, randomize (6) and add 1 to the result. ' \
+              'randomize 6 gives 0 to 5. With no count it is 100, so 0 to 99. ' \
+              'To model a 6-sided die, randomize 6 and add 1 to the result. ' \
               'Changes the value, and puts the new value in it.',
-            'format ({fmt}) — With no parameter, adds comma separators (e.g. 1000 -> 1,000). With a parameter, uses it as a sprintf-style format string (e.g. \'%05d\'). The value is left as it is; it will have the formatted string.'
+            'format {fmt} — With no parameter, adds comma separators (e.g. 1000 -> 1,000). With a parameter, uses it as a sprintf-style format string (e.g. \'%05d\'). The value is left as it is; it will have the formatted string.'
           ],
           :notes => 'A value that isn\'t a whole number (eg. \'x\', \'12abc\' or \'3.7\') is used as a best guess, with a warning: "\'x\' is not an integer; using 0." A blank value is 0.',
           :examples => <<~EXAMPLES.strip
@@ -167,7 +167,7 @@ module Gloo
                 tell ^.x to randomize
                 show 'Random number (up to 100 by default): ' + ^.x
 
-                tell ^.x to randomize(6)
+                tell ^.x to randomize 6
                 tell ^.x to inc
                 show '6-sided dice: ' + ^.x
 

@@ -43,7 +43,7 @@ END
     description [string] : a second declaration of a name is the same object; the first value wins.
     expect_errors [bool] : true
     on_test [script] :
-      tell ^^.dup_file to write ( ^^.dup_src )
+      tell ^^.dup_file to write ^^.dup_src
       load ( ^^.dup_file )
       eval dup_fixture.dup = 'first'
       assert "expected the first value to win"
@@ -59,7 +59,7 @@ END
     description [string] : a container declared twice is one container with the children of both.
     expect_errors [bool] : true
     on_test [script] :
-      tell ^^.dup_file to write ( ^^.dup_src )
+      tell ^^.dup_file to write ^^.dup_src
       load ( ^^.dup_file )
       tell dup_fixture.box to count
       eval it = 2
@@ -96,7 +96,7 @@ END
     description [string] : a declaration with no name loads under the placeholder name unnamed_1.
     expect_errors [bool] : true
     on_test [script] :
-      tell ^^.nameless_file to write ( ^^.nameless_src )
+      tell ^^.nameless_file to write ^^.nameless_src
       load ( ^^.nameless_file )
       eval naming_fixture.unnamed_1 = 'no name given'
       assert "expected the nameless object to be reached as unnamed_1"

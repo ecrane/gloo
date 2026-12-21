@@ -36,6 +36,6 @@ tests.objs.untyped [can] :
     description [string] : an untyped object does not receive type-specific messages
     on_test [script] :
       put "hello" into ^^.a
-      check ^^.a for responds_to? ( "up" )
+      check ^^.a for responds_to? "up"
       refute "expected an untyped object to not respond to 'up'"
 

@@ -401,10 +401,10 @@ class ObjTest < BaseEngineTest
 
   def test_responds_to_message
     @engine.parser.run 'create s as string : test'
-    @engine.parser.run "check s for responds_to? ('blank?')"
+    @engine.parser.run "check s for responds_to? 'blank?'"
     assert @engine.heap.it.value
 
-    @engine.parser.run "check s for responds_to? ('nosuchmsg')"
+    @engine.parser.run "check s for responds_to? 'nosuchmsg'"
     refute @engine.heap.it.value
   end
 

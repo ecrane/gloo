@@ -46,7 +46,7 @@ class FileHandleTest < BaseEngineTest
 
     i = @engine.parser.parse_immediate "create f as file : '#{tmp.path}'"
     i.run
-    i = @engine.parser.parse_immediate "tell f to append ('new line')"
+    i = @engine.parser.parse_immediate "tell f to append 'new line'"
     i.run
 
     result = File.read( tmp.path )
@@ -65,7 +65,7 @@ class FileHandleTest < BaseEngineTest
 
     i = @engine.parser.parse_immediate "create f as file : '#{tmp.path}'"
     i.run
-    i = @engine.parser.parse_immediate "tell f to append ('new line')"
+    i = @engine.parser.parse_immediate "tell f to append 'new line'"
     i.run
 
     result = File.read( tmp.path )
@@ -159,7 +159,7 @@ class FileHandleTest < BaseEngineTest
 
     i = @engine.parser.parse_immediate "create f as file : '#{tmp.path}'"
     i.run
-    i = @engine.parser.parse_immediate "tell f to write ('hello world')"
+    i = @engine.parser.parse_immediate "tell f to write 'hello world'"
     i.run
 
     assert_equal 'hello world', File.read( tmp.path )
@@ -193,7 +193,7 @@ class FileHandleTest < BaseEngineTest
     tmp.close
 
     @engine.parser.run "create f as file : '#{tmp.path}'"
-    @engine.parser.run 'tell f to read (no.such.obj)'
+    @engine.parser.run 'tell f to read no.such.obj'
     assert @engine.error?
     assert_equal Gloo::Core::NotFound.object( 'no.such.obj' ),
       @engine.heap.error.value
@@ -206,7 +206,7 @@ class FileHandleTest < BaseEngineTest
     Dir.mktmpdir do |dir|
       missing = File.join( dir, 'no', 'such', 'x.txt' )
       @engine.parser.run "create w as file : '#{missing}'"
-      @engine.parser.run "tell w to write ('hi')"
+      @engine.parser.run "tell w to write 'hi'"
       assert_equal Gloo::Core::NotFound.file( missing ), @engine.heap.error.value
 
       @engine.heap.error.clear
@@ -232,7 +232,7 @@ class FileHandleTest < BaseEngineTest
   def test_read_into_missing_object_sets_it_false
     @engine.parser.run "create f as file : '/etc/hosts'"
     @engine.heap.it.set_to 'before'
-    @engine.parser.run 'tell f to read ( no.such.obj )'
+    @engine.parser.run 'tell f to read no.such.obj'
     assert @engine.error?
     assert_equal false, @engine.heap.it.value
   end
@@ -244,7 +244,7 @@ class FileHandleTest < BaseEngineTest
 
     @engine.parser.run "create f as file : '#{tmp.path}'"
     @engine.parser.run 'create s as string'
-    @engine.parser.run 'tell f to read ( s )'
+    @engine.parser.run 'tell f to read s'
     refute @engine.error?
     assert_equal 'hello', @engine.heap.root.find_child( 's' ).value
     assert_equal true, @engine.heap.it.value
@@ -255,7 +255,7 @@ class FileHandleTest < BaseEngineTest
   def test_read_into_an_object_from_a_missing_file_sets_it_false
     @engine.parser.run "create f as file : '/tmp/gloo_no_such_file_xyz'"
     @engine.parser.run 'create s as string : unchanged'
-    @engine.parser.run 'tell f to read ( s )'
+    @engine.parser.run 'tell f to read s'
     assert @engine.error?
     assert_equal false, @engine.heap.it.value
     assert_equal 'unchanged', @engine.heap.root.find_child( 's' ).value

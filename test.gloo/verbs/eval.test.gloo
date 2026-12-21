@@ -23,3 +23,10 @@ tests.verbs.eval [can] :
       eval 1 + no_such_obj_xyz
       eval it = false
       assert "expected it to be false after a failed expression"
+
+  group_after_value [test] :
+    description [string] : A group after a value is part of the expression, not dropped.
+    on_test [script] :
+      eval 'a' ( 2 + 3 )
+      eval it = 'a5'
+      assert "expected it to be 'a5'"

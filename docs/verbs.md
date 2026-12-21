@@ -34,7 +34,10 @@ run {path.to.object}
 
 ```gloo
 tell {path.to.object} to {message}
+tell {path.to.object} to {message} {params}
 ```
+
+A message that takes parameters gets them as the words after its name, with no keyword and no parentheses: `tell list to sort 'author'`, `tell s to gsub 'a' 'b'`. A group in parentheses is one parameter, worked out first: `tell s to sub ( 'a' + 'b' ) 'x'`.
 
 ```gloo
 > tell an.obj to unload
@@ -47,7 +50,7 @@ tell {path.to.object} to {message}
 
 ```gloo
 > tell my.str to up
-> check my.str for starts_with? ("HELLO")
+> check my.str for starts_with? "HELLO"
 > if it then show 'it does'
 ```
 

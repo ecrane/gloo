@@ -180,13 +180,13 @@ module Gloo
             'Chronic phrase into the date.',
           :messages => [
             'now — Set to the current system date.',
-            'add ({amount}) — Add the amount to the date: a number and a unit, such as "90 minutes" or "3 months". Units: second, minute, hour, day, week, fortnight, month, year (singular or plural). A number with no unit is days, with a warning. Changes the value, and puts the new value in it.',
-            'sub ({amount}) — Subtract the amount from the date, written as for add. Changes the value, and puts the new value in it.',
+            'add {amount} — Add the amount to the date: a number and a unit, such as "90 minutes" or "3 months". Units: second, minute, hour, day, week, fortnight, month, year (singular or plural). A number with no unit is days, with a warning. Changes the value, and puts the new value in it.',
+            'sub {amount} — Subtract the amount from the date, written as for add. Changes the value, and puts the new value in it.',
             'dd — Get the day portion of the date. Put the day number into it.',
             'mm — Get the month portion of the date. Put the month number into it.',
             'yy — Get the 2 digit year portion of the date. Put the 2 digit year into it.',
             'yyyy — Get the 4 digit year portion of the date. Put the 4 digit year into it.',
-            'format ({fmt}) — Format the date using a strftime-style format string. Default if none given: %Y-%m-%d. It will have the formatted string.'
+            'format {fmt} — Format the date using a strftime-style format string. Default if none given: %Y-%m-%d. It will have the formatted string.'
           ],
           :notes => 'A value that isn\'t a date (eg. \'2026-02-31\') is left with no value, with a warning: "\'2026-02-31\' is not a date; using no value."',
           :examples => <<~EXAMPLES.strip

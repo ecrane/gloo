@@ -179,12 +179,12 @@ class ValueChangedTest < BaseEngineTest
 
   def test_an_array_announces_each_list_message_once
     @engine.parser.run 'create c as array'
-    %w[b a c].each { |v| @engine.parser.run "tell c to add ('#{v}')" }
+    %w[b a c].each { |v| @engine.parser.run "tell c to add '#{v}'" }
     @engine.parser.run 'create s as string : x;y;z;w'
     @engine.start_running_app( @app )
-    [ "tell c to add ('d')", "tell c to add_new ('can')", "tell c to insert_at (0 'e')",
-      'tell c to remove_at (-1)', 'tell c to sort', 'tell c to reverse',
-      "tell c to add ('a')", 'tell c to unique', "tell s to split_list (';' c)",
+    [ "tell c to add 'd'", "tell c to add_new 'can'", "tell c to insert_at 0 'e'",
+      'tell c to remove_at -1', 'tell c to sort', 'tell c to reverse',
+      "tell c to add 'a'", 'tell c to unique', "tell s to split_list ';' c",
       'tell c to delete_children', 'create c.x : new' ].each do |cmd|
       @heard.clear
       @engine.parser.run cmd
@@ -198,13 +198,13 @@ class ValueChangedTest < BaseEngineTest
     @engine.parser.run 'create p.a : 1'
     @engine.start_running_app( @app )
     @engine.parser.run 'tell p to sort'
-    @engine.parser.run 'tell p to remove_at (0)'
+    @engine.parser.run 'tell p to remove_at 0'
     assert_empty @heard
   end
 
   def test_an_items_value_is_announced_on_the_item
     @engine.parser.run 'create c as array'
-    @engine.parser.run "tell c to add ('a')"
+    @engine.parser.run "tell c to add 'a'"
     @engine.start_running_app( @app )
     @engine.parser.run "put 'b' into c.0"
     assert_equal [ 'c.0' ], @heard.map( &:pn )

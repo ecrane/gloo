@@ -394,18 +394,18 @@ module Gloo
             'count — Count the number of children objects in the container. The result is put in it.',
             'delete_children — Delete all children objects from the container.',
             'show_key_value_table — Show a table with key (name) and values for all children in the container.',
-            'child_exists ({name}) — Check to see if there is a child with the given name. A parameter is required. It will have a boolean.',
-            'child_value_at ({index}) — Get the value of the child at position {index}. Positions are 0-based and in the order the children were added, so after split_list, index 0 is the child named 1; a negative position counts from the end (-1 is the last). A parameter is required. It will have the value; an out-of-range or non-numeric index, or a child that is a container, is an error, and it will have false.',
-            'child_path_at ({index}) — Get the path (from root) of the child at position {index}, 0-based (negative from the end). Works for any child, including a container; put it into an alias (put it into ptr*) to reach the child and its fields. A parameter is required. It will have the path; an out-of-range or non-numeric index is an error, and it will have false.',
+            'child_exists {name} — Check to see if there is a child with the given name. A parameter is required. It will have a boolean.',
+            'child_value_at {index} — Get the value of the child at position {index}. Positions are 0-based and in the order the children were added, so after split_list, index 0 is the child named 1; a negative position counts from the end (-1 is the last). A parameter is required. It will have the value; an out-of-range or non-numeric index, or a child that is a container, is an error, and it will have false.',
+            'child_path_at {index} — Get the path (from root) of the child at position {index}, 0-based (negative from the end). Works for any child, including a container; put it into an alias (put it into ptr*) to reach the child and its fields. A parameter is required. It will have the path; an out-of-range or non-numeric index is an error, and it will have false.',
             'random_child_value — Get the value of a randomly chosen child. It will have the value; an empty container, or picking a child that is a container, is an error, and it will have false.',
             'random_child_path — Get the path (from root) of a randomly chosen child. It will have the path; an empty container is an error, and it will have false.',
-            'join ({delim}) — Join the children\'s values into one string, in order, with {delim} between them. It will have the string.',
-            'sort ({child}) — Sort the children by value, smallest first: numbers (and text that is a number) as numbers, before everything else, which sorts as text ignoring case. With {child}, sort records by the value of that child of each (sort (\'name\')). Equal ones keep their order. Names travel with the children. It will be true.',
+            'join {delim} — Join the children\'s values into one string, in order, with {delim} between them. It will have the string.',
+            'sort {child} — Sort the children by value, smallest first: numbers (and text that is a number) as numbers, before everything else, which sorts as text ignoring case. With {child}, sort records by the value of that child of each (sort (\'name\')). Equal ones keep their order. Names travel with the children. It will be true.',
             'reverse — Reverse the order of the children. It will be true.',
             'unique — Remove each child whose value repeats one before it (matched exactly, as text), keeping the first. It will have the number removed.',
-            'remove_at ({index}) — Remove the child at a position (negative from the end). It will have the removed child\'s value; an out-of-range index is an error, and it will have false.',
-            'index_of ({value}) — Find the position of the first child with the value (matched exactly, as text). It will have the position, or false if no child has it.',
-            'includes? ({value}) — Check whether any child has the value (matched exactly, as text); use with check: check list for includes? (\'red\'). It will have a boolean.'
+            'remove_at {index} — Remove the child at a position (negative from the end). It will have the removed child\'s value; an out-of-range index is an error, and it will have false.',
+            'index_of {value} — Find the position of the first child with the value (matched exactly, as text). It will have the position, or false if no child has it.',
+            'includes? {value} — Check whether any child has the value (matched exactly, as text); use with check: check list for includes? \'red\'. It will have a boolean.'
           ],
           :notes => 'A sort or reverse changes the order the children are ' \
             'saved in. ' \
@@ -434,7 +434,7 @@ module Gloo
                   title [string] : Emma
               ptr [alias] :
               on_load [script] :
-                tell books.list to child_path_at (1)
+                tell books.list to child_path_at 1
                 put it into books.ptr*
                 show books.ptr.title
           EXAMPLES

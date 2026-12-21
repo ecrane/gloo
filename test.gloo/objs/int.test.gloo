@@ -50,7 +50,7 @@ tests.objs.int [can] :
           
       # A random value is only checked for its range: two random values
       # are equal now and then, so 'not equal' would fail at random.
-      tell ^^.a to randomize (10000)
+      tell ^^.a to randomize 10000
       eval ^^.a >= 0
       assert "expected it to be greater than or equal to 0"
       eval ^^.a < 10000
@@ -66,6 +66,6 @@ tests.objs.int [can] :
       assert "expected formatted integer to match"
 
       put 42 into ^.f
-      tell ^.f to format ('%05d')
+      tell ^.f to format '%05d'
       eval it = '00042'
       assert "expected formatted integer to match"

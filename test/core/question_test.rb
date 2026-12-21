@@ -13,11 +13,11 @@ class QuestionTest < BaseEngineTest
     'exists? object nosuchtype' => false,
     'tell ln* to resolve' => false,
     'check c.sub for contains?' => false,
-    "check c.s for responds_to? ('nosuchmsg')" => false,
-    "check c.s for starts_with? ('zz')" => false,
-    "check c.s for ends_with? ('zz')" => false,
-    "check c.s for substring? ('zz')" => false,
-    "tell c.s to index_of ('zz')" => -1,
+    "check c.s for responds_to? 'nosuchmsg'" => false,
+    "check c.s for starts_with? 'zz'" => false,
+    "check c.s for ends_with? 'zz'" => false,
+    "check c.s for substring? 'zz'" => false,
+    "tell c.s to index_of 'zz'" => -1,
     'check f for exists?' => false
   }.freeze
 

@@ -28,12 +28,12 @@ END
   reload_picks_up_an_external_change [test] :
     description [string] : editing the file on disk then reloading takes effect.
     on_test [script] :
-      tell ^^.f to write ( ^^.v1 )
+      tell ^^.f to write ^^.v1
       load ( ^^.f )
       eval demo.msg = 'original'
       assert "sanity: loaded the first version"
 
-      tell ^^.f to write ( ^^.v2 )
+      tell ^^.f to write ^^.v2
       tell demo to reload
 
       eval demo.msg = 'edited outside gloo'
@@ -48,7 +48,7 @@ END
     description [string] : an unsaved change is thrown away by reload.
     expect_errors [bool] : true
     on_test [script] :
-      tell ^^.f to write ( ^^.v1 )
+      tell ^^.f to write ^^.v1
       load ( ^^.f )
 
       put 'not saved' into demo.msg

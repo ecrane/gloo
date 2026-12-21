@@ -28,7 +28,7 @@ module Gloo
         end
 
         Gloo::Exec::Dispatch.send_message(
-          @engine, msg, @tokens.second, @params )
+          @engine, msg, @tokens.second, message_params( FOR ) )
       end
 
       #
@@ -71,11 +71,16 @@ module Gloo
             'natural communication.',
           :syntax => [
             'check {path.to.object} for {condition_message}',
+            'check {path.to.object} for {condition_message} {params}',
             'check ( {expression} ) for {condition_message}'
           ],
           :parameters => [
             '{path.to.object} — The object that we want to send a condition_message to.',
             '{message} — The condition_message to send.',
+            '{params} — Optional. The message\'s parameters, if it ' \
+              'takes any: the words after its name, with no ' \
+              'parentheses. A group in parentheses is one parameter, ' \
+              'worked out first: sub ( \'a\' + \'b\' ) \'x\'.',
             Gloo::Core::Verb::COMPUTED_PATH_DOC
           ],
           :result => 'The result depends on the message that is sent, but ' \

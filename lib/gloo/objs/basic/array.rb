@@ -304,22 +304,22 @@ module Gloo
           :messages => [
             'count — Count the items. The result is put in it.',
             'delete_children — Remove all the items.',
-            'child_exists ({position}) — Check whether there is an item at a position (negative ones count from the end). It will have a boolean.',
+            'child_exists {position} — Check whether there is an item at a position (negative ones count from the end). It will have a boolean.',
             'show_key_value_table — Show a table of each item\'s position and value.',
-            'child_value_at ({index}) — Get the value of the item at an index, as for a container. It will have the value.',
-            'child_path_at ({index}) — Get the path of the item at an index, as for a container. It will have the path.',
+            'child_value_at {index} — Get the value of the item at an index, as for a container. It will have the value.',
+            'child_path_at {index} — Get the path of the item at an index, as for a container. It will have the path.',
             'random_child_value — Get the value of a randomly chosen item. It will have the value.',
             'random_child_path — Get the path of a randomly chosen item. It will have the path.',
-            'add ({value}) — Add an untyped item at the end with the value (which keeps its type: add (3) is a number). It will have the new item\'s path.',
-            'add_new ({type}) — Add an empty item of a type at the end, eg. add_new (\'can\') for a record to fill in. It will have the new item\'s path.',
-            'insert_at ({index} {value}) — Insert an untyped item with the value before a position (negative from the end; the count adds it at the end). It will have the new item\'s path; an out-of-range index is an error, and it will have false.',
-            'join ({delim}) — Join the items\' values into one string, as for a container. It will have the string.',
-            'sort ({child}) — Sort the items, as for a container. It will be true.',
+            'add {value} — Add an untyped item at the end with the value (which keeps its type: add 3 is a number). It will have the new item\'s path.',
+            'add_new {type} — Add an empty item of a type at the end, eg. add_new (\'can\') for a record to fill in. It will have the new item\'s path.',
+            'insert_at {index} {value} — Insert an untyped item with the value before a position (negative from the end; the count adds it at the end). It will have the new item\'s path; an out-of-range index is an error, and it will have false.',
+            'join {delim} — Join the items\' values into one string, as for a container. It will have the string.',
+            'sort {child} — Sort the items, as for a container. It will be true.',
             'reverse — Reverse the order of the items. It will be true.',
             'unique — Remove repeated values, keeping the first, as for a container. It will have the number removed.',
-            'remove_at ({index}) — Remove the item at a position (negative from the end). It will have its value.',
-            'index_of ({value}) — Find the position of the first item with the value, or false. It will have the position.',
-            'includes? ({value}) — Check whether any item has the value. It will have a boolean.'
+            'remove_at {index} — Remove the item at a position (negative from the end). It will have its value.',
+            'index_of {value} — Find the position of the first item with the value, or false. It will have the position.',
+            'includes? {value} — Check whether any item has the value. It will have a boolean.'
           ],
           :notes => 'A [ starts a type only when the brackets hold a single ' \
             'word ([int], [can]); anything else starting with [ is part of ' \

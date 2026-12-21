@@ -89,14 +89,14 @@ class DecimalTest < BaseEngineTest
     i = @engine.parser.parse_immediate "put 3.14159 into x"
     i.run
 
-    i = @engine.parser.parse_immediate "tell x to format ('%.2f')"
+    i = @engine.parser.parse_immediate "tell x to format '%.2f'"
     i.run
     assert_equal '3.14', @engine.heap.it.value
   end
 
   def test_a_group_in_message_params
     @engine.parser.run 'create x as decimal : 3.14159'
-    @engine.parser.run 'tell x to round ( 1 * ( 1 + 1 ) )'
+    @engine.parser.run 'tell x to round 1 * ( 1 + 1 )'
     assert_equal 3.14, @engine.heap.root.find_child( 'x' ).value
   end
 
@@ -104,7 +104,7 @@ class DecimalTest < BaseEngineTest
   def format_with( value, fmt )
     @engine.parser.run 'create x as decimal'
     @engine.parser.run "put #{value} into x"
-    @engine.parser.run "tell x to format ( '#{fmt}' )"
+    @engine.parser.run "tell x to format '#{fmt}'"
     return @engine.heap.it.value
   end
 

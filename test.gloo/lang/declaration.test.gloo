@@ -24,7 +24,7 @@ END
     description [string] : a type missing its ']' is still read as that type, with its value.
     expect_errors [bool] : true
     on_test [script] :
-      tell ^^.unclosed_file to write ( ^^.unclosed_src )
+      tell ^^.unclosed_file to write ^^.unclosed_src
       load ( ^^.unclosed_file )
       eval declaration_fixture.unclosed = 7
       assert "expected the value 7"
@@ -74,6 +74,6 @@ END
       assert "expected [ int ] to be an integer 5"
       eval ^^.spaced_after + 1 = 7
       assert "expected [int ]: to be an integer 6"
-      check ^^.spaced_text for starts_with? ( 'one' )
+      check ^^.spaced_text for starts_with? 'one'
       assert "expected [text ] to read its block"
 

@@ -74,7 +74,7 @@ class TellTest < BaseEngineTest
   def test_tell_a_computed_object_with_message_params
     @engine.parser.run 'create s as string : hello'
     @engine.parser.run "create p as string : 's'"
-    @engine.parser.run "tell ( p ) to starts_with? ( 'he' )"
+    @engine.parser.run "tell ( p ) to starts_with? 'he'"
     refute @engine.error?
     assert_equal true, @engine.heap.it.value
   end
@@ -91,6 +91,40 @@ class TellTest < BaseEngineTest
     assert @engine.error?
     refute_includes @engine.heap.error.value, "'('"
     assert_equal 1, @engine.heap.root.find_child( 'n' ).value
+  end
+
+
+  # ---------------------------------------------------------------------
+  #    A message's params are the words after its name
+  # ---------------------------------------------------------------------
+
+  def test_message_params_without_parens
+    @engine.parser.run 'create s as string : aXbXc'
+    @engine.parser.run "tell s to gsub 'X' '-'"
+    refute @engine.error?
+    assert_equal 'a-b-c', @engine.heap.root.find_child( 's' ).value
+  end
+
+  def test_a_group_is_one_message_param
+    @engine.parser.run 'create s as string : ab-c'
+    @engine.parser.run "tell s to sub ( 'a' + 'b' ) 'Q'"
+    refute @engine.error?
+    assert_equal 'Q-c', @engine.heap.root.find_child( 's' ).value
+  end
+
+  def test_a_single_param_in_a_group_still_works
+    @engine.parser.run 'create d as decimal : 1.26'
+    @engine.parser.run 'tell d to round ( 1 )'
+    refute @engine.error?
+    assert_equal 1.3, @engine.heap.root.find_child( 'd' ).value
+  end
+
+  def test_a_computed_path_param
+    @engine.parser.run 'create j as json : \'{"a": 1}\''
+    @engine.parser.run 'create box as can'
+    @engine.parser.run "tell j to parse ( 'b' 'ox' )"
+    refute @engine.error?
+    assert_equal 1, @engine.heap.root.find_child( 'box' ).find_child( 'a' ).value
   end
 
 end

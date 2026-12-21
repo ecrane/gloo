@@ -70,8 +70,8 @@ tests.objs.can_child [can] :
     times [integer] : 200
     index [integer] : 0
     do [script] :
-      tell tests.objs.can_child.idx to randomize ( tests.objs.can_child.n )
-      check tests.objs.can_child.picked for child_exists ( tests.objs.can_child.idx )
+      tell tests.objs.can_child.idx to randomize tests.objs.can_child.n
+      check tests.objs.can_child.picked for child_exists tests.objs.can_child.idx
       unless it do tell tests.objs.can_child.mark to run
 
   mark [script] :
@@ -82,11 +82,11 @@ tests.objs.can_child [can] :
   value_at [test] :
     description [string] : child_value_at gets a simple child's value by 0-based index.
     on_test [script] :
-      tell ^^.list to child_value_at ( 0 )
+      tell ^^.list to child_value_at 0
       eval it = 'ex'
       assert "expected index 0 to be the first child"
 
-      tell ^^.list to child_value_at ( 1 )
+      tell ^^.list to child_value_at 1
       eval it = 7
       assert "expected index 1 to be the second child"
 
@@ -94,14 +94,14 @@ tests.objs.can_child [can] :
     description [string] : child_value_at on a container child is an error, and it is false.
     expect_errors [bool] : true
     on_test [script] :
-      tell ^^.list to child_value_at ( 2 )
+      tell ^^.list to child_value_at 2
       eval it = false
       assert "expected false for a container child"
 
   path_at_alias [test] :
     description [string] : child_path_at into an alias reaches a container child's fields.
     on_test [script] :
-      tell ^^.list to child_path_at ( 2 )
+      tell ^^.list to child_path_at 2
       put it into ^^.path
       eval ^^.path = 'tests.objs.can_child.list.book'
       assert "expected the path from root"
@@ -114,7 +114,7 @@ tests.objs.can_child [can] :
     description [string] : An out-of-range index is an error, and it is false.
     expect_errors [bool] : true
     on_test [script] :
-      tell ^^.list to child_path_at ( 3 )
+      tell ^^.list to child_path_at 3
       eval it = false
       assert "expected false for index 3 of 3 children"
 
@@ -123,7 +123,7 @@ tests.objs.can_child [can] :
     on_test [script] :
       tell ^^.list to random_child_path
       put it into ^^.path
-      check ^^.path for starts_with? ( 'tests.objs.can_child.list.' )
+      check ^^.path for starts_with? 'tests.objs.can_child.list.'
       assert "expected a child's path"
 
   random_empty [test] :
@@ -169,36 +169,36 @@ tests.objs.can_list [can] :
   join_and_sort [test] :
     description [string] : join puts the values together; sort puts numbers first, then text ignoring case.
     on_test [script] :
-      tell tests.objs.can_list.p to join (', ')
+      tell tests.objs.can_list.p to join ', '
       eval it = 'pear, 10, Apple, 9'
       assert "expected the values joined, in order"
       tell tests.objs.can_list.p to sort
-      tell tests.objs.can_list.p to join (',')
+      tell tests.objs.can_list.p to join ','
       eval it = '9,10,Apple,pear'
       assert "expected numbers, then text ignoring case"
       eval tests.objs.can_list.p.d = '9'
       assert "expected the names to travel with the values"
       tell tests.objs.can_list.p to reverse
-      tell tests.objs.can_list.p to child_value_at (-1)
+      tell tests.objs.can_list.p to child_value_at -1
       eval it = '9'
       assert "expected reverse and a negative position"
 
   sort_records [test] :
     description [string] : sort ({child}) sorts records by a field.
     on_test [script] :
-      tell tests.objs.can_list.people to sort ('name')
-      tell tests.objs.can_list.people to child_path_at (0)
+      tell tests.objs.can_list.people to sort 'name'
+      tell tests.objs.can_list.people to child_path_at 0
       eval it = 'tests.objs.can_list.people.y'
       assert "expected Ann first"
 
   find_values [test] :
     description [string] : index_of and includes? match values as text.
     on_test [script] :
-      tell tests.objs.can_list.p to index_of ('Apple')
+      tell tests.objs.can_list.p to index_of 'Apple'
       eval it > -1
       assert "expected a position"
-      tell tests.objs.can_list.p to index_of ('apple')
+      tell tests.objs.can_list.p to index_of 'apple'
       eval it = false
       assert "expected an exact match only"
-      check tests.objs.can_list.p for includes? (10)
+      check tests.objs.can_list.p for includes? 10
       assert "expected 10"

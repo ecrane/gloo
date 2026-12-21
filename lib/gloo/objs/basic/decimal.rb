@@ -126,10 +126,10 @@ module Gloo
           :shortcut => KEYWORD_SHORT,
           :description => 'A decimal (numeric) value.',
           :messages => [
-            'round ({precision}) — Round to the nearest whole value. If ' \
+            'round {precision} — Round to the nearest whole value. If ' \
               'an optional parameter is included, round to the precision specified. ' \
               'A half rounds away from zero: 2.5 -> 3, -2.5 -> -3, and 2.675 to 2 places -> 2.68. Changes the value, and puts the new value in it.',
-            'format ({fmt}) — With no parameter, adds comma separators to the whole part (e.g. 1000.5 -> 1,000.5). With a parameter, uses it as a sprintf-style format string (e.g. \'%.2f\'); for a fixed-point spec like %.2f the value is rounded first, as round does, so the two always agree (1.005 -> 1.01). The value is left as it is; it will have the formatted string.'
+            'format {fmt} — With no parameter, adds comma separators to the whole part (e.g. 1000.5 -> 1,000.5). With a parameter, uses it as a sprintf-style format string (e.g. \'%.2f\'); for a fixed-point spec like %.2f the value is rounded first, as round does, so the two always agree (1.005 -> 1.01). The value is left as it is; it will have the formatted string.'
           ],
           :notes => 'A value that isn\'t a number (eg. \'x\' or \'1,5\') is used as a best guess, with a warning: "\'1,5\' is not a decimal number; using 1.0." A blank value is 0.0.',
           :examples => <<~EXAMPLES.strip
@@ -139,7 +139,7 @@ module Gloo
                 show d.x
                 put d.x / 3 into d.x
                 show d.x
-                tell d.x to round (1)
+                tell d.x to round 1
                 show d.x
           EXAMPLES
         }

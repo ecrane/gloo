@@ -27,5 +27,5 @@ tests.lang.load_lib_directive [can] :
       exists? instance tests.lang.load_lib_directive.cfg
       assert "expected the [yaml] object to have been created during load"
 
-      check tests.lang.load_lib_directive.cfg for responds_to? ( 'load' )
+      check tests.lang.load_lib_directive.cfg for responds_to? 'load'
       assert "expected it to be a real yaml object that responds to load"

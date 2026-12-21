@@ -6,7 +6,7 @@ tests [can] :
   basic [can] :
 
     on_load [script] :
-      log 'Include functionality for all test in on_load' (debug)
+      log 'Include functionality for all test in on_load' as debug
 
     # show_message [test] :
     #   description [string] : Show a message
@@ -48,6 +48,6 @@ tests [can] :
     write_log [test] :
       description [string] : Write a debug log message
       on_test [script] :
-        log 'Test debug log' (debug)
+        log 'Test debug log' as debug
         eval it = 'Test debug log'
         assert "expected it to be 'Test debug log'"

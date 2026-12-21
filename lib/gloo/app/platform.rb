@@ -82,6 +82,14 @@ module Gloo
         return colorized.to_s
       end
 
+      #
+      # Is the given name a color text can be shown in (eg. green,
+      # light_blue)?
+      #
+      def color?( name )
+        return ColorizedString.colors.include?( name.to_s.to_sym )
+      end
+
 
       # ---------------------------------------------------------------------
       #    Sceen helpers

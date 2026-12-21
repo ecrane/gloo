@@ -63,7 +63,7 @@ tests.lang.it_read_only [can] :
     on_test [script] :
       put false into ^^.err_fired
       eval 'abc'
-      check it for starts_with? ( 'a' )
+      check it for starts_with? 'a'
       eval ^^.err_fired = true
       assert "expected check it for ... to be an error"
 
@@ -85,7 +85,7 @@ tests.lang.it_read_only [can] :
       put false into ^^.err_fired
       eval 'abc'
       put it into ^^.s
-      check ^^.s for starts_with? ( 'a' )
+      check ^^.s for starts_with? 'a'
       assert "expected the message to work on the object"
 
       eval ^^.err_fired = false

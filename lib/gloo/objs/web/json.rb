@@ -110,9 +110,12 @@ module Gloo
       #
       def msg_set
         if @params&.token_count&.positive?
-          pn = Gloo::Core::Pn.new( @engine, @params.tokens.first )
+          path = param_path( 0 )
+          return @engine.heap.it.set_to( false ) unless path
+
+          pn = Gloo::Core::Pn.new( @engine, path )
           unless pn&.exists?
-            @engine.err Gloo::Core::NotFound.object( @params.tokens.first )
+            @engine.err Gloo::Core::NotFound.object( path )
             return @engine.heap.it.set_to( false )
           end
         else
@@ -138,9 +141,12 @@ module Gloo
       #
       def msg_parse
         if @params&.token_count&.positive?
-          pn = Gloo::Core::Pn.new( @engine, @params.tokens.first )
+          path = param_path( 0 )
+          return @engine.heap.it.set_to( false ) unless path
+
+          pn = Gloo::Core::Pn.new( @engine, path )
           unless pn&.exists?
-            @engine.err Gloo::Core::NotFound.object( @params.tokens.first )
+            @engine.err Gloo::Core::NotFound.object( path )
             return @engine.heap.it.set_to( false )
           end
         else
@@ -211,9 +217,9 @@ module Gloo
             'single-quoted literal keeps its double quotes, so ' \
             'putting a JSON string into the object works.',
           :messages => [
-            'get ({path}) — Get a value from the JSON data. Example: tell myjson to get (\'title\'). The parameter is the path in JSON to the value we want. The value is put into it.',
-            'set ({obj.path}) — Convert an object to an approximate JSON value. Example: tell myjson to set (my.object). The parameter is the path to the object used as the source. A container becomes a JSON object (an empty one is {}), an array a JSON array, and anything else its value. An object with both a value and children becomes a JSON object with its value under the key _value, first: {"_value": "notes.md", "title": "T"}.',
-            'parse ({dst.path}) — Parse the JSON data and put values in the object specified by the parameter; it will be true. A JSON object becomes a container, a JSON array an array (plain values keep their type; parsing into an existing array replaces its items), and a plain value an untyped child. A _value key is the object\'s own value, not a child, so set then parse gives the same objects back. If the destination is missing or the JSON is bad, that is an error and it will be false. Example: tell myjson to parse (path.to.dst).',
+            'get {path} — Get a value from the JSON data. Example: tell myjson to get \'title\'. The parameter is the path in JSON to the value we want. The value is put into it.',
+            'set {obj.path} — Convert an object to an approximate JSON value. Example: tell myjson to set my.object. The parameter is the path to the object used as the source. A container becomes a JSON object (an empty one is {}), an array a JSON array, and anything else its value. An object with both a value and children becomes a JSON object with its value under the key _value, first: {"_value": "notes.md", "title": "T"}.',
+            'parse {dst.path} — Parse the JSON data and put values in the object specified by the parameter; it will be true. A JSON object becomes a container, a JSON array an array (plain values keep their type; parsing into an existing array replaces its items), and a plain value an untyped child. A _value key is the object\'s own value, not a child, so set then parse gives the same objects back. If the destination is missing or the JSON is bad, that is an error and it will be false. Example: tell myjson to parse (path.to.dst).',
             'pretty — Make the JSON format pretty. The value of the json is changed. It will have the pretty JSON.'
           ],
           :examples => <<~EXAMPLES.strip
@@ -223,11 +229,11 @@ module Gloo
 
             json_get [can] :
               on_load [script] :
-                tell json_get.payload to get ('msg')
+                tell json_get.payload to get 'msg'
                 show it
-                tell json_get.payload to get ('sub.data')
+                tell json_get.payload to get 'sub.data'
                 show it
-                tell json_get.payload to get ('sub.child.msg')
+                tell json_get.payload to get 'sub.child.msg'
                 show it
               payload [json] : BEGIN
                 { "msg":"The message from inside a JSON block",
@@ -244,10 +250,10 @@ module Gloo
               out [can] :
               back [json] :
               on_load [script] :
-                tell json_list.data to parse (json_list.out)
+                tell json_list.data to parse json_list.out
                 show json_list.out.tags.1
                 show json_list.out.people.0.name
-                tell json_list.back to set (json_list.out)
+                tell json_list.back to set json_list.out
                 show json_list.back
           EXAMPLES
         }

@@ -46,7 +46,7 @@ class DataTreeTest < BaseEngineTest
   def test_an_existing_array_is_replaced_and_announced_once
     d = can( 'd' )
     @engine.parser.run 'create d.tags as array'
-    @engine.parser.run "tell d.tags to add ('old')"
+    @engine.parser.run "tell d.tags to add 'old'"
     heard = listen
     @json.fill( d, { 'tags' => %w[a b c] } )
     assert_equal %w[a b c], at( 'd.tags' ).children.map( &:value )
@@ -140,7 +140,7 @@ class DataTreeTest < BaseEngineTest
     old = { 'l' => [ 1, 2 ] }
     d = can( 'd' )
     @text.fill( d, old )
-    @engine.parser.run "tell d.l to add ('3')"
+    @engine.parser.run "tell d.l to add '3'"
     @engine.parser.run "put '5' into d.l.0"
     assert_equal( { 'l' => [ 5, 2, '3' ] }, @text.data_of( d, old ) )
   end

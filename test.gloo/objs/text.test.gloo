@@ -24,7 +24,7 @@ tests.objs.text [can] :
     description [string] : Verify the content of the text
     on_test [script] :
       put ^^.a into ^^.b
-      check ^^.b for starts_with? ("        one")
+      check ^^.b for starts_with? "        one"
       assert "expected it to be true"
 
   blank [test] :
@@ -71,10 +71,10 @@ tests.objs.text [can] :
   block_keeps_hash_and_blank_lines [test] :
     description [string] : a BEGIN/END block keeps '#' lines and blank lines verbatim
     on_test [script] :
-      check ^^.hashed for substring? ( "# a heading" )
+      check ^^.hashed for substring? "# a heading"
       assert "expected the '#' line to be kept, not stripped as a comment"
 
-      check ^^.hashed for substring? ( "- a list item" )
+      check ^^.hashed for substring? "- a list item"
       assert "expected content after the blank line to be kept"
 
       tell ^^.hashed to count_lines
@@ -85,28 +85,28 @@ tests.objs.text [can] :
     description [string] : Check if the string starts with a value
     on_test [script] :
       put 'hello' into ^^.b
-      tell ^^.b to starts_with? ('he')
+      tell ^^.b to starts_with? 'he'
       assert "expected it to be true that it starts with 'he'"
 
   ends_with [test] :
     description [string] : Check if the string ends with a value
     on_test [script] :
       put 'hello' into ^^.b
-      tell ^^.b to ends_with? ('lo')
+      tell ^^.b to ends_with? 'lo'
       assert "expected it to be true that it ends with 'lo'"
 
   contains [test] :
     description [string] : Check if the string contains a value
     on_test [script] :
       put 'hello world' into ^^.b
-      tell ^^.b to substring? ('lo w')
+      tell ^^.b to substring? 'lo w'
       assert "expected it to be true that it contains 'lo w'"
 
   word_wrap [test] :
     description [string] : Word-wrap text to an explicit width
     on_test [script] :
       put 'one two three four five' into ^^.b
-      tell ^^.b to word_wrap (10)
+      tell ^^.b to word_wrap 10
       tell ^^.b to count_lines
       eval it = 3
       assert "expected word_wrap (10) to produce 3 lines"

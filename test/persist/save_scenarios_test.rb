@@ -224,7 +224,7 @@ class SaveScenariosTest < BaseEngineTest
 
   def test_reverse_unique_and_insert_at_save_in_order
     load_file 'a', "app [can] :\n  c [array] :\n    a\n    b\n    a\n"
-    gloo 'tell app.c to unique', 'tell app.c to reverse', "tell app.c to insert_at (1 'mid')"
+    gloo 'tell app.c to unique', 'tell app.c to reverse', "tell app.c to insert_at 1 'mid'"
     gloo 'save app'
     assert_equal "app [can] :\n  c [array] :\n    b\n    mid\n    a\n", read( 'a' )
     assert_reloads_the_same [ 'a' ], [ 'app' ]

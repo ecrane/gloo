@@ -89,7 +89,7 @@ module Gloo
             'version notes'
           ],
           :parameters => [
-            'notes ({n}) — Optional. Show the version notes (release notes) instead of just the version number.'
+            'notes (or n) — Optional. Show the version notes (release notes) instead of just the version number.'
           ],
           :examples => <<~EXAMPLES.strip
             > version

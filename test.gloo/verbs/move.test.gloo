@@ -43,7 +43,7 @@ tests.verbs.move [can] :
       exists? instance ^^.taken.a
       assert "expected the object not to have moved"
       put ^^.error_data.message into ^^.msg
-      check ^^.msg for starts_with? ( 'Could not move' )
+      check ^^.msg for starts_with? 'Could not move'
       assert "expected a could-not-move error"
 
   moving_inside_itself_is_refused [test] :

@@ -26,16 +26,16 @@ class AppLogTest < BaseEngineTest
 
   def test_in_a_running_app_log_writes_to_the_apps_file
     start_app( 'svt' )
-    @engine.parser.run "log 'hello from svt' (info)"
+    @engine.parser.run "log 'hello from svt' as info"
     assert_includes read( 'svt.log' ), 'hello from svt'
     refute_includes read( 'gloo.log' ), 'hello from svt'
   end
 
   def test_errors_and_warnings_go_to_both_app_files
     start_app( 'svt' )
-    @engine.parser.run "log 'a warning' (warn)"
-    @engine.parser.run "log 'an error' (error)"
-    @engine.parser.run "log 'just info' (info)"
+    @engine.parser.run "log 'a warning' as warn"
+    @engine.parser.run "log 'an error' as error"
+    @engine.parser.run "log 'just info' as info"
     assert_includes read( 'svt.log' ), 'a warning'
     assert_includes read( 'svt.log' ), 'an error'
     assert_includes read( 'svt.error.log' ), 'a warning'
@@ -46,35 +46,35 @@ class AppLogTest < BaseEngineTest
 
   def test_app_errors_and_warnings_are_still_counted
     start_app( 'svt' )
-    @engine.parser.run "log 'a warning' (warn)"
-    @engine.parser.run "log 'an error' (error)"
+    @engine.parser.run "log 'a warning' as warn"
+    @engine.parser.run "log 'an error' as error"
     assert_equal 1, @engine.log.warning_count
     assert_equal 1, @engine.log.error_count
   end
 
   def test_before_the_app_starts_log_writes_to_gloos_file
-    @engine.parser.run "log 'loading' (info)"
+    @engine.parser.run "log 'loading' as info"
     assert_includes read( 'gloo.log' ), 'loading'
     refute File.exist?( path( 'svt.log' ) )
   end
 
   def test_with_no_code_log_writes_to_gloos_file
     start_app( nil )
-    @engine.parser.run "log 'no code' (info)"
+    @engine.parser.run "log 'no code' as info"
     assert_includes read( 'gloo.log' ), 'no code'
   end
 
   def test_after_the_app_ends_log_writes_to_gloos_file
     start_app( 'svt' )
     @engine.stop_running_app
-    @engine.parser.run "log 'after' (info)"
+    @engine.parser.run "log 'after' as info"
     assert_includes read( 'gloo.log' ), 'after'
   end
 
   def test_the_code_comes_from_the_app_folder_when_blank
     @engine.args.instance_variable_set( :@app_path, '/apps/dev' )
     start_app( '' )
-    @engine.parser.run "log 'from dev' (info)"
+    @engine.parser.run "log 'from dev' as info"
     assert_includes read( 'dev.log' ), 'from dev'
   ensure
     @engine.args.instance_variable_set( :@app_path, nil )
@@ -115,13 +115,13 @@ class AppLogTest < BaseEngineTest
   def test_log_clear_in_an_app_clears_only_its_files
     @engine.log.error 'gloo line'
     start_app( 'svt' )
-    @engine.parser.run "log 'old' (error)"
+    @engine.parser.run "log 'old' as error"
     @engine.parser.run 'log clear'
     refute_includes read( 'svt.log' ), 'old'
     refute_includes read( 'svt.error.log' ), 'old'
     assert_includes read( 'gloo.log' ), 'gloo line'
     assert_includes read( 'error.log' ), 'gloo line'
-    @engine.parser.run "log 'new' (info)"
+    @engine.parser.run "log 'new' as info"
     assert_includes read( 'svt.log' ), 'new'
   end
 
@@ -134,7 +134,7 @@ class AppLogTest < BaseEngineTest
 
   def test_log_clear_in_an_app_closes_its_old_files
     start_app( 'svt' )
-    @engine.parser.run "log 'old' (error)"
+    @engine.parser.run "log 'old' as error"
     old = @engine.log.send( :app_loggers, 'svt' )
     @engine.parser.run 'log clear'
     old.each { |l| assert closed?( l ) }

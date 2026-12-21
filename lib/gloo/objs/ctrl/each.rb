@@ -149,7 +149,7 @@ module Gloo
             'scripts run whenever the group_by value changes, letting ' \
             'you aggregate results in groups. A group is a run of ' \
             'children in a row with the same value, so sort the ' \
-            'container by that child first (sort (name)). ' \
+            'container by that child first (sort name). ' \
             'When iterating files or directories, the in folder may be ' \
             'given with or without a trailing slash, may start with ~ ' \
             'for the home folder, and may include ' \
@@ -179,7 +179,7 @@ module Gloo
 
               # Run the iterator.
               on_load [script] :
-                show 'showing children in container' (white)
+                show 'showing children in container' in white
                 tell each_child.for to run
 
             #

@@ -41,4 +41,19 @@ class RedirectTest < BaseEngineTest
     assert_equal 'abc', @engine.heap.it.value
   end
 
+  def test_a_hard_redirect_ends_with_hard
+    v = @engine.parser.parse_immediate "redirect 'https://example.com/' hard"
+    assert v.send( :is_hard_redirect? )
+  end
+
+  def test_a_redirect_without_hard_is_not_hard
+    v = @engine.parser.parse_immediate 'redirect some.page'
+    refute v.send( :is_hard_redirect? )
+  end
+
+  def test_a_hard_redirect_outside_a_web_app_is_an_error
+    @engine.parser.run "redirect 'https://example.com/' hard"
+    assert_equal Gloo::Verbs::Redirect::APP_NOT_RUNING_ERR, @engine.heap.error.value
+  end
+
 end

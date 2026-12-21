@@ -6,7 +6,7 @@ tests [can] :
   string [can] :
 
     on_load [script] :
-      log 'Include functionality for all test in on_load' (debug)
+      log 'Include functionality for all test in on_load' as debug
 
     s [string] : 
 
@@ -114,21 +114,21 @@ tests [can] :
       description [string] : Check if the string starts with a value
       on_test [script] :
         put 'hello' into ^^.s
-        tell ^^.s to starts_with? ('he')
+        tell ^^.s to starts_with? 'he'
         assert "expected it to be true that s starts with 'he'"
 
     ends_with [test] :
       description [string] : Check if the string ends with a value
       on_test [script] :
         put 'hello' into ^^.s
-        tell ^^.s to ends_with? ('lo')
+        tell ^^.s to ends_with? 'lo'
         assert "expected it to be true that s ends with 'lo'"
 
     contains [test] :
       description [string] : Check if the string ends with a value
       on_test [script] :
         put 'hello world' into ^^.s
-        tell ^^.s to substring? ('lo w')
+        tell ^^.s to substring? 'lo w'
         assert "expected it to be true that s contains 'lo w'"
 
 

@@ -5,6 +5,7 @@
 tests.verbs.tell [can] :
 
   s [string] : abc123d
+  t [string] :
 
   tell [test] :
     description [string] : Tell verb sets value to it
@@ -12,3 +13,20 @@ tests.verbs.tell [can] :
       tell ^^.s to count_chars
       eval it = 7
       assert "expected it to be 7"
+
+  # A message's params are the words after its name.
+  params_without_parens [test] :
+    description [string] : Message params need no parens.
+    on_test [script] :
+      put 'aXbXc' into ^^.t
+      tell ^^.t to gsub 'X' '-'
+      eval ^^.t = 'a-b-c'
+      assert "expected t to be 'a-b-c'"
+
+  group_is_one_param [test] :
+    description [string] : A group is one computed message param.
+    on_test [script] :
+      put 'ab-c' into ^^.t
+      tell ^^.t to sub ( 'a' + 'b' ) 'Q'
+      eval ^^.t = 'Q-c'
+      assert "expected t to be 'Q-c'"

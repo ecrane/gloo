@@ -23,18 +23,18 @@ tests.objs.json [can] :
   get_a_value [test] :
     description [string] : get pulls a value out by dotted path.
     on_test [script] :
-      tell ^^.payload to get ( 'title' )
+      tell ^^.payload to get 'title'
       eval it = 'Brute Force'
       assert "expected the top-level title"
 
-      tell ^^.payload to get ( 'meta.author' )
+      tell ^^.payload to get 'meta.author'
       eval it = 'ESR'
       assert "expected the nested author"
 
   get_missing_is_blank [test] :
     description [string] : get for a path that isn't there returns blank.
     on_test [script] :
-      tell ^^.payload to get ( 'nope' )
+      tell ^^.payload to get 'nope'
       put it into tests.objs.json.found
       check tests.objs.json.found for blank?
       assert "expected a missing path to return blank"
@@ -42,7 +42,7 @@ tests.objs.json [can] :
   parse_into_objects [test] :
     description [string] : parse builds an object tree from the JSON.
     on_test [script] :
-      tell ^^.payload to parse ( tests.objs.json.out )
+      tell ^^.payload to parse tests.objs.json.out
       eval it = true
       assert "expected parse to put true in it"
 
@@ -56,9 +56,9 @@ tests.objs.json [can] :
     description [string] : set serialises an object tree; get reads it back.
     on_test [script] :
       # a path inside ( ) params must be absolute, not a ^ ref
-      tell ^^.built to set ( tests.objs.json.source )
+      tell ^^.built to set tests.objs.json.source
 
-      tell ^^.built to get ( 'name' )
+      tell ^^.built to get 'name'
       eval it = 'gloo'
       assert "expected set then get to round-trip a value"
 
@@ -66,7 +66,7 @@ tests.objs.json [can] :
     description [string] : pretty reformats the text without breaking it.
     on_test [script] :
       tell ^^.compact to pretty
-      tell ^^.compact to get ( 'b.c' )
+      tell ^^.compact to get 'b.c'
       eval it = '2'
       assert "expected the value to still be reachable after pretty"
 
@@ -74,7 +74,7 @@ tests.objs.json [can] :
     description [string] : a quote-containing literal can be put into an object at run time.
     on_test [script] :
       put '{"lang":"gloo","ok":true}' into tests.objs.json.assigned
-      tell ^^.assigned to get ( 'lang' )
+      tell ^^.assigned to get 'lang'
       eval it = 'gloo'
       assert "expected the run-time JSON string to be assigned and readable"
 
@@ -97,26 +97,26 @@ tests.objs.json_arrays [can] :
   parse_makes_arrays [test] :
     description [string] : parse makes a JSON array an array, keeping plain values.
     on_test [script] :
-      tell tests.objs.json_arrays.data to parse ( tests.objs.json_arrays.out )
+      tell tests.objs.json_arrays.data to parse tests.objs.json_arrays.out
       eval tests.objs.json_arrays.out.tags.0 = 'a'
       assert "expected the first tag"
       eval tests.objs.json_arrays.out.n.-1 + 1 = 3
       assert "expected a number, from the end"
       eval tests.objs.json_arrays.out.people.1.name = 'Bo'
       assert "expected a record in the array"
-      tell tests.objs.json_arrays.out.tags to join ( ',' )
+      tell tests.objs.json_arrays.out.tags to join ','
       eval it = 'a,b'
       assert "expected an array to join"
 
   set_makes_json_arrays [test] :
     description [string] : set turns an array back into a JSON array, so parse and set round-trip.
     on_test [script] :
-      tell tests.objs.json_arrays.data to parse ( tests.objs.json_arrays.copy )
-      tell tests.objs.json_arrays.again to set ( tests.objs.json_arrays.copy )
-      tell tests.objs.json_arrays.again to get ( 'people.1.name' )
+      tell tests.objs.json_arrays.data to parse tests.objs.json_arrays.copy
+      tell tests.objs.json_arrays.again to set tests.objs.json_arrays.copy
+      tell tests.objs.json_arrays.again to get 'people.1.name'
       eval it = 'Bo'
       assert "expected the record back in a JSON array"
-      tell tests.objs.json_arrays.again to get ( 'tags.1' )
+      tell tests.objs.json_arrays.again to get 'tags.1'
       eval it = 'b'
       assert "expected the tags back in a JSON array"
 
@@ -136,14 +136,14 @@ tests.objs.json_value [can] :
   value_and_children_round_trip [test] :
     description [string] : set writes a value with children as _value; parse reads it back.
     on_test [script] :
-      tell tests.objs.json_value.text to set ( tests.objs.json_value.source )
-      tell tests.objs.json_value.text to get ( 'doc._value' )
+      tell tests.objs.json_value.text to set tests.objs.json_value.source
+      tell tests.objs.json_value.text to get 'doc._value'
       eval it = 'notes.md'
       assert "expected the value under _value"
-      tell tests.objs.json_value.text to parse ( tests.objs.json_value.back )
+      tell tests.objs.json_value.text to parse tests.objs.json_value.back
       eval tests.objs.json_value.back.doc = 'notes.md'
       assert "expected the value read back"
       eval tests.objs.json_value.back.doc.title = 'T'
       assert "expected the child read back"
-      tell tests.objs.json_value.back.doc to child_exists ( '_value' )
+      tell tests.objs.json_value.back.doc to child_exists '_value'
       refute "expected no _value child"

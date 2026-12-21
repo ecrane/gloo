@@ -313,8 +313,8 @@ module Gloo
             'Chronic phrase into the datetime.',
           :messages => [
             'now — Set to the current system date and time.',
-            'add ({amount}) — Add the amount to the date and time: a number and a unit, such as "90 minutes" or "3 months". Units: second, minute, hour, day, week, fortnight, month, year (singular or plural). A number with no unit is days, with a warning. Changes the value, and puts the new value in it.',
-            'sub ({amount}) — Subtract the amount from the date and time, written as for add. Changes the value, and puts the new value in it.',
+            'add {amount} — Add the amount to the date and time: a number and a unit, such as "90 minutes" or "3 months". Units: second, minute, hour, day, week, fortnight, month, year (singular or plural). A number with no unit is days, with a warning. Changes the value, and puts the new value in it.',
+            'sub {amount} — Subtract the amount from the date and time, written as for add. Changes the value, and puts the new value in it.',
             'is_today — Is the datetime today? It will be true or false.',
             'is_past — Is the datetime in the past? It will be true or false.',
             'is_future — Is the datetime in the future? It will be true or false.',
@@ -329,7 +329,7 @@ module Gloo
             'end_month — Set the datetime to the end of the month.',
             'begin_year — Set the datetime to the start of the year.',
             'end_year — Set the datetime to the end of the year.',
-            'format ({fmt}) — Format the date and time using a strftime-style format string. Default if none given: %Y-%m-%d %H:%M:%S. It will have the formatted string.'
+            'format {fmt} — Format the date and time using a strftime-style format string. Default if none given: %Y-%m-%d %H:%M:%S. It will have the formatted string.'
           ],
           :notes => 'A value that isn\'t a date and time is left with no value, with a warning. A clock time out of range (eg. \'25:99\') is used as a best guess, with a warning that shows the value used.',
           :examples => <<~EXAMPLES.strip

@@ -78,80 +78,24 @@ class ParserTest < BaseEngineTest
     assert_equal false, @engine.heap.it.value
   end
 
-  def test_splitting_params_with_no_params
-    cmd, params = @engine.parser.split_params 'test'
-    assert_equal 'test', cmd
-    refute params
-
-    cmd, params = @engine.parser.split_params 'one two three'
-    assert_equal 'one two three', cmd
-    refute params
-
-    cmd, params = @engine.parser.split_params 'abc)'
-    assert_equal 'abc)', cmd
-    refute params
-  end
-
-  def test_splitting_params_with_params
-    cmd, params = @engine.parser.split_params 'test x (p)'
-    assert_equal 'test x', cmd
-    assert_equal 'p', params
-  end
-
-  def test_a_group_after_a_group_is_params
-    cmd, params = @engine.parser.split_params 'show ( 1 + 2 ) (white)'
-    assert_equal 'show ( 1 + 2 )', cmd
-    assert_equal 'white', params
-  end
-
-  def test_a_group_right_after_the_verb_is_not_params
-    cmd, params = @engine.parser.split_params 'eval ( 3 + 4 )'
-    assert_equal 'eval ( 3 + 4 )', cmd
-    assert_nil params
-  end
-
-  def test_a_group_after_an_operator_is_not_params
-    [ 'show 2 * ( 3 + 4 )', "show 'a' and ( 1 + 2 )" ].each do |c|
-      cmd, params = @engine.parser.split_params c
-      assert_equal c, cmd
-      assert_nil params, c
+  # Parentheses only group: the parser keeps a trailing group in the
+  # command, whatever comes before it.
+  def test_a_trailing_group_stays_in_the_command
+    [ 'show x (p)', 'show ( 1 + 2 ) ( 3 )', "put 1 into ( 'list.' n )",
+      'tell t to run ( 1 )', 'show invoke( functions.add 3 4 )' ].each do |c|
+      v = @engine.parser.parse_immediate c
+      assert_equal Gloo::Core::Tokens.new( c ).tokens, v.tokens.tokens, c
     end
   end
 
-  def test_a_group_after_a_keyword_is_params
-    cmd, params = @engine.parser.split_params "put 1 into ( 'list.' n )"
-    assert_equal 'put 1 into', cmd
-    assert_equal "'list.' n", params.strip
+  def test_a_trailing_group_is_part_of_the_value
+    @engine.parser.run "eval 'a' ( 2 + 3 )"
+    assert_equal 'a5', @engine.heap.it.value
   end
 
-  def test_splitting_params_leaves_inline_invoke_call_alone
-    cmd, params = @engine.parser.split_params 'show invoke( functions.add 3 4 )'
-    assert_equal 'show invoke( functions.add 3 4 )', cmd
-    refute params
-  end
-
-  def test_splitting_params_leaves_inline_shortcut_call_alone
-    cmd, params = @engine.parser.split_params 'show ~>( functions.add 3 4 )'
-    assert_equal 'show ~>( functions.add 3 4 )', cmd
-    refute params
-  end
-
-  def test_splitting_params_still_works_with_trailing_call_and_color
-    cmd, params = @engine.parser.split_params 'show invoke( functions.add 3 4 ) (blue)'
-    assert_equal 'show invoke( functions.add 3 4 )', cmd
-    assert_equal 'blue', params
-  end
-
-  def test_splitting_params_with_unbalanced_parens_leaves_cmd_alone
-    cmd, params = @engine.parser.split_params 'test))'
-    assert_equal 'test))', cmd
-    refute params
-  end
-
-  def test_splitting_params_matches_the_outer_pair_with_nested_parens
-    cmd, params = @engine.parser.split_params 'show f( (a) )'
-    assert_equal 'show f', cmd
-    assert_equal '(a) ', params
+  def test_a_group_after_a_label_is_part_of_what_is_shown
+    @engine.parser.run "show 'total: ' ( 2 + 3 )"
+    assert_equal 'total: 5', @engine.heap.it.value
   end
 
 end

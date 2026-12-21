@@ -181,7 +181,7 @@ module Gloo
             'hash (string) — The hashed value of the password. Created when the hash message is called, and compared when the check message is called.'
           ],
           :messages => [
-            'generate ({len}) — Generate a new password, put in the password child object. The {len} parameter is optional; the length is 7 if not specified.',
+            'generate {len} — Generate a new password, put in the password child object. The {len} parameter is optional; the length is 7 if not specified.',
             'hash — Hash the password in the child object. Put it in the hash child object. It will have the hash.',
             'check — Check the password in the child object. Is it the same as the hash?'
           ],
@@ -198,22 +198,22 @@ module Gloo
 
               on_load [script] :
                 show
-                show 'Generating a new password' (white)
+                show 'Generating a new password' in white
                 tell ^.pwd to generate
                 show 'Password: ' + ^.pwd.password
                 show
-                show 'hashing the password' (white)
+                show 'hashing the password' in white
                 tell ^.pwd to hash
-                show ^.pwd.hash (red)
+                show ^.pwd.hash in red
                 show
-                show 'checking with the correct password' (white)
+                show 'checking with the correct password' in white
                 tell ^.pwd to check
-                show 'Result of check: ' + it (green)
+                show 'Result of check: ' + it in green
                 show
-                show 'checking with the wrong password' (white)
-                tell ^.pwd to generate(23)
+                show 'checking with the wrong password' in white
+                tell ^.pwd to generate 23
                 tell ^.pwd to check
-                show 'Result of check: ' + it (red)
+                show 'Result of check: ' + it in red
                 show
           EXAMPLES
         }

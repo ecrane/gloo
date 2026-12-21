@@ -185,7 +185,7 @@ class DatetimeTest < BaseEngineTest
     dt = @engine.heap.root.children.first
     dt.set_value( DateTime.new( 2025, 10, 15, 14, 30, 0 ) )
 
-    i = @engine.parser.parse_immediate "tell dt to format ('%m/%d/%Y')"
+    i = @engine.parser.parse_immediate "tell dt to format '%m/%d/%Y'"
     i.run
     assert_equal '10/15/2025', @engine.heap.it.value
   end

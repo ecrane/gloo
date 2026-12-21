@@ -53,7 +53,7 @@ class CheckTest < BaseEngineTest
     @engine.parser.run 'create c as can'
     @engine.parser.run "create c.x as string : 'ex'"
     @engine.parser.run "eval 'abc'"
-    @engine.parser.run "check it for starts_with? ( 'a' )"
+    @engine.parser.run "check it for starts_with? 'a'"
     assert @engine.error?
     assert_includes @engine.heap.error.value, "it isn't an object and can't be sent messages;"
     assert_equal 'abc', @engine.heap.it.value
@@ -67,6 +67,21 @@ class CheckTest < BaseEngineTest
     @engine.parser.run 'create s as string'
     @engine.parser.run "create p as string : 's'"
     @engine.parser.run 'check ( p ) for blank?'
+    refute @engine.error?
+    assert_equal true, @engine.heap.it.value
+  end
+
+
+  def test_check_with_a_param_without_parens
+    @engine.parser.run 'create s as string : Eric'
+    @engine.parser.run "check s for starts_with? 'E'"
+    refute @engine.error?
+    assert_equal true, @engine.heap.it.value
+  end
+
+  def test_check_with_a_param_in_a_group
+    @engine.parser.run 'create s as string : Eric'
+    @engine.parser.run "check s for starts_with? ( 'E' )"
     refute @engine.error?
     assert_equal true, @engine.heap.it.value
   end

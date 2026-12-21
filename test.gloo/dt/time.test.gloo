@@ -81,7 +81,7 @@ tests.dt.time [can] :
       eval it = '14:30:00'
       assert "expected formatted time to match"
 
-      tell ^.f to format ('%I:%M %p')
+      tell ^.f to format '%I:%M %p'
       eval it = '02:30 PM'
       assert "expected formatted time to match"
 

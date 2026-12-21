@@ -11,7 +11,7 @@ module Gloo
   module Core
     class Verb < Baseo
 
-      attr_reader :tokens, :params
+      attr_reader :tokens
 
       BLANK_PATH_ERR = "Object path '( %s )' is blank.".freeze
       COMPUTED_PATH_DOC = '( {expression} ) — Instead of a literal ' \
@@ -23,10 +23,9 @@ module Gloo
       #
       # Set up the verb.
       #
-      def initialize( engine, tokens, params = [] )
+      def initialize( engine, tokens )
         @engine = engine
         @tokens = tokens
-        @params = params
       end
 
       #
@@ -37,15 +36,13 @@ module Gloo
       end
 
       #
-      # Report any syntax problem in the command's tokens or params
-      # (see Tokens#syntax_problem) as a syntax error. The verb still
-      # runs afterward, with the tokens' best guess.
+      # Report any syntax problem in the command's tokens (see
+      # Tokens#syntax_problem) as a syntax error. The verb still runs
+      # afterward, with the tokens' best guess.
       #
       def check_syntax
-        [ @tokens, @params ].each do |t|
-          problem = t.syntax_problem if t.respond_to?( :syntax_problem )
-          @engine.syntax_err problem if problem
-        end
+        problem = @tokens.syntax_problem if @tokens.respond_to?( :syntax_problem )
+        @engine.syntax_err problem if problem
       end
 
       #
@@ -54,7 +51,6 @@ module Gloo
       #
       def extra_words
         words = @tokens.respond_to?( :params ) ? @tokens.params.to_a : []
-        words += @params.tokens.to_a if @params.respond_to?( :tokens )
         return words.join( ' ' )
       end
 
@@ -91,42 +87,90 @@ module Gloo
       end
 
       #
-      # For a verb whose arguments are literal text (a file name, a
-      # path, a name): a trailing ( expr ) is worked out and its value
-      # added as the last argument, so the text can be computed, as in
-      # load ( $.gloo_tmp '/x.gloo' ). The parser has already split the
-      # parenthetical off into params. Returns false if the expression
-      # couldn't be worked out (already reported), true otherwise.
+      # Split the given tokens at the last time the given word appears
+      # outside any group, as in show 'Done' in green: returns the
+      # tokens before it and the tokens after it. When the word isn't
+      # there (or nothing comes before or after it), returns all the
+      # tokens and nil.
+      #
+      def split_at_last_word( tokens, word )
+        depth = 0
+        ( tokens.length - 1 ).downto( 0 ) do |i|
+          t = tokens[ i ].to_s
+          # A quoted token is text: its parentheses don't count.
+          unless Gloo::Core::Tokens::QUOTE_CHARS.include?( t[ 0 ] )
+            depth += t.count( ')' ) - t.count( '(' )
+          end
+          next unless depth.zero? && t.casecmp?( word )
+          return tokens, nil if i.zero? || i == tokens.length - 1
+
+          return tokens[ 0...i ], tokens[ ( i + 1 ).. ]
+        end
+        return tokens, nil
+      end
+
+      #
+      # Does the line end with the given word and nothing after it, as
+      # in show 'x' in? Then the part that should follow it is missing:
+      # report that as a syntax error, and return the tokens without
+      # the word, so the verb can go on with the rest.
+      #
+      def drop_dangling_word( tokens, word, err )
+        return tokens unless tokens.length > 1 && tokens.last.to_s.casecmp?( word )
+
+        @engine.syntax_err err
+        return tokens[ 0...-1 ]
+      end
+
+      #
+      # For tell and check: the words after the message name (the
+      # token after the given keyword, to or for) are the message's
+      # params, as in tell list to sort 'author'. Nil if there are none.
+      #
+      def message_params( keyword )
+        i = @tokens.index_of( keyword )
+        return nil unless i
+
+        words = @tokens.tokens[ ( i + 2 )..] || []
+        return nil if words.empty?
+
+        return Gloo::Core::Tokens.new( words.join( ' ' ) )
+      end
+
+      #
+      # For a verb whose last argument is literal text (a file name, a
+      # path, a name): when the line ends with a group, as in
+      # load ( $.gloo_tmp '/x.gloo' ) or exists? object ( n 'ing' ),
+      # it's worked out and its value put in its place, so the text can
+      # be computed. Returns false if the expression couldn't be worked
+      # out (already reported), true otherwise.
       #
       def take_evaluated_arg
-        return take_leading_group_arg unless @params
+        return true unless @tokens.respond_to?( :token_count )
 
-        value, ok = evaluate_expr( @params.tokens )
+        first = trailing_group_start
+        return true unless first
+
+        last = @tokens.token_count - 1
+        value, ok = evaluate_expr( Gloo::Core::Tokens.new( path_group_text( first, last ) ).tokens )
         return false unless ok
 
-        @tokens = @tokens.with_token( value.to_s )
-        @params = nil
+        @tokens = @tokens.with_tokens_replaced( first, last, value.to_s )
         return true
       end
 
       #
-      # The whole argument is a group right after the verb, as in
-      # load ( x ): the parser leaves that in the tokens (it groups,
-      # see Parser#split_params), so it's worked out here and its value
-      # put in its place. Returns false if the expression couldn't be
-      # worked out (already reported), true otherwise.
+      # If the line ends with a group after the verb, the index of the
+      # token that opens it; otherwise nil.
       #
-      def take_leading_group_arg
-        return true unless @tokens.respond_to?( :token_count )
+      def trailing_group_start
+        last = @tokens.token_count - 1
+        return nil unless last.positive? && @tokens.at( last ).end_with?( ')' )
 
-        last = path_group_end( 1 )
-        return true unless last && last == @tokens.token_count - 1
-
-        value, ok = evaluate_expr( Gloo::Core::Tokens.new( path_group_text( 1, last ) ).tokens )
-        return false unless ok
-
-        @tokens = @tokens.with_tokens_replaced( 1, last, value.to_s )
-        return true
+        last.downto( 1 ) do |i|
+          return i if path_group_end( i ) == last
+        end
+        return nil
       end
 
       #
@@ -137,20 +181,15 @@ module Gloo
       # as usual. The position is a token index (1 for the word after
       # the verb), or a keyword, meaning the token after it ('into').
       #
-      # The group is either mid-line, in the tokens (tell ( t ) to run),
-      # or, when the path is the last argument, already split off by
-      # the parser into params (put 1 into ( x )). A trailing group
-      # after some other argument (tell t to run ( 1 )) is left alone.
-      # Returns false if the expression couldn't be worked out (already
-      # reported), true otherwise.
+      # The group can be anywhere in the line: tell ( t ) to run,
+      # put 1 into ( x ). Returns false if the expression couldn't be
+      # worked out (already reported), true otherwise.
       #
       def take_path_arg( position )
         return true unless @tokens.respond_to?( :token_count )
 
         i = path_arg_index( position )
-        return true unless i
-
-        return take_trailing_path_arg if i == @tokens.token_count
+        return true unless i && i < @tokens.token_count
 
         last = path_group_end( i )
         return true unless last
@@ -173,22 +212,6 @@ module Gloo
 
         i = @tokens.index_of( position )
         return i ? i + 1 : nil
-      end
-
-      #
-      # The path is the last argument and has no token: if the parser
-      # split a trailing group off into params, that's the path. Work
-      # it out and add it as the last token.
-      #
-      def take_trailing_path_arg
-        return true unless @params.respond_to?( :tokens )
-
-        value, ok = evaluate_expr( @params.tokens )
-        return false unless ok && path_value_given?( value, @params.tokens.join( ' ' ) )
-
-        @tokens = @tokens.with_token( value.to_s )
-        @params = nil
-        return true
       end
 
       #

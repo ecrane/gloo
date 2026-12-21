@@ -80,7 +80,7 @@ tests.dt.date [can] :
       eval it = '2025-10-15'
       assert "expected formatted date to match"
 
-      tell ^^.d to format ('%m/%d')
+      tell ^^.d to format '%m/%d'
       eval it = '10/15'
       assert "expected formatted date to match"
 

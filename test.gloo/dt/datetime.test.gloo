@@ -56,6 +56,6 @@ tests.dt.datetime [can] :
       eval it = '2025-10-15 14:30:00'
       assert "expected formatted datetime to match"
 
-      tell ^.f to format ('%m/%d/%Y')
+      tell ^.f to format '%m/%d/%Y'
       eval it = '10/15/2025'
       assert "expected formatted datetime to match"

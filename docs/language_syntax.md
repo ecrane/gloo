@@ -16,7 +16,7 @@
 
 ## Color
 
-The following colors can be used by the `show` verb to display colored text:
+`show` can show text in a color, written after `in`: `show 'Done' in green`. These are the colors:
 
 ```gloo
 red
@@ -29,7 +29,7 @@ yellow
 
 These are the common ones, but any color name from the `colorize` gem works too (e.g. `cyan`, `magenta`, or a `light_` variant of any of the above).
 
-The color names are considered as virtual objects but may also be referenced in variables. See the example below.
+The color can also be held in an object: `show 'Careful' in colors.warn`. A color that isn't one (a number, or a word that isn't a color name) is reported, and the text is shown plain. `in` is only the color when it's a word on its own, outside quotes and groups, so `show 'went in'` shows the whole text.
 
 ```gloo
 #
@@ -38,9 +38,9 @@ The color names are considered as virtual objects but may also be referenced in 
 colors [can] :
   var [string] : red
   on_load [script] :
-    show "red" (colors.var)
-    show "blue" (blue)
-    show "green" (green)
+    show "red" in colors.var
+    show "blue" in blue
+    show "green" in green
 ```
 
 See also: Show.
@@ -84,7 +84,7 @@ Without parentheses you get the object; with them, the path its value holds. If 
 - A computed path that names nothing is handled exactly as the same typed path would be: `create` creates it, `put` and `tell` report it isn't there, and the message names the worked-out path (`Object 'quotes.3' was not found.`), not the expression.
 - A path that works out to blank is an error, `Object path '( p )' is blank.`, and the verb doesn't run.
 
-Where a verb expects a value rather than a path, a group in parentheses is worked out first, as in `show 2 * ( 3 + 4 )` (see Operators, Grouping); one line can use both: `put 2 * ( 3 + 4 ) into ( 'list.' n )`. Parentheses anywhere else keep their meaning. In `tell ( s ) to starts_with? ( 'he' )` the first group is the object and the second is the message's parameters. A group after `create`'s `:` is the value, not the name. `invoke( f )` with no space is an inline function call (see Function Calls); `invoke ( f )`, with a space, is a computed path. `redirect` doesn't take a computed path: a group after it is its `(hard)` option.
+Where a verb expects a value rather than a path, a group in parentheses is worked out first, as in `show 2 * ( 3 + 4 )` (see Operators, Grouping); one line can use both: `put 2 * ( 3 + 4 ) into ( 'list.' n )`. Parentheses anywhere else keep their meaning. In `tell ( s ) to starts_with? 'he'` the first group is the object and the second is the message's parameters. A group after `create`'s `:` is the value, not the name. `invoke( f )` with no space is an inline function call (see Function Calls); `invoke ( f )`, with a space, is a computed path. `redirect` doesn't take a computed path: a group after it is its `(hard)` option.
 
 #### Computed Paths and Aliases
 
@@ -202,28 +202,28 @@ Some objects also have events that are triggered as part of their lifecycle. Her
 # Show a message when a file is loaded:
 #
 start [container] :
-    on_load [script] : show "Welcome back!" (white)
+    on_load [script] : show "Welcome back!" in white
 
 
 #
 # Show a message when a file unloaded:
 #
 done [container] :
-    on_unload [script] : show "See ya soon!" (white)
+    on_unload [script] : show "See ya soon!" in white
 
 
 #
 # Show a message when gloo is quitting:
 #
 quitting [container] :
-    on_quit [script] : show "Gloo is done for now." (white)
+    on_quit [script] : show "Gloo is done for now." in white
 
 
 #
 # Show a message when an object is going to be saved:
 #
 on_save [script] :
-    show 'This object file is going to saved now.' (yellow)
+    show 'This object file is going to saved now.' in yellow
 
 
 #
@@ -297,9 +297,7 @@ functions [can] :
 
 A param is one literal or one object, so to pass a value that has to be worked out, put it into an object first and pass that.
 
-The parens must immediately follow the keyword with no space (`invoke(`, not `invoke (`) — that's what tells gloo it's a function call rather than `show`'s unrelated trailing `(color)` syntax, which always has a space before the paren.
-
-See also: Color.
+The parens must immediately follow the keyword with no space (`invoke(`, not `invoke (`): that's what tells gloo it's a function call.
 
 ## Gloo System Objects
 
@@ -415,7 +413,7 @@ See also: Pathname.
 
 - **A question** (`check x for exists?`, `contains?`, `starts_with?`, …) puts its answer in `it`.
 - **A command or message that works out a value** puts that value in `it` (`eval`, `put`, `show 3 + 4`) — even if it also stores it somewhere, in the object's own value (`trim`, `sub`, `format_for_html`) or in a child (`run` on an `erb`, `http_get` or `system` object also sets its `result`).
-- **A message that puts its result into a destination you name** puts its status in `it`: `true` when it worked, `false` when it didn't. With no destination, the result itself goes in `it`. So `tell f to read ( text )` puts the file's contents in `text` and `true` in `it`, while `tell f to read` puts the contents in `it`. The same goes for json `parse ( dst )` and string `split_list ( delim dst )`.
+- **A message that puts its result into a destination you name** puts its status in `it`: `true` when it worked, `false` when it didn't. With no destination, the result itself goes in `it`. So `tell f to read text` puts the file's contents in `text` and `true` in `it`, while `tell f to read` puts the contents in `it`. The same goes for json `parse dst` and string `split_list delim dst`.
 - **A pure action** — `list`, a bare `show`, deleting, opening a file — leaves `it` alone, so a value in `it` survives it. Running a script or a loop doesn't set `it` either, though the commands inside it do.
 - **When something goes wrong** in a question or a command that would set `it`, the problem is reported and `it` is `false`. The same goes for a message that never gets to run — the object doesn't exist, or doesn't take that message — including `run` itself: `it` is `false`, so no stale value from an earlier line is left behind.
 
@@ -450,7 +448,7 @@ example [can] :
   on_load [script] :
     tell ^.list to random_child_path
     put it into ^.path
-    check ^.path for starts_with? ( 'example.list.' )
+    check ^.path for starts_with? 'example.list.'
     show it
 ```
 

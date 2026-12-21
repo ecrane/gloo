@@ -7,7 +7,7 @@ tests.verbs.log [can] :
   write_log [test] :
     description [string] : Write to the log.
     on_test [script] :
-      log 'debug' (debug)
+      log 'debug' as debug
       eval it = 'debug'
       assert "expected it to be 'debug'"
 
@@ -23,6 +23,29 @@ tests.verbs.log [can] :
     description [string] : log with a level that fails still puts the value in it.
     expect_errors [bool] : true
     on_test [script] :
-      log 'plain' (no_such_obj_xyz)
+      log 'plain' as no_such_obj_xyz
       eval it = 'plain'
       assert "expected the value in it when only the level fails"
+
+  # Parens only group: log's level follows as.
+  log_as_level [test] :
+    description [string] : log as a level puts the message in it.
+    on_test [script] :
+      log 'Started' as info
+      eval it = 'Started'
+      assert "expected it to be 'Started'"
+
+  group_after_message [test] :
+    description [string] : A group after the message is part of it.
+    on_test [script] :
+      log 'n: ' ( 2 + 3 )
+      eval it = 'n: 5'
+      assert "expected it to be 'n: 5'"
+
+  as_with_no_level [test] :
+    description [string] : as with no level after it is a syntax error; the message is still logged and goes in it.
+    expect_errors [bool] : true
+    on_test [script] :
+      log 'y' as
+      eval it = 'y'
+      assert "expected it to be 'y' when the level is missing"

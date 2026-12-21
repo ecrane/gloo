@@ -98,7 +98,7 @@ books [can] :
       title [string] : Persuasion
 
   on_load [script] :
-    tell books.list to sort ( 'author' )
+    tell books.list to sort 'author'
     tell books.by_author to run
 ```
 
@@ -124,7 +124,7 @@ each_child [can] :
 
   # Run the iterator.
   on_load [script] :
-    show 'showing children in container' (white)
+    show 'showing children in container' in white
     tell each_child.for to run
 ```
 
@@ -163,7 +163,7 @@ each_dir [can] :
 
   # Run the iterator.
   on_load [script] :
-    show 'showing directory' (white)
+    show 'showing directory' in white
     tell each_dir.for to run
 ```
 
@@ -207,7 +207,7 @@ each_file [can] :
 
   # Run the iterator.
   on_load [script] :
-    show 'showing files in folder' (white)
+    show 'showing files in folder' in white
     tell each_file.for to run
 ```
 
@@ -282,7 +282,7 @@ each_line [can] :
 
   # Run the iterator.
   on_load [script] :
-    show 'showing lines in a text block' (white)
+    show 'showing lines in a text block' in white
     tell each_line.for to run
 ```
 
@@ -319,7 +319,7 @@ each_word [can] :
 
   # Run the iterator.
   on_load [script] :
-    show 'showing words in a string' (white)
+    show 'showing words in a string' in white
     tell each_word.for to run
 ```
 

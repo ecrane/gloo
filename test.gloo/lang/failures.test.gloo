@@ -48,7 +48,7 @@ tests.lang.failures [can] :
       assert "expected on_exception not to fire"
 
       put ^^.error_data.message into ^^.msg
-      check ^^.msg for starts_with? ( 'Could not parse the JSON in tests.lang.failures.j:' )
+      check ^^.msg for starts_with? 'Could not parse the JSON in tests.lang.failures.j:'
       assert "expected the error to say what couldn't be done"
 
   template_syntax_error_is_an_error [test] :
@@ -88,7 +88,7 @@ tests.lang.failures [can] :
     on_test [script] :
       put '2026-01-01' into ^^.d
       put false into ^^.err_fired
-      tell ^^.d to add ( '3 dayz' )
+      tell ^^.d to add '3 dayz'
       eval it = false
       assert "expected it to be false"
 
@@ -116,9 +116,9 @@ tests.lang.chronic_phrases [can] :
     on_test [script] :
       put 'today' into ^^.d
       tell ^^.now to now
-      tell ^^.d to format ( '%Y-%m-%d' )
+      tell ^^.d to format '%Y-%m-%d'
       put it into ^^.a
-      tell ^^.now to format ( '%Y-%m-%d' )
+      tell ^^.now to format '%Y-%m-%d'
       put it into ^^.b
       eval ^^.a = ^^.b
       assert "expected 'today' to be today's date"
@@ -127,7 +127,7 @@ tests.lang.chronic_phrases [can] :
     description [string] : A date set from a phrase can be added to.
     on_test [script] :
       put '2026-01-01' into ^^.d
-      tell ^^.d to add ( '1 week' )
+      tell ^^.d to add '1 week'
       eval it = '2026.01.08'
       assert "expected a week later"
 

@@ -83,19 +83,19 @@ class ShowTest < BaseEngineTest
   # ---------------------------------------------------------------------
 
   def test_a_failed_color_shows_the_value_without_color
-    shown = capture_shown { @engine.parser.run "show 'x' (no_such_obj)" }
+    shown = capture_shown { @engine.parser.run "show 'x' in no_such_obj" }
     assert_equal [ 'x' ], shown
   end
 
   def test_a_failed_color_puts_the_value_in_it
-    @engine.parser.run "show 'x' (no_such_obj)"
+    @engine.parser.run "show 'x' in no_such_obj"
     assert_equal 'x', @engine.heap.it.value
   end
 
   def test_a_failed_color_reports_the_problem_not_a_crash
     exceptions = []
     @engine.define_singleton_method( :handle_exception ) { |ex| exceptions << ex }
-    @engine.parser.run "show 'x' (no_such_obj)"
+    @engine.parser.run "show 'x' in no_such_obj"
     assert_equal Gloo::Core::NotFound.object( 'no_such_obj' ), @engine.heap.error.value
     assert_empty exceptions, 'expected no Ruby exception (it was nil.to_sym)'
   end
@@ -109,9 +109,66 @@ class ShowTest < BaseEngineTest
   end
 
   def test_a_group_then_a_colour
-    @engine.parser.run 'show ( 1 + 2 ) (white)'
+    @engine.parser.run 'show ( 1 + 2 ) in white'
     assert_equal 3, @engine.heap.it.value
     refute @engine.error?
+  end
+
+  # ---------------------------------------------------------------------
+  #    The color follows in; parens only group
+  # ---------------------------------------------------------------------
+
+  def test_a_group_after_a_label_is_part_of_the_value
+    shown = capture_shown { @engine.parser.run "show 'total: ' ( 2 + 3 )" }
+    assert_equal [ 'total: 5' ], shown
+    refute @engine.error?
+  end
+
+  def test_showing_in_a_color
+    shown = capture_shown { @engine.parser.run "show 'Done' in green" }
+    assert_equal [ @engine.platform.get_colorized_string( 'Done', :green ) ], shown
+    assert_equal 'Done', @engine.heap.it.value
+  end
+
+  def test_showing_in_a_color_held_in_an_object
+    @engine.parser.run 'create c as string : yellow'
+    shown = capture_shown { @engine.parser.run "show 'x' in c" }
+    assert_equal [ @engine.platform.get_colorized_string( 'x', :yellow ) ], shown
+  end
+
+  def test_in_inside_the_text_is_not_the_color
+    shown = capture_shown { @engine.parser.run "show 'went in'" }
+    assert_equal [ 'went in' ], shown
+  end
+
+  def test_a_number_as_the_color_is_reported_and_shown_plain
+    @engine.parser.run 'create n as int : 5'
+    exceptions = []
+    @engine.define_singleton_method( :handle_exception ) { |ex| exceptions << ex }
+    shown = capture_shown { @engine.parser.run "show 'x' in n" }
+    assert_equal [ 'x' ], shown
+    assert_empty exceptions, 'expected no Ruby exception (it was 5.to_sym)'
+    assert_equal format( Gloo::Verbs::Show::NOT_A_COLOR_ERR, 5 ), @engine.heap.error.value
+  end
+
+  def test_a_word_that_is_not_a_color_is_reported
+    @engine.parser.run 'create c as string : plaid'
+    shown = capture_shown { @engine.parser.run "show 'x' in c" }
+    assert_equal [ 'x' ], shown
+    assert_equal format( Gloo::Verbs::Show::NOT_A_COLOR_ERR, 'plaid' ), @engine.heap.error.value
+  end
+
+  def test_in_with_no_color_is_a_syntax_error
+    shown = capture_shown { @engine.parser.run "show 'x' in" }
+    assert_equal [ 'x' ], shown
+    assert_equal Gloo::Core::Error::SYNTAX, @engine.heap.error.kind
+    assert_equal Gloo::Verbs::Show::MISSING_COLOR_ERR, @engine.heap.error.value
+    assert_equal 'x', @engine.heap.it.value
+  end
+
+  def test_the_old_group_color_is_now_part_of_the_value
+    shown = capture_shown { @engine.parser.run "show 'Done' ( 'green' )" }
+    assert_equal [ 'Donegreen' ], shown
   end
 
   def test_unbalanced_parens_are_a_syntax_error

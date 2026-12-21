@@ -7,7 +7,7 @@
 # color, so a single palette swap (dark/light) fixes every call
 # site at once.
 #
-# NOT used by the user-facing `show {target} (color)` verb or the
+# NOT used by the user-facing `show {target} in color` verb or the
 # `[colorize]` core-lib object - those are explicit color choices
 # made in gloo scripts, not app chrome, and are intentionally left
 # alone.

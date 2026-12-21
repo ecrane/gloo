@@ -96,7 +96,7 @@ class DateTest < BaseEngineTest
   def test_add_with_a_bad_unit_is_an_error
     @engine.heap.it.set_to 'before'
     @engine.parser.run "create d as date : '2026-01-01'"
-    @engine.parser.run "tell d to add ( '3 dayz' )"
+    @engine.parser.run "tell d to add '3 dayz'"
     assert @engine.error?
     assert_includes @engine.heap.error.value.to_s, "'3 dayz' is not an amount like '1 day' or '3 months'."
     assert_equal false, @engine.heap.it.value
@@ -104,7 +104,7 @@ class DateTest < BaseEngineTest
 
   def test_add_a_bare_number_is_days_with_a_warning
     @engine.parser.run "create d as date : '2026-01-01'"
-    warnings = capture_warnings { @engine.parser.run 'tell d to add ( 3 )' }
+    warnings = capture_warnings { @engine.parser.run 'tell d to add 3' }
     assert_includes warnings.first, "'3' has no unit; using 3 days."
     assert_equal '2026.01.04', @engine.heap.it.value
     refute @engine.error?
@@ -112,7 +112,7 @@ class DateTest < BaseEngineTest
 
   def test_add_with_a_unit_does_not_warn
     @engine.parser.run "create d as date : '2026-01-01'"
-    warnings = capture_warnings { @engine.parser.run "tell d to add ( '2 Weeks' )" }
+    warnings = capture_warnings { @engine.parser.run "tell d to add '2 Weeks'" }
     assert_empty warnings
     assert_equal '2026.01.15', @engine.heap.it.value
   end

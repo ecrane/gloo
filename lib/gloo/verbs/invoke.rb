@@ -97,7 +97,7 @@ module Gloo
               name [string] : Jasper
 
               on_load [script] :
-                show 'running function examples' (white)
+                show 'running function examples' in white
 
                 invoke functions.greet ^.name
                 show it
@@ -110,7 +110,7 @@ module Gloo
                 put ~>( functions.add 3 4 ) into total
                 show "Total: " + invoke( functions.add 3 4 )
 
-                show 'done' (white)
+                show 'done' in white
 
               #
               # Say hi to person (name)

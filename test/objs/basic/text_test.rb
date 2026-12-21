@@ -62,7 +62,7 @@ class TextTest < BaseEngineTest
   def test_word_wrap_msg_with_explicit_width
     o = @engine.parser.parse_immediate 'create t as txt : "one two three four five"'
     o.run
-    o = @engine.parser.parse_immediate 'check t for word_wrap (10)'
+    o = @engine.parser.parse_immediate 'check t for word_wrap 10'
     o.run
 
     wrapped = @engine.heap.it.value

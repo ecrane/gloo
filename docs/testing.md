@@ -188,7 +188,7 @@ Put the reason on its own line, not after the `true`. Everything after the `:` i
 **Scratch files.** A test that needs a file it writes and then deletes should put it in the gloo tmp folder, `$.gloo_tmp`, rather than `/tmp`, which doesn't exist on Windows (see Application, The Gloo Home Directory). Set the path once in `on_load`, as in Test Order and Setup, above. To load the file, put the path in parentheses so it's worked out rather than taken literally (see Language, Syntax, Computed Arguments). Unload what was loaded and delete the file at the end of the test:
 
 ```gloo
-      tell ^^.scratch to write ( ^^.source )
+      tell ^^.scratch to write ^^.source
       load ( ^^.scratch )
       # ... assertions ...
       tell demo to unload
@@ -223,7 +223,7 @@ END
     description [string] : A type missing its ] is still read as that type.
     expect_errors [bool] : true
     on_test [script] :
-      tell ^^.scratch to write ( ^^.broken_src )
+      tell ^^.scratch to write ^^.broken_src
       load ( ^^.scratch )
       eval broken_demo.count = 3
       assert "expected the value 3"

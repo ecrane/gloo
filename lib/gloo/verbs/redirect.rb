@@ -63,20 +63,21 @@ module Gloo
 
       # 
       # Is this a hard redirect?
-      # A hard redirect returns the new URL to the client.
-      # 
+      # A hard redirect returns the new URL to the client. It ends
+      # with the word hard: redirect 'https://example.com/' hard.
+      #
       def is_hard_redirect?
-        return false unless @params&.token_count&.positive?
+        return false unless @tokens.token_count > 2
 
-        param_val = @params.tokens.first
-        return ( param_val.downcase == KEYWORD_HARD )
+        return @tokens.last.casecmp?( KEYWORD_HARD )
       end
 
-      # 
-      # Redirect to the target using a hard redirect.
-      # 
+      #
+      # Redirect to the target using a hard redirect: the URL is
+      # everything between the verb and the word hard.
+      #
       def redirect_hard
-        expr = Gloo::Expr::Expression.new( @engine, @tokens.params )
+        expr = Gloo::Expr::Expression.new( @engine, @tokens.params[ 0...-1 ] )
         to_site = expr.evaluate
 
         if @engine.web_app_running?
@@ -151,16 +152,16 @@ module Gloo
           :description => 'Redirect from the current script (or page). ' \
             'There are 3 ways to use this verb: redirect in a script; ' \
             'redirect from one page to another, where the parameter is ' \
-            'a path to a page; or redirect (hard) to an external web ' \
-            'site, where the parameter is the URL.',
+            'a path to a page; or a hard redirect to an external web ' \
+            'site, where the parameter is the URL, followed by the word hard.',
           :syntax => [
             'redirect {path.to.object}',
-            'redirect https://example.com/ (hard)'
+            'redirect {url} hard'
           ],
           :parameters => [
             '{path.to.object} — Reference to the script to run, or ' \
               'reference to the page to redirect to. In the case of a ' \
-              'redirect (hard) this is the target website we will redirect to.'
+              'hard redirect this is the target website we will redirect to.'
           ],
           :result => 'No more commands are executed in the currently ' \
             'running script. Execution transfers to the target script. ' \

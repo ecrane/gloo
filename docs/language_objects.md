@@ -135,7 +135,7 @@ report [can] :
     check ^ for source_dir
     put it into ^.where
     put ^.where '/data/rows.txt' into ^.data
-    tell ^.data to read ( ^.rows )
+    tell ^.data to read ^.rows
 ```
 
 (A `load` doesn't need this: a relative name already looks next to the

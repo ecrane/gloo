@@ -32,7 +32,7 @@ s [can] :
 
 Sending `up` to the string converts it to uppercase, in place. Sending `size` puts the character count into `it`. There are messages for lowercasing, counting words and lines, checking prefixes/suffixes, finding where a substring occurs (`index_of`), encoding, and generating random strings (UUIDs, hex, alphanumeric) — see the in-app help for the full list.
 
-For yes/no messages that inspect state (`blank?`, `starts_with?`, `ends_with?`), the `check` verb reads better than `tell` — `check s.msg for starts_with? ("Hello")` — but it does the same thing (see Verbs, Tell).
+For yes/no messages that inspect state (`blank?`, `starts_with?`, `ends_with?`), the `check` verb reads better than `tell` — `check s.msg for starts_with? "Hello"` — but it does the same thing (see Verbs, Tell).
 
 ## Container
 
@@ -68,8 +68,8 @@ shelf [can] : Fiction
 
 A container keeps its children in the order they were added, so you can also reach them by position. Positions are 0-based: after `split_list`, index 0 is the child named `1`.
 
-- `child_value_at (index)` — the value of the child at that position.
-- `child_path_at (index)` — the child's path from root. This works for any child, including a container.
+- `child_value_at index` — the value of the child at that position.
+- `child_path_at index` — the child's path from root. This works for any child, including a container.
 - `random_child_value` — the value of a randomly chosen child.
 - `random_child_path` — the path of a randomly chosen child.
 
@@ -89,7 +89,7 @@ books [can] :
     show books.ptr.title
 ```
 
-A negative position counts from the end: `child_value_at ( -1 )` is the last child. An index that is out of range or isn't a number, or an empty container for the `random_` messages, is an error, and `it` is `false`.
+A negative position counts from the end: `child_value_at -1` is the last child. An index that is out of range or isn't a number, or an empty container for the `random_` messages, is an error, and `it` is `false`.
 
 The `random_` messages pick with replacement, so two calls can give the same child. For distinct picks, pick a random index with an integer's `randomize` message, keep the indexes already used as children of another container, and check it with `child_exists` before using `child_path_at`.
 
@@ -97,13 +97,13 @@ The `random_` messages pick with replacement, so two calls can give the same chi
 
 These messages treat the children as a list, by position or by value:
 
-- `join (delim)` — the children's values as one string, in order, with `delim` between them.
-- `sort` — sorts the children by value, smallest first. Numbers (and text that is a number) come first, as numbers; everything else sorts as text, ignoring case. `sort ('name')` sorts records by one of their fields. Equal ones keep their order.
+- `join delim` — the children's values as one string, in order, with `delim` between them.
+- `sort` — sorts the children by value, smallest first. Numbers (and text that is a number) come first, as numbers; everything else sorts as text, ignoring case. `sort 'name'` sorts records by one of their fields. Equal ones keep their order.
 - `reverse` — reverses the order.
 - `unique` — removes each child whose value repeats one before it, keeping the first.
-- `remove_at (index)` — removes the child at a position; `it` has its value.
-- `index_of (value)` — the position of the first child with the value, or `false` if none has it.
-- `includes? (value)` — asks whether any child has the value: `check list for includes? ('red')`.
+- `remove_at index` — removes the child at a position; `it` has its value.
+- `index_of value` — the position of the first child with the value, or `false` if none has it.
+- `includes? value` — asks whether any child has the value: `check list for includes? 'red'`.
 
 `index_of`, `includes?` and `unique` match values exactly, as text, so `'Red'` isn't `'red'`; `sort` ignores case because it's about order, not equality. On a container, the names travel with the children: after a `sort`, `list.1` may not be first. A sorted or reversed container is saved in its new order.
 
@@ -131,7 +131,7 @@ names [can] :
     tell names.list to show_key_value_table
 ```
 
-The children are named `1`, `2`, `3`, the same way `split_list` names them, so `child_value_at ( 0 )` is the child named `1`. `( 'names.list.' names.next )` is a computed path: gloo works out the expression and uses its value as the path (see Language, Syntax, Computed Arguments). The fixed part is quoted because it's text.
+The children are named `1`, `2`, `3`, the same way `split_list` names them, so `child_value_at 0` is the child named `1`. `( 'names.list.' names.next )` is a computed path: gloo works out the expression and uses its value as the path (see Language, Syntax, Computed Arguments). The fixed part is quoted because it's text.
 
 Older code does the same through an alias: `put 'names.list.' + names.next into names.slot*` points the alias at the path (the `*` refers to the alias itself rather than what it points to), then `create names.slot* as string` and `put ^.word into names.slot`. That still works.
 
@@ -172,19 +172,19 @@ An array has no value of its own, only items: a value on its declaration line is
 
 An array is a kind of container, so a container's messages work on it (`count`, `delete_children`, `child_value_at`, `show_key_value_table`, and the list messages above, `join`, `sort` and the rest), `child_exists` asks whether there's an item at a position, and `each child` walks the items in order. Three more messages add items:
 
-- `add (value)` — an untyped item at the end, keeping the value's type (`add (3)` is a number); `it` has the new item's path.
-- `add_new (type)` — an empty item of a type at the end, such as `add_new ('can')` for a record; `it` has its path, so you can fill it in through an alias or by position (`create people.-1.name : Ann`).
-- `insert_at (index value)` — an untyped item before a position.
+- `add value` — an untyped item at the end, keeping the value's type (`add 3` is a number); `it` has the new item's path.
+- `add_new type` — an empty item of a type at the end, such as `add_new 'can'` for a record; `it` has its path, so you can fill it in through an alias or by position (`create people.-1.name : Ann`).
+- `insert_at index value` — an untyped item before a position.
 
 ```gloo
 list [can] :
   csv [string] : red,green,blue
   colors [array] :
   on_load [script] :
-    tell list.csv to split_list (',' list.colors)
-    tell list.colors to add ('amber')
+    tell list.csv to split_list ',' list.colors
+    tell list.colors to add 'amber'
     tell list.colors to sort
-    tell list.colors to join (', ')
+    tell list.colors to join ', '
     show it                      # amber, blue, green, red
 ```
 
@@ -213,7 +213,7 @@ i [can] :
     tell ^.x to randomize
     show 'Random number (0 to 99 by default): ' + ^.x
 
-    tell ^.x to randomize(6)
+    tell ^.x to randomize 6
     tell ^.x to inc
     show '6-sided dice: ' + ^.x
 ```

@@ -54,14 +54,47 @@ class LogVerbTest < BaseEngineTest
   # ---------------------------------------------------------------------
 
   def test_a_failed_level_logs_at_the_default_level
-    logged = capture_logged { @engine.parser.run "log 'x' (no_such_obj)" }
+    logged = capture_logged { @engine.parser.run "log 'x' as no_such_obj" }
     assert_equal [ [ 'x', Gloo::App::Log::DEBUG ] ], logged
   end
 
   def test_a_failed_level_puts_the_value_in_it
-    capture_logged { @engine.parser.run "log 'x' (no_such_obj)" }
+    capture_logged { @engine.parser.run "log 'x' as no_such_obj" }
     assert @engine.error?
     assert_equal 'x', @engine.heap.it.value
+  end
+
+  # ---------------------------------------------------------------------
+  #    The level follows as; parens only group
+  # ---------------------------------------------------------------------
+
+  def test_logging_at_a_level
+    logged = capture_logged { @engine.parser.run "log 'Started' as info" }
+    assert_equal [ [ 'Started', 'info' ] ], logged
+  end
+
+  def test_logging_at_a_level_held_in_an_object
+    @engine.parser.run 'create lvl as string : warn'
+    logged = capture_logged { @engine.parser.run "log 'x' as lvl" }
+    assert_equal [ [ 'x', 'warn' ] ], logged
+  end
+
+  def test_as_with_no_level_is_a_syntax_error
+    logged = capture_logged { @engine.parser.run "log 'y' as" }
+    assert_equal [ [ 'y', Gloo::App::Log::DEBUG ] ], logged
+    assert_equal Gloo::Core::Error::SYNTAX, @engine.heap.error.kind
+    assert_equal Gloo::Verbs::Log::MISSING_LEVEL_ERR, @engine.heap.error.value
+    assert_equal 'y', @engine.heap.it.value
+  end
+
+  def test_as_inside_the_message_is_not_the_level
+    logged = capture_logged { @engine.parser.run "log 'known as x'" }
+    assert_equal [ [ 'known as x', Gloo::App::Log::DEBUG ] ], logged
+  end
+
+  def test_a_group_after_the_message_is_part_of_it
+    logged = capture_logged { @engine.parser.run "log 'n: ' ( 2 + 3 )" }
+    assert_equal [ [ 'n: 5', Gloo::App::Log::DEBUG ] ], logged
   end
 
   private

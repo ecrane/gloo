@@ -75,7 +75,7 @@ tests.verbs.break [can] :
     child [alias] :
     in [alias] : tests.verbs.break.kids
     do [script] :
-      check tests.verbs.break.skip_b.child for starts_with?( 'b' )
+      check tests.verbs.break.skip_b.child for starts_with? 'b'
       unless it = false do break
       put tests.verbs.break.skipped + tests.verbs.break.skip_b.child into tests.verbs.break.skipped
 

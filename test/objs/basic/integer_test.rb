@@ -83,7 +83,7 @@ class IntegerTest < BaseEngineTest
     assert obj
 
     10.times do
-      i = @engine.parser.parse_immediate 'tell i to randomize(2)'
+      i = @engine.parser.parse_immediate 'tell i to randomize 2'
       i.run
       rand_val = obj.value
       assert ( ( rand_val == 0 ) || ( rand_val == 1 ) )
@@ -123,7 +123,7 @@ class IntegerTest < BaseEngineTest
     i = @engine.parser.parse_immediate "put 42 into i"
     i.run
 
-    i = @engine.parser.parse_immediate "tell i to format ('%05d')"
+    i = @engine.parser.parse_immediate "tell i to format '%05d'"
     i.run
     assert_equal '00042', @engine.heap.it.value
   end

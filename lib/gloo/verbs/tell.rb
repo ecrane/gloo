@@ -29,7 +29,7 @@ module Gloo
         end
 
         Gloo::Exec::Dispatch.send_message(
-          @engine, msg, @tokens.second, @params )
+          @engine, msg, @tokens.second, message_params( TO ) )
       end
 
       #
@@ -71,11 +71,16 @@ module Gloo
             'code read like natural communication.',
           :syntax => [
             'tell {path.to.object} to {message}',
+            'tell {path.to.object} to {message} {params}',
             'tell ( {expression} ) to {message}'
           ],
           :parameters => [
             '{path.to.object} — The object that we want to send a message to.',
             '{message} — The message to send.',
+            '{params} — Optional. The message\'s parameters, if it ' \
+              'takes any: the words after its name, with no ' \
+              'parentheses. A group in parentheses is one parameter, ' \
+              'worked out first: sub ( \'a\' + \'b\' ) \'x\'.',
             Gloo::Core::Verb::COMPUTED_PATH_DOC
           ],
           :result => 'The result depends on the message that is sent.',
@@ -88,6 +93,7 @@ module Gloo
             > tell the.script to run
             > tell my.str to up
             > tell the.container to count
+            > tell my.str to gsub 'a' 'b'
             > tell ( 'jobs.' name ) to run
           EXAMPLES
           :notes => <<~NOTES.strip

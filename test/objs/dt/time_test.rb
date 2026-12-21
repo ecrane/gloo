@@ -87,7 +87,7 @@ class TimeTest < BaseEngineTest
     t = @engine.heap.root.children.first
     t.set_value( Time.new( 2025, 10, 15, 14, 30, 0 ) )
 
-    i = @engine.parser.parse_immediate "tell t to format ('%I:%M %p')"
+    i = @engine.parser.parse_immediate "tell t to format '%I:%M %p'"
     i.run
     assert_equal '02:30 PM', @engine.heap.it.value
   end
@@ -102,7 +102,7 @@ class TimeTest < BaseEngineTest
 
   def test_add_a_bare_number_is_hours_with_a_warning
     @engine.parser.run "create t as time : '10:00'"
-    warnings = capture_warnings { @engine.parser.run 'tell t to add ( 2 )' }
+    warnings = capture_warnings { @engine.parser.run 'tell t to add 2' }
     assert_includes warnings.first, "'2' has no unit; using 2 hours."
     assert_equal '12:00:00 pm', @engine.heap.it.value
   end

@@ -85,10 +85,12 @@ module Gloo
         return @engine.heap.it.set_to( false ) unless data
 
         if @params&.token_count&.positive?
-          pn = Gloo::Core::Pn.new( @engine, @params.first )
-          o = pn.resolve
+          path = param_path( 0 )
+          return @engine.heap.it.set_to( false ) unless path
+
+          o = Gloo::Core::Pn.new( @engine, path ).resolve
           unless o
-            @engine.err Gloo::Core::NotFound.object( @params.first )
+            @engine.err Gloo::Core::NotFound.object( path )
             return @engine.heap.it.set_to( false )
           end
 
@@ -293,9 +295,9 @@ module Gloo
             'on disk. The string value of the file object is the path ' \
             'and name of the file.',
           :messages => [
-            'read ({into.obj}) — Read the file and put the data in the specified object; it will be true. If {into.obj} is not specified, the data will be in it. If {into.obj} does not exist, or the file can\'t be read, that is an error and it will be false.',
-            'write ({from.obj}) — Write the data in {from.obj} into the file.',
-            'append ({data}) — Append the given data to the file as a new line. Adds a leading newline first if the file doesn\'t already end with one.',
+            'read {into.obj} — Read the file and put the data in the specified object; it will be true. If {into.obj} is not specified, the data will be in it. If {into.obj} does not exist, or the file can\'t be read, that is an error and it will be false.',
+            'write {from.obj} — Write the data in {from.obj} into the file.',
+            'append {data} — Append the given data to the file as a new line. Adds a leading newline first if the file doesn\'t already end with one.',
             'delete — Delete the file.',
             'get_name — Get the name of the file without path or extension. Put the name into it.',
             'get_ext — Get the file extension. Put the extension into it.',

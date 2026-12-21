@@ -10,10 +10,7 @@ module Gloo
     class Tokens
 
       # Keywords that open an inline function call, eg. invoke( ... )
-      # or ~>( ... ). Kept here since Tokens is where they get
-      # recognized as a single bounded token; Parser#split_params
-      # reuses this same list to avoid mistaking a trailing call for
-      # its unrelated trailing-optional-param convention.
+      # or ~>( ... ), recognized here as a single bounded token.
       CALL_OPENERS = %w[invoke ~>].freeze
 
       QUOTE_CHARS = [ '"', "'" ].freeze

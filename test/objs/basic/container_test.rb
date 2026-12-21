@@ -66,10 +66,10 @@ class ContainerTest < BaseEngineTest
   def test_child_exists_msg
     @engine.parser.run 'create c as can'
     @engine.parser.run 'create c.x as int'
-    @engine.parser.run "check c for child_exists ('x')"
+    @engine.parser.run "check c for child_exists 'x'"
     assert @engine.heap.it.value
 
-    @engine.parser.run "check c for child_exists ('z')"
+    @engine.parser.run "check c for child_exists 'z'"
     refute @engine.heap.it.value
   end
 
@@ -77,7 +77,7 @@ class ContainerTest < BaseEngineTest
     @engine.parser.run 'create c as can'
     @engine.parser.run 'create c.3 as int'
     @engine.parser.run 'create i as int : 3'
-    @engine.parser.run 'check c for child_exists ( i )'
+    @engine.parser.run 'check c for child_exists i'
     assert @engine.heap.it.value
     refute @engine.error?
   end
@@ -109,32 +109,32 @@ class ContainerTest < BaseEngineTest
 
   def test_child_value_at
     make_list
-    assert_equal 'ex', run_it( 'tell c to child_value_at (0)' )
-    assert_equal 7, run_it( 'tell c to child_value_at (1)' )
+    assert_equal 'ex', run_it( 'tell c to child_value_at 0' )
+    assert_equal 7, run_it( 'tell c to child_value_at 1' )
     refute @engine.error?
   end
 
   def test_child_value_at_takes_a_numeric_string
     make_list
-    assert_equal 7, run_it( "tell c to child_value_at ('1')" )
+    assert_equal 7, run_it( "tell c to child_value_at '1'" )
   end
 
   def test_child_value_at_container_child_is_an_error
     make_list
-    assert_equal false, run_it( 'tell c to child_value_at (2)' )
+    assert_equal false, run_it( 'tell c to child_value_at 2' )
     assert @engine.error?
   end
 
   def test_child_value_at_resolves_an_alias_child
     make_list
     @engine.parser.run "create c.p as alias : 'c.x'"
-    assert_equal 'ex', run_it( 'tell c to child_value_at (3)' )
+    assert_equal 'ex', run_it( 'tell c to child_value_at 3' )
   end
 
   def test_child_path_at
     make_list
-    assert_equal 'c.x', run_it( 'tell c to child_path_at (0)' )
-    assert_equal 'c.z', run_it( 'tell c to child_path_at (2)' )
+    assert_equal 'c.x', run_it( 'tell c to child_path_at 0' )
+    assert_equal 'c.z', run_it( 'tell c to child_path_at 2' )
     refute @engine.error?
   end
 
@@ -142,7 +142,7 @@ class ContainerTest < BaseEngineTest
     make_list
     @engine.parser.run 'create ptr as alias'
     @engine.parser.run 'create result as string'
-    @engine.parser.run 'tell c to child_path_at (2)'
+    @engine.parser.run 'tell c to child_path_at 2'
     @engine.parser.run 'put it into ptr*'
     @engine.parser.run 'put ptr.title into result'
     assert_equal 'zed', @engine.heap.root.find_child( 'result' ).value
@@ -150,20 +150,20 @@ class ContainerTest < BaseEngineTest
 
   def test_child_at_out_of_range
     make_list
-    assert_equal false, run_it( 'tell c to child_value_at (3)' )
+    assert_equal false, run_it( 'tell c to child_value_at 3' )
     assert @engine.error?
   end
 
   def test_child_at_negative_counts_from_the_end
     make_list
-    assert_equal 'c.z', run_it( 'tell c to child_path_at (-1)' )
-    assert_equal false, run_it( 'tell c to child_path_at (-4)' )
+    assert_equal 'c.z', run_it( 'tell c to child_path_at -1' )
+    assert_equal false, run_it( 'tell c to child_path_at -4' )
     assert @engine.error?
   end
 
   def test_child_at_non_numeric_is_an_error
     make_list
-    assert_equal false, run_it( "tell c to child_path_at ('abc')" )
+    assert_equal false, run_it( "tell c to child_path_at 'abc'" )
     assert @engine.error?
   end
 
@@ -225,13 +225,13 @@ class ContainerTest < BaseEngineTest
 
   def test_join
     list 'b', 'a', 'c'
-    assert_equal 'b, a, c', run_it( "tell p to join (', ')" )
+    assert_equal 'b, a, c', run_it( "tell p to join ', '" )
   end
 
   def test_sort_numbers_before_text_ignoring_case
     list 'pear', '10', 'Apple', '9', 'banana'
     run_it 'tell p to sort'
-    assert_equal '9,10,Apple,banana,pear', run_it( "tell p to join (',')" )
+    assert_equal '9,10,Apple,banana,pear', run_it( "tell p to join ','" )
     # Names travel with the children.
     assert_equal %w[d b c e a], find( 'p' ).children.map( &:name )
   end
@@ -240,7 +240,7 @@ class ContainerTest < BaseEngineTest
     list 'b', 'a', 'B'
     run_it 'tell p to sort'
     assert_equal %w[b a c], find( 'p' ).children.map( &:name )
-    assert_equal 'a,b,B', run_it( "tell p to join (',')" )
+    assert_equal 'a,b,B', run_it( "tell p to join ','" )
   end
 
   def test_sort_records_by_a_field
@@ -249,45 +249,45 @@ class ContainerTest < BaseEngineTest
       @engine.parser.run "create p.#{n} as can"
       @engine.parser.run "create p.#{n}.name : #{v}"
     end
-    run_it "tell p to sort ('name')"
+    run_it "tell p to sort 'name'"
     assert_equal %w[y z x], find( 'p' ).children.map( &:name )
   end
 
   def test_reverse
     list 'a', 'b', 'c'
     run_it 'tell p to reverse'
-    assert_equal 'c,b,a', run_it( "tell p to join (',')" )
+    assert_equal 'c,b,a', run_it( "tell p to join ','" )
   end
 
   def test_unique_keeps_the_first_and_matches_exactly
     list 'a', 'b', 'a', 'A', 'b'
     assert_equal 2, run_it( 'tell p to unique' )
-    assert_equal 'a,b,A', run_it( "tell p to join (',')" )
+    assert_equal 'a,b,A', run_it( "tell p to join ','" )
     assert_equal %w[a b d], find( 'p' ).children.map( &:name )
   end
 
   def test_remove_at_negative_positions_and_out_of_range
     list 'a', 'b', 'c'
-    assert_equal 'c', run_it( 'tell p to remove_at (-1)' )
-    assert_equal 'a', run_it( 'tell p to remove_at (0)' )
-    errors = capture_errors { assert_equal false, run_it( 'tell p to remove_at (5)' ) }
+    assert_equal 'c', run_it( 'tell p to remove_at -1' )
+    assert_equal 'a', run_it( 'tell p to remove_at 0' )
+    errors = capture_errors { assert_equal false, run_it( 'tell p to remove_at 5' ) }
     assert_includes errors.first, 'out of range'
-    assert_equal 'b', run_it( "tell p to join (',')" )
+    assert_equal 'b', run_it( "tell p to join ','" )
   end
 
   def test_index_of_and_includes_match_as_text
     list 'a', '3', 'A'
-    assert_equal 1, run_it( 'tell p to index_of (3)' )
-    assert_equal 2, run_it( "tell p to index_of ('A')" )
-    assert_equal false, run_it( "tell p to index_of ('z')" )
-    assert_equal true, run_it( "check p for includes? ('a')" )
-    assert_equal false, run_it( "check p for includes? ('z')" )
+    assert_equal 1, run_it( 'tell p to index_of 3' )
+    assert_equal 2, run_it( "tell p to index_of 'A'" )
+    assert_equal false, run_it( "tell p to index_of 'z'" )
+    assert_equal true, run_it( "check p for includes? 'a'" )
+    assert_equal false, run_it( "check p for includes? 'z'" )
   end
 
   def test_child_value_at_takes_negative_positions
     list 'a', 'b', 'c'
-    assert_equal 'c', run_it( 'tell p to child_value_at (-1)' )
-    assert_equal 'p.a', run_it( 'tell p to child_path_at (-3)' )
+    assert_equal 'c', run_it( 'tell p to child_value_at -1' )
+    assert_equal 'p.a', run_it( 'tell p to child_path_at -3' )
   end
 
   # A container can have a value of its own as well as children; show

@@ -180,13 +180,13 @@ module Gloo
             'Chronic phrase into the time.',
           :messages => [
             'now — Set to the current system time.',
-            'add ({amount}) — Add the amount to the time: a number and a unit, such as "90 minutes" or "3 months". Units: second, minute, hour, day, week, fortnight, month, year (singular or plural). A number with no unit is hours, with a warning. Changes the value, and puts the new value in it.',
-            'sub ({amount}) — Subtract the amount from the time, written as for add. Changes the value, and puts the new value in it.',
+            'add {amount} — Add the amount to the time: a number and a unit, such as "90 minutes" or "3 months". Units: second, minute, hour, day, week, fortnight, month, year (singular or plural). A number with no unit is hours, with a warning. Changes the value, and puts the new value in it.',
+            'sub {amount} — Subtract the amount from the time, written as for add. Changes the value, and puts the new value in it.',
             'hh — Get the hour portion of the time. Put the hour into it.',
             'mm — Get the minute portion of the time. Put the minute into it.',
             'ss — Get the second portion of the time. Put the second into it.',
             'am — Get the am/pm portion of the time. Put "am" or "pm" into it.',
-            'format ({fmt}) — Format the time using a strftime-style format string. Default if none given: %H:%M:%S. It will have the formatted string.'
+            'format {fmt} — Format the time using a strftime-style format string. Default if none given: %H:%M:%S. It will have the formatted string.'
           ],
           :notes => 'A value that isn\'t a time is left with no value, with a warning. A clock time out of range (eg. \'25:99\') is used as a best guess, with a warning that shows the time used.',
           :examples => <<~EXAMPLES.strip

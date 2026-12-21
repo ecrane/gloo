@@ -244,20 +244,20 @@ module Gloo
 
               on_load [script] :
                 show
-                show 'Original string' (white)
+                show 'Original string' in white
                 show ^.str
                 show
-                show 'Generating Key' (white)
+                show 'Generating Key' in white
                 tell ^.cipher to generate_keys
                 show ^.cipher.key
                 show ^.cipher.init_vector
                 show
-                show 'Encrpting the string' (white)
+                show 'Encrpting the string' in white
                 put ^.str into ^.cipher.data
                 tell ^.cipher to encrypt
                 show ^.cipher.data
                 show
-                show 'Decrypting the string' (white)
+                show 'Decrypting the string' in white
                 tell ^.cipher to decrypt
                 show ^.cipher.data
                 show

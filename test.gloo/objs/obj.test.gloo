@@ -41,28 +41,28 @@ tests.objs.obj [can] :
   responds_to_blank [test] :
     description [string] : Verify that all objects respond to blank? msessage
     on_test [script] :
-      check tests.objs.obj.o for responds_to? ('blank?')
+      check tests.objs.obj.o for responds_to? 'blank?'
       assert "expected any object to respond to blank?"
 
   responds_to_contains [test] :
     description [string] : Verify that all objects respond to contains? msessage
     on_test [script] :
-      check tests.objs.obj.o for responds_to? ('contains?')
+      check tests.objs.obj.o for responds_to? 'contains?'
       assert "expected any object to respond to contains?"
 
   responds_to_up [test] :
     description [string] : Verify that strings respond to up msessage
     on_test [script] :
-      check tests.objs.obj.o for responds_to? ('up')
+      check tests.objs.obj.o for responds_to? 'up'
       refute "expected any object to not respond to up"
 
-      check tests.objs.obj.a.b for responds_to? ('up')
+      check tests.objs.obj.a.b for responds_to? 'up'
       assert "expected string to respond to up"
 
   responds_to_doc [test] :
     description [string] : Verify that all objects respond to doc message
     on_test [script] :
-      check tests.objs.obj.o for responds_to? ('doc')
+      check tests.objs.obj.o for responds_to? 'doc'
       assert "expected any object to respond to doc"
 
   doc_message [test] :
@@ -81,7 +81,7 @@ tests.objs.obj [can] :
     on_test [script] :
       check ^^ for source_file
       put it into ^^.where
-      check ^^.where for ends_with? ( ^^.this_file )
+      check ^^.where for ends_with? ^^.this_file
       assert "expected source_file to be this test file"
 
   load_a_fixture_next_to_this_file [test] :

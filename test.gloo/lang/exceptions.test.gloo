@@ -143,9 +143,9 @@ END
     description [string] : an error in a file a script loads names that file and line, not the script.
     expect_errors [bool] : true
     on_test [script] :
-      tell ^^.broken_file to write ( ^^.broken_src )
+      tell ^^.broken_file to write ^^.broken_src
       load ( ^^.broken_file )
-      check ^^.error_data.location for ends_with? ( 'gloo_exceptions_location.gloo:2' )
+      check ^^.error_data.location for ends_with? 'gloo_exceptions_location.gloo:2'
       assert "expected the location to be the loaded file and line"
       tell broken_location_demo to unload
       tell ^^.broken_file to delete

@@ -5,6 +5,8 @@
 tests.verbs.show [can] :
 
   msg [string] : hello
+  color [string] : yellow
+  number [int] : 5
   # A container with a value of its own, and one with only children.
   with_value [can] : its own value
     a [string] : child
@@ -81,6 +83,51 @@ tests.verbs.show [can] :
     description [string] : show with a color that fails still puts the value in it.
     expect_errors [bool] : true
     on_test [script] :
-      show 'plain' (no_such_obj_xyz)
+      show 'plain' in no_such_obj_xyz
       eval it = 'plain'
       assert "expected the value in it when only the color fails"
+
+  # Parens only group: show's color follows in.
+  group_after_label [test] :
+    description [string] : A group after a label is part of what's shown.
+    on_test [script] :
+      show 'total: ' ( 2 + 3 )
+      eval it = 'total: 5'
+      assert "expected it to be 'total: 5'"
+
+  show_in_color [test] :
+    description [string] : show in a color still puts the value in it.
+    on_test [script] :
+      show 'Done' in green
+      eval it = 'Done'
+      assert "expected it to be 'Done'"
+
+  color_from_object [test] :
+    description [string] : show's color can be held in an object.
+    on_test [script] :
+      show 'Careful' in ^^.color
+      eval it = 'Careful'
+      assert "expected it to be 'Careful'"
+
+  number_as_color [test] :
+    description [string] : A number as the color is reported, not a crash, and the value still goes in it.
+    expect_errors [bool] : true
+    on_test [script] :
+      show 'x' in ^^.number
+      eval it = 'x'
+      assert "expected it to be 'x' after a color that isn't one"
+
+  in_inside_text [test] :
+    description [string] : in inside quoted text is not the color.
+    on_test [script] :
+      show 'went in'
+      eval it = 'went in'
+      assert "expected it to be 'went in'"
+
+  in_with_no_color [test] :
+    description [string] : in with no color after it is a syntax error; the text is still shown and goes in it.
+    expect_errors [bool] : true
+    on_test [script] :
+      show 'x' in
+      eval it = 'x'
+      assert "expected it to be 'x' when the color is missing"

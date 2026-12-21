@@ -77,23 +77,23 @@ class StringTest < BaseEngineTest
     s = @engine.heap.root.children.first
     assert_equal 'abc', s.value
 
-    o = @engine.parser.parse_immediate "check s for starts_with? ('a')"
+    o = @engine.parser.parse_immediate "check s for starts_with? 'a'"
     o.run
     assert @engine.heap.it.value
 
-    o = @engine.parser.parse_immediate "check s for starts_with? ('ab')"
+    o = @engine.parser.parse_immediate "check s for starts_with? 'ab'"
     o.run
     assert @engine.heap.it.value
 
-    o = @engine.parser.parse_immediate "check s for starts_with? ('abc')"
+    o = @engine.parser.parse_immediate "check s for starts_with? 'abc'"
     o.run
     assert @engine.heap.it.value
 
-    o = @engine.parser.parse_immediate "check s for starts_with? ('x')"
+    o = @engine.parser.parse_immediate "check s for starts_with? 'x'"
     o.run
     refute @engine.heap.it.value
 
-    o = @engine.parser.parse_immediate "check s for starts_with? ('abcd')"
+    o = @engine.parser.parse_immediate "check s for starts_with? 'abcd'"
     o.run
     refute @engine.heap.it.value
   end
@@ -105,23 +105,23 @@ class StringTest < BaseEngineTest
     s = @engine.heap.root.children.first
     assert_equal 'abc', s.value
 
-    o = @engine.parser.parse_immediate "check s for ends_with? ('c')"
+    o = @engine.parser.parse_immediate "check s for ends_with? 'c'"
     o.run
     assert @engine.heap.it.value
 
-    o = @engine.parser.parse_immediate "check s for ends_with? ('abc')"
+    o = @engine.parser.parse_immediate "check s for ends_with? 'abc'"
     o.run
     assert @engine.heap.it.value
 
-    o = @engine.parser.parse_immediate "check s for ends_with? ('abcd')"
+    o = @engine.parser.parse_immediate "check s for ends_with? 'abcd'"
     o.run
     refute @engine.heap.it.value
 
-    o = @engine.parser.parse_immediate "check s for ends_with? ('b')"
+    o = @engine.parser.parse_immediate "check s for ends_with? 'b'"
     o.run
     refute @engine.heap.it.value
 
-    o = @engine.parser.parse_immediate "check s for ends_with? ('bc')"
+    o = @engine.parser.parse_immediate "check s for ends_with? 'bc'"
     o.run
     assert @engine.heap.it.value
   end
@@ -133,11 +133,11 @@ class StringTest < BaseEngineTest
     s = @engine.heap.root.children.first
     assert_equal 'abc', s.value
 
-    o = @engine.parser.parse_immediate "check s for substring? ('bc')"
+    o = @engine.parser.parse_immediate "check s for substring? 'bc'"
     o.run
     assert @engine.heap.it.value
 
-    o = @engine.parser.parse_immediate "check s for substring? ('abcd')"
+    o = @engine.parser.parse_immediate "check s for substring? 'abcd'"
     o.run
     refute @engine.heap.it.value
   end
@@ -172,7 +172,7 @@ class StringTest < BaseEngineTest
   def test_word_wrap_msg_with_explicit_width
     o = @engine.parser.parse_immediate 'create s as string : "one two three four five"'
     o.run
-    o = @engine.parser.parse_immediate 'check s for word_wrap (10)'
+    o = @engine.parser.parse_immediate 'check s for word_wrap 10'
     o.run
 
     wrapped = @engine.heap.it.value
@@ -186,7 +186,7 @@ class StringTest < BaseEngineTest
     o = @engine.parser.parse_immediate(
       'create s as string : "http://example.com/a-really-long-url short"' )
     o.run
-    o = @engine.parser.parse_immediate 'check s for word_wrap (10)'
+    o = @engine.parser.parse_immediate 'check s for word_wrap 10'
     o.run
 
     assert_includes @engine.heap.it.value.split( "\n" ), 'http://example.com/a-really-long-url'
@@ -239,7 +239,7 @@ class StringTest < BaseEngineTest
     o = @engine.parser.parse_immediate 'create s as string : "hello world"'
     o.run
     s = @engine.heap.root.children.first
-    o = @engine.parser.parse_immediate "check s for sub ('world' 'gloo')"
+    o = @engine.parser.parse_immediate "check s for sub 'world' 'gloo'"
     o.run
     assert_equal 'hello gloo', @engine.heap.it.value
   end
@@ -248,7 +248,7 @@ class StringTest < BaseEngineTest
     o = @engine.parser.parse_immediate 'create s as string : "aabbaa"'
     o.run
     s = @engine.heap.root.children.first
-    o = @engine.parser.parse_immediate "check s for gsub ('a' 'x')"
+    o = @engine.parser.parse_immediate "check s for gsub 'a' 'x'"
     o.run
     assert_equal 'xxbbxx', @engine.heap.it.value
   end
@@ -257,7 +257,7 @@ class StringTest < BaseEngineTest
     o = @engine.parser.parse_immediate 'create s as string : "one two three"'
     o.run
     s = @engine.heap.root.children.first
-    o = @engine.parser.parse_immediate "check s for split (4 7)"
+    o = @engine.parser.parse_immediate "check s for split 4 7"
     o.run
     assert_equal 'two', @engine.heap.it.value
     assert_equal 'one two three', s.value
@@ -268,15 +268,15 @@ class StringTest < BaseEngineTest
     o.run
     s = @engine.heap.root.children.first
 
-    o = @engine.parser.parse_immediate "check s for split (-5 4)"
+    o = @engine.parser.parse_immediate "check s for split -5 4"
     o.run
     assert_equal 'one ', @engine.heap.it.value
 
-    o = @engine.parser.parse_immediate "check s for split (8 100)"
+    o = @engine.parser.parse_immediate "check s for split 8 100"
     o.run
     assert_equal 'three', @engine.heap.it.value
 
-    o = @engine.parser.parse_immediate "check s for split (9 4)"
+    o = @engine.parser.parse_immediate "check s for split 9 4"
     o.run
     assert_equal '', @engine.heap.it.value
   end
@@ -285,12 +285,12 @@ class StringTest < BaseEngineTest
     o = @engine.parser.parse_immediate 'create s as string : "one two three two"'
     o.run
     s = @engine.heap.root.children.first
-    o = @engine.parser.parse_immediate "check s for index_of ('two')"
+    o = @engine.parser.parse_immediate "check s for index_of 'two'"
     o.run
     assert_equal 4, @engine.heap.it.value
     assert_equal 'one two three two', s.value
 
-    o = @engine.parser.parse_immediate "check s for index_of ('one')"
+    o = @engine.parser.parse_immediate "check s for index_of 'one'"
     o.run
     assert_equal 0, @engine.heap.it.value
   end
@@ -298,7 +298,7 @@ class StringTest < BaseEngineTest
   def test_index_of_msg_not_found
     o = @engine.parser.parse_immediate 'create s as string : "one two three"'
     o.run
-    o = @engine.parser.parse_immediate "check s for index_of ('four')"
+    o = @engine.parser.parse_immediate "check s for index_of 'four'"
     o.run
     assert_equal( -1, @engine.heap.it.value )
   end
@@ -307,19 +307,19 @@ class StringTest < BaseEngineTest
     o = @engine.parser.parse_immediate 'create s as string : "one two three two"'
     o.run
 
-    o = @engine.parser.parse_immediate "check s for index_of ('two' 5)"
+    o = @engine.parser.parse_immediate "check s for index_of 'two' 5"
     o.run
     assert_equal 14, @engine.heap.it.value
 
-    o = @engine.parser.parse_immediate "check s for index_of ('two' 4)"
+    o = @engine.parser.parse_immediate "check s for index_of 'two' 4"
     o.run
     assert_equal 4, @engine.heap.it.value
 
-    o = @engine.parser.parse_immediate "check s for index_of ('two' 15)"
+    o = @engine.parser.parse_immediate "check s for index_of 'two' 15"
     o.run
     assert_equal( -1, @engine.heap.it.value )
 
-    o = @engine.parser.parse_immediate "check s for index_of ('two' 17)"
+    o = @engine.parser.parse_immediate "check s for index_of 'two' 17"
     o.run
     assert_equal( -1, @engine.heap.it.value )
   end
@@ -328,13 +328,13 @@ class StringTest < BaseEngineTest
     o = @engine.parser.parse_immediate 'create s as string : "one two three"'
     o.run
 
-    o = @engine.parser.parse_immediate "check s for index_of ('two' 100)"
+    o = @engine.parser.parse_immediate "check s for index_of 'two' 100"
     o.run
     assert_equal false, @engine.heap.it.value
     assert @engine.error?
 
     @engine.heap.error.clear
-    o = @engine.parser.parse_immediate "check s for index_of ('one' -3)"
+    o = @engine.parser.parse_immediate "check s for index_of 'one' -3"
     o.run
     assert_equal false, @engine.heap.it.value
     assert @engine.error?
@@ -353,7 +353,7 @@ class StringTest < BaseEngineTest
     o = @engine.parser.parse_immediate 'create s as string : "one two three"'
     o.run
     s = @engine.heap.root.children.first
-    o = @engine.parser.parse_immediate "check s for splitl (7)"
+    o = @engine.parser.parse_immediate "check s for splitl 7"
     o.run
     assert_equal 'one two', @engine.heap.it.value
     assert_equal 'one two three', s.value
@@ -363,7 +363,7 @@ class StringTest < BaseEngineTest
     o = @engine.parser.parse_immediate 'create s as string : "one two three"'
     o.run
     s = @engine.heap.root.children.first
-    o = @engine.parser.parse_immediate "check s for splitr (4)"
+    o = @engine.parser.parse_immediate "check s for splitr 4"
     o.run
     assert_equal 'two three', @engine.heap.it.value
     assert_equal 'one two three', s.value
@@ -375,7 +375,7 @@ class StringTest < BaseEngineTest
     o = @engine.parser.parse_immediate 'create dst as can'
     o.run
 
-    o = @engine.parser.parse_immediate "tell s to split_list (',' dst)"
+    o = @engine.parser.parse_immediate "tell s to split_list ',' dst"
     o.run
 
     assert_equal true, @engine.heap.it.value
@@ -398,7 +398,7 @@ class StringTest < BaseEngineTest
     o = @engine.parser.parse_immediate 'create dst.second as string : y'
     o.run
 
-    o = @engine.parser.parse_immediate "tell s to split_list (',' dst)"
+    o = @engine.parser.parse_immediate "tell s to split_list ',' dst"
     o.run
 
     dst = @engine.heap.root.find_child( 'dst' )
@@ -417,7 +417,7 @@ class StringTest < BaseEngineTest
     o = @engine.parser.parse_immediate 'create dst.first as string : x'
     o.run
 
-    o = @engine.parser.parse_immediate "tell s to split_list (',' dst)"
+    o = @engine.parser.parse_immediate "tell s to split_list ',' dst"
     o.run
 
     dst = @engine.heap.root.find_child( 'dst' )
@@ -438,7 +438,7 @@ class StringTest < BaseEngineTest
     o = @engine.parser.parse_immediate 'create dst.second as string : y'
     o.run
 
-    o = @engine.parser.parse_immediate "tell s to split_list (',' dst)"
+    o = @engine.parser.parse_immediate "tell s to split_list ',' dst"
     o.run
 
     dst = @engine.heap.root.find_child( 'dst' )
@@ -456,7 +456,7 @@ class StringTest < BaseEngineTest
     o = @engine.parser.parse_immediate 'create dst_alias as alias : dst'
     o.run
 
-    o = @engine.parser.parse_immediate "tell s to split_list (',' dst_alias)"
+    o = @engine.parser.parse_immediate "tell s to split_list ',' dst_alias"
     o.run
 
     dst = @engine.heap.root.find_child( 'dst' )
@@ -469,7 +469,7 @@ class StringTest < BaseEngineTest
     o = @engine.parser.parse_immediate 'create s as string : "a,b"'
     o.run
 
-    o = @engine.parser.parse_immediate "tell s to split_list (',' no.such.dst)"
+    o = @engine.parser.parse_immediate "tell s to split_list ',' no.such.dst"
     o.run
 
     refute @engine.heap.it.value
@@ -482,7 +482,7 @@ class StringTest < BaseEngineTest
     o = @engine.parser.parse_immediate 'create dst as string : x'
     o.run
 
-    o = @engine.parser.parse_immediate "tell s to split_list (',' dst)"
+    o = @engine.parser.parse_immediate "tell s to split_list ',' dst"
     o.run
 
     refute @engine.heap.it.value
@@ -585,34 +585,34 @@ class StringTest < BaseEngineTest
 
   def test_sub_with_a_group_in_either_param
     assert_equal 'hello WOrld', run_all( 'create s as string : "hello world"',
-                                         "tell s to sub ( ( 'w' + 'o' ) 'WO' )" )
-    assert_equal 'hexylo WOrld', run_all( "tell s to sub ( 'l' ( 'x' + 'y' ) )" )
+                                         "tell s to sub ( 'w' + 'o' ) 'WO'" )
+    assert_equal 'hexylo WOrld', run_all( "tell s to sub 'l' ( 'x' + 'y' )" )
   end
 
   def test_gsub_with_a_group
-    assert_equal 'xxbbxx', run_all( 'create s as string : "aabbaa"', "tell s to gsub ( ( 'a' ) 'x' )" )
+    assert_equal 'xxbbxx', run_all( 'create s as string : "aabbaa"', "tell s to gsub ( 'a' ) 'x'" )
   end
 
   def test_split_with_groups
     run_all( 'create s as string : "one two three"', 'create n as int : 4' )
-    assert_equal 'two', run_all( 'tell s to split ( n ( n + 3 ) )' )
+    assert_equal 'two', run_all( 'tell s to split n ( n + 3 )' )
   end
 
   def test_index_of_with_groups
     run_all( 'create s as string : "hello world"', 'create n as int : 2' )
-    assert_equal 7, run_all( "tell s to index_of ( 'o' ( n + 3 ) )" )
-    assert_equal 6, run_all( "tell s to index_of ( ( 'w' + 'o' ) )" )
+    assert_equal 7, run_all( "tell s to index_of 'o' ( n + 3 )" )
+    assert_equal 6, run_all( "tell s to index_of ( 'w' + 'o' )" )
   end
 
   def test_split_list_with_a_computed_target
     run_all( 'create s as string : "a b"', 'create n as int : 2', 'create p2 as can' )
-    assert_equal true, run_all( "tell s to split_list ( ( ' ' ) ( 'p' n ) )" )
+    assert_equal true, run_all( "tell s to split_list ( ' ' ) ( 'p' n )" )
     assert_equal 'b', Gloo::Core::Pn.new( @engine, 'p2.2' ).resolve.value
   end
 
   def test_sub_and_split_need_two_params
     run_all( 'create s as string : "hello"' )
-    [ "tell s to sub ( 'l' )", "tell s to gsub ( 'l' )", 'tell s to split ( 1 )' ].each do |cmd|
+    [ "tell s to sub 'l'", "tell s to gsub 'l'", 'tell s to split 1' ].each do |cmd|
       @engine.heap.error.clear
       assert_equal false, run_all( cmd ), cmd
       assert_equal Gloo::Core::Obj::MISSING_PARAM_ERR, @engine.heap.error.value, cmd
@@ -624,7 +624,7 @@ class StringTest < BaseEngineTest
   def test_a_param_that_fails_stops_the_message
     run_all( 'create s as string : "hello"' )
     @engine.heap.error.clear
-    assert_equal false, run_all( "tell s to sub ( no.such 'x' )" )
+    assert_equal false, run_all( "tell s to sub no.such 'x'" )
     assert_equal Gloo::Core::Error::RUNTIME, @engine.heap.error.kind
     assert_equal 'hello', @engine.heap.root.find_child( 's' ).value
   end

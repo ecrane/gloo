@@ -10,6 +10,8 @@ module Gloo
 
       KEYWORD = 'log'.freeze
       KEYWORD_SHORT = 'log'.freeze
+      AS = 'as'.freeze
+      MISSING_LEVEL_ERR = 'Missing level after as.'.freeze
 
       #
       # Run the verb.
@@ -52,8 +54,11 @@ module Gloo
       def write_to_log
         # A failed expression is still logged as far as it got, but it
         # is false.
-        result, ok = evaluate_expr( @tokens.params )
-        level = log_level_specified( result )
+        # The level, if any, follows the last as: log 'Started' as info.
+        value, level_tokens = split_at_last_word( @tokens.params, AS )
+        value = drop_dangling_word( value, AS, MISSING_LEVEL_ERR ) unless level_tokens
+        result, ok = evaluate_expr( value )
+        level = log_level_specified( level_tokens )
         @engine.log.write_app app_code, result, level
         @engine.heap.it.set_to( ok ? result : false )
       end
@@ -80,16 +85,16 @@ module Gloo
       end
 
       #
-      # Get the formatted string.
+      # The level given after as: a level name (info), or an object or
+      # expression that works out to one. Debug if none was given, or
+      # it isn't a level.
       #
-      def log_level_specified( str )
-        if @params&.token_count&.positive?
-          if Gloo::App::Log.is_level? @params.tokens.first
-            return @params.tokens.first
-          end
+      def log_level_specified( level_tokens )
+        if level_tokens
+          word = level_tokens.first
+          return word if level_tokens.length == 1 && Gloo::App::Log.is_level?( word )
 
-          expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-          level = expr.evaluate
+          level = Gloo::Expr::Expression.new( @engine, level_tokens ).evaluate
           return level if Gloo::App::Log.is_level? level
         end
 
@@ -110,19 +115,25 @@ module Gloo
           :shortcut => KEYWORD_SHORT,
           :description => 'Write to the standard gloo log, or to the gloo error log. ' \
             "In a running app with a code, write to the app's own log files instead.",
-          :syntax => [ 'log {target} ({level})' ],
+          :syntax => [ 'log {target}', 'log {target} as {level}' ],
           :parameters => [
             '{target} — The message that will be written to the log. ' \
               'The target might be the path to an object, a literal or ' \
-              'an expression to be evaluated. Level options are: DEBUG, ' \
-              'INFO, WARN, ERROR. Level is an optional parameter — if ' \
-              'not specified, the message is written as DEBUG level.'
+              'an expression to be evaluated.',
+            '{level} — Optional, after as: debug, info, warn or error, ' \
+              'or an object holding one. If not given, the message is ' \
+              'written at the debug level. as is the level only as a ' \
+              'word on its own, outside quotes and groups.'
           ],
           :result => 'The message is written to the log at the ' \
             'specified level. It will contain the log message. If the ' \
             'expression fails, the error is reported and what was ' \
             'worked out so far is still logged, but it is false. A ' \
             'level that can\'t be worked out falls back to debug.',
+          :errors => [
+            "#{MISSING_LEVEL_ERR} — as was written with no level after " \
+              'it (syntax error). The message is still logged, at debug.'
+          ],
           :notes => "Use `log clear` from the CLI to clear out both the " \
             "standard log and the error log. In a running app with a " \
             "code, it clears the app's own two files instead, and " \
@@ -147,11 +158,11 @@ module Gloo
               msg [string] : info from var
               on_load [script] :
                 log "debug implicit"
-                log "debug explicit" (debug)
-                log "info" (info)
-                log "warn" (warn)
-                log "error" (error)
-                log log.msg (log.level)
+                log "debug explicit" as debug
+                log "info" as info
+                log "warn" as warn
+                log "error" as error
+                log log.msg as log.level
           EXAMPLES
         }
       end

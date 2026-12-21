@@ -30,7 +30,7 @@ tests.objs.string [can] :
     description [string] : Substitute in a string
     on_test [script] :
       put 'hello world' into ^^.s
-      tell ^^.s to sub ('world' 'gloo')
+      tell ^^.s to sub 'world' 'gloo'
       eval it = 'hello gloo'
       assert "expected substituted string to equal 'hello gloo'"
 
@@ -46,7 +46,7 @@ tests.objs.string [can] :
     description [string] : Get a substring between two indexes
     on_test [script] :
       put 'one two three' into ^^.s
-      tell ^^.s to split (4 7)
+      tell ^^.s to split 4 7
       eval it = 'two'
       assert "expected split (4 7) to equal 'two'"
       eval ^^.s = 'one two three'
@@ -56,10 +56,10 @@ tests.objs.string [can] :
     description [string] : Find the position of a substring
     on_test [script] :
       put 'one two three' into ^^.s
-      tell ^^.s to index_of ('two')
+      tell ^^.s to index_of 'two'
       eval it = 4
       assert "expected index_of ('two') to equal 4"
-      tell ^^.s to index_of ('four')
+      tell ^^.s to index_of 'four'
       eval it = -1
       assert "expected index_of a missing needle to equal -1"
       eval ^^.s = 'one two three'
@@ -69,10 +69,10 @@ tests.objs.string [can] :
     description [string] : Find a substring at or after a start position
     on_test [script] :
       put '![[123.png]] and ]]' into ^^.s
-      tell ^^.s to index_of (']]' 3)
+      tell ^^.s to index_of ']]' 3
       eval it = 10
       assert "expected index_of (']]' 3) to equal 10"
-      tell ^^.s to index_of (']]' 11)
+      tell ^^.s to index_of ']]' 11
       eval it = 17
       assert "expected index_of (']]' 11) to equal 17"
 
@@ -80,7 +80,7 @@ tests.objs.string [can] :
     description [string] : Get the substring to the left of an index
     on_test [script] :
       put 'one two three' into ^^.s
-      tell ^^.s to splitl (7)
+      tell ^^.s to splitl 7
       eval it = 'one two'
       assert "expected splitl (7) to equal 'one two'"
 
@@ -88,7 +88,7 @@ tests.objs.string [can] :
     description [string] : Get the substring from an index to the end
     on_test [script] :
       put 'one two three' into ^^.s
-      tell ^^.s to splitr (4)
+      tell ^^.s to splitr 4
       eval it = 'two three'
       assert "expected splitr (4) to equal 'two three'"
 
@@ -96,10 +96,10 @@ tests.objs.string [can] :
     description [string] : Out-of-range split indexes clamp to the string's bounds
     on_test [script] :
       put 'one two three' into ^^.s
-      tell ^^.s to split (-5 4)
+      tell ^^.s to split -5 4
       eval it = 'one '
       assert "expected split (-5 4) to clamp to 'one '"
-      tell ^^.s to split (8 100)
+      tell ^^.s to split 8 100
       eval it = 'three'
       assert "expected split (8 100) to clamp to 'three'"
 
@@ -107,7 +107,7 @@ tests.objs.string [can] :
     description [string] : Word-wrap a string to an explicit width
     on_test [script] :
       put 'one two three four five' into ^^.s
-      tell ^^.s to word_wrap (10)
+      tell ^^.s to word_wrap 10
       tell ^^.s to count_lines
       eval it = 3
       assert "expected word_wrap (10) to produce 3 lines"
@@ -116,15 +116,15 @@ tests.objs.string [can] :
     description [string] : word_wrap never breaks a word, even one wider than the width
     on_test [script] :
       put 'http://example.com/a-really-long-url short' into ^^.s
-      tell ^^.s to word_wrap (10)
-      check ^^.s for substring? ('http://example.com/a-really-long-url')
+      tell ^^.s to word_wrap 10
+      check ^^.s for substring? 'http://example.com/a-really-long-url'
       assert "expected the long word to remain intact on its own line"
 
   split_list [test] :
     description [string] : Split a string into children of a target container
     on_test [script] :
       put 'one,two,three' into ^^.s
-      tell ^^.s to split_list (',' ^^.dst)
+      tell ^^.s to split_list ',' ^^.dst
       eval it = true
       assert "expected split_list to put true in it"
       eval ^^.dst.1 = 'one'
@@ -140,11 +140,11 @@ tests.objs.string [can] :
     description [string] : A group can be either parameter of sub.
     on_test [script] :
       put 'hello world' into ^^.s
-      tell ^^.s to sub ( ( 'w' + 'o' ) 'WO' )
+      tell ^^.s to sub ( 'w' + 'o' ) 'WO'
       eval it = 'hello WOrld'
       assert "expected a group as the first parameter"
 
-      tell ^^.s to sub ( 'l' ( 'x' + 'y' ) )
+      tell ^^.s to sub 'l' ( 'x' + 'y' )
       eval it = 'hexylo WOrld'
       assert "expected a group as the second parameter"
 
@@ -152,7 +152,7 @@ tests.objs.string [can] :
     description [string] : A group can be index_of's start position.
     on_test [script] :
       put 'hello world' into ^^.s
-      tell ^^.s to index_of ( 'o' ( 2 + 3 ) )
+      tell ^^.s to index_of 'o' ( 2 + 3 )
       eval it = 7
       assert "expected the second o"
 
@@ -161,7 +161,7 @@ tests.objs.string [can] :
     expect_errors [bool] : true
     on_test [script] :
       put 'hello' into ^^.s
-      tell ^^.s to sub ( 'l' )
+      tell ^^.s to sub 'l'
       refute "expected it to be false"
       eval ^^.s = 'hello'
       assert "expected the string unchanged"

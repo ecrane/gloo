@@ -45,9 +45,9 @@ A group in parentheses is worked out first, and its value is used in its place: 
 > tell d to round ( 1 + 1 )
 ```
 
-A group works anywhere gloo expects a value: `eval`, `show`, `put`, the condition and commands of `if` and `unless`, and a message's parameters: a group is one parameter, so `tell s to sub ( ( 'a' + 'b' ) 'x' )` replaces `ab` with `x`. Where a verb expects an object path instead, parentheses build the path (see Language, Syntax, Computed Object Paths): `put 2 * ( 3 + 4 ) into ( 'list.' n )` uses both.
+A group works anywhere gloo expects a value: `eval`, `show`, `put`, the condition and commands of `if` and `unless`, and a message's parameters: a group is one parameter, so `tell s to sub ( 'a' + 'b' ) 'x'` replaces `ab` with `x`. Where a verb expects an object path instead, parentheses build the path (see Language, Syntax, Computed Object Paths): `put 2 * ( 3 + 4 ) into ( 'list.' n )` uses both.
 
-At the end of a line, a group that comes after a value is the verb's extra part, such as a message's parameters or `show`'s colour, as it always has been: `show 'done' (green)`. So `show a ( b + c )` shows `a` in the colour `b + c` works out to. To join a group onto a value, write the operator: `show a + ( b + c )`.
+Parentheses only ever group. A group at the end of a line is part of the value like anywhere else: `show 'total: ' ( 2 + 3 )` shows `total: 5`. The extra parts some verbs take are written with words instead: `show`'s color follows `in` (`show 'done' in green`), `log`'s level follows `as` (`log 'started' as info`), a message's parameters follow its name (`tell list to sort 'author'`), and a hard redirect ends with `hard`.
 
 Parentheses inside quotes are text: `show 'a (b)'` shows `a (b)`. A parenthesis without its partner, or an empty `( )`, is a syntax error.
 
@@ -66,14 +66,14 @@ Parentheses inside quotes are text: `show 'a (b)'` shows `a (b)`. A parenthesis 
 
 `and` is exactly `+`, so it joins text and adds numbers: `'a' and 'b'` is `ab`, and `3 and 4` is `7`. It is never a logical (boolean) and (see No Logical Operators). Because it's an operator, `and` is never looked up as an object, even if one by that name exists.
 
-Joining and math both work left to right, so a label in front of a sum is joined before the sum is worked out. `show 'total: ' 2 + 3 * 4` joins `'total: '` and `2` first, then `3` (giving `total: 23`), then tries to multiply that text by `4`: it warns `'total: 23' is not a number; using 0.` and shows `0`. Group the math, and write the `+`:
+Joining and math both work left to right, so a label in front of a sum is joined before the sum is worked out. `show 'total: ' 2 + 3 * 4` joins `'total: '` and `2` first, then `3` (giving `total: 23`), then tries to multiply that text by `4`: it warns `'total: 23' is not a number; using 0.` and shows `0`. Group the math:
 
 ```
-> show 'total: ' + ( 2 + 3 * 4 )
+> show 'total: ' ( 2 + 3 * 4 )
 total: 20
 ```
 
-Leave out the `+` and the group at the end of the line is taken as `show`'s colour instead (see Grouping).
+The `+` can be left out, since values side by side are joined.
 
 ## Comparison Operators
 
