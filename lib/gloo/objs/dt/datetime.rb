@@ -313,8 +313,8 @@ module Gloo
             'Chronic phrase into the datetime.',
           :messages => [
             'now — Set to the current system date and time.',
-            'add ({amount}) — Add the amount to the date. The amount will be in the form of "1 day" or "3 hours".',
-            'sub ({amount}) — Subtract the amount from the date. The amount will be in the form of "1 day" or "2 weeks".',
+            'add ({amount}) — Add the amount to the date and time: a number and a unit, such as "90 minutes" or "3 months". Units: second, minute, hour, day, week, fortnight, month, year (singular or plural). A number with no unit is days, with a warning. Changes the value, and puts the new value in it.',
+            'sub ({amount}) — Subtract the amount from the date and time, written as for add. Changes the value, and puts the new value in it.',
             'is_today — Is the datetime today? It will be true or false.',
             'is_past — Is the datetime in the past? It will be true or false.',
             'is_future — Is the datetime in the future? It will be true or false.',

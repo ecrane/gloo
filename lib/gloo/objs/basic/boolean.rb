@@ -152,11 +152,11 @@ module Gloo
           :shortcut => KEYWORD_SHORT,
           :description => 'A boolean value. Value will be either true or false.',
           :messages => [
-            'not — Set the boolean to the opposite of what it is now.',
+            'not — Set the boolean to the opposite of what it is now. Changes the value, and puts the new value in it.',
             'true — Set the boolean to true.',
             'false — Set the boolean to false.'
           ],
-          :notes => 'Recognized values are true, false, t and f (in any case), and numbers (0 is false; any other number, decimals included, is true). Any other string is false, with a warning: "\'maybe\' is not true or false; using false." A blank value is false. Conditions (if, unless, until) use the same rule; see doc language_syntax, What Counts as True.',
+          :notes => 'Recognized values are true, false, t and f (in any case), and numbers (0 is false; any other number, decimals included, is true). Any other string is false, with a warning: "\'maybe\' is not true or false; using false." A blank value is false. Conditions (if, unless, until) use the same rule; see doc language_syntax, What Counts as True. blank? is true for false, so it can\'t tell a flag set to false from one never set.',
           :examples => <<~EXAMPLES.strip
             b [can] :
               flag [boolean] : true

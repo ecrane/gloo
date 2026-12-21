@@ -75,13 +75,15 @@ module Gloo
           :description => "Show an object's value, a literal or the " \
             'result of an evaluation.',
           :syntax => [
+            'show',
             'show {target}',
             'show {target} ({color})'
           ],
           :parameters => [
             '{target} — The object that we want to see. The target ' \
               'might be the path to an object, a literal or an ' \
-              'expression to be evaluated before being shown.',
+              'expression to be evaluated before being shown. With no ' \
+              'target, show shows a blank line.',
             '{color} — Optional color for the text. If the color can\'t be worked out, the error is reported and the text is shown plain.'
           ],
           :result => "The object's value is shown, or the literal, or " \

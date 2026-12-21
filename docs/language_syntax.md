@@ -175,11 +175,13 @@ The following events are application and file-level events:
 - `on_unload` — run when an object receives an unload message
 - `on_quit` — event triggered when gloo is quitting
 - `on_save` — when an object is saved, this event is triggered
-- `on_reload` — event triggered when an object receives message to reload
+- `on_reload` — run just before an object is reloaded from its file: for that object when it's sent the `reload` message, or for every loaded file with the `reload` verb. Like `on_load`, it runs every `on_reload` script inside the object, at any depth
 - `on_error` — event triggered when gloo reports a syntax or runtime error (see Errors and Warnings). Warnings don't trigger it.
 - `on_exception` — event triggered when gloo's safety net catches an unanticipated Ruby exception — a bug in gloo itself, since anticipated failures such as division by zero or a missing file are runtime errors (use the `throw` verb to exercise it)
 
 `on_error` and `on_exception` are independent channels — a gloo error fires `on_error` only, an unhandled Ruby exception fires `on_exception` only, and neither triggers the other. In both cases the line that failed is abandoned and execution continues with the next line; a handler is a place to log or react, not a way to retry. After the handler runs, the error is still there for the rest of the command to see (`error`).
+
+Every `on_error` in the heap runs for each error, not just the nearest one: a handler isn't scoped to its container or its file, so two files that each have one both see every error. The same goes for `on_exception`. To react only to errors from one part of an app, have the handler check `location` (below).
 
 Each handler reads its details from a sibling data container (`error_data` / `exception_data`) that the engine populates before running the script; the handler script and its data container can sit at the root of a file or be nested together inside a container. Each child is optional — the engine fills in the ones that are there:
 
@@ -279,6 +281,21 @@ if invoke( checks.is_ready ) then show 'ready'
 ```
 
 `invoke(...)` and `~>(...)` are exactly equivalent — just the full keyword and its shortcut, same as the standalone verb. Params stay space-separated inside the parens; each one is evaluated as a single token (a literal or object reference), same as the standalone verb — not a multi-token sub-expression, so `invoke( f 3+4 )` won't parse `3+4` as one param.
+
+The values passed in fill the children of the function's `params` container in order, by position, whatever the children's names. Inside `on_invoke`, `^` is the function itself, so a parameter is `^.params.x` and the answer goes into `^.result`, which can be of any type (`[int]`, `[string]`, …):
+
+```gloo
+functions [can] :
+  add [ƒ] :
+    params [can] :
+      x [int] :
+      y [int] :
+    on_invoke [script] :
+      put ^.params.x + ^.params.y into ^.result
+    result [int] :
+```
+
+A param is one literal or one object, so to pass a value that has to be worked out, put it into an object first and pass that.
 
 The parens must immediately follow the keyword with no space (`invoke(`, not `invoke (`) — that's what tells gloo it's a function call rather than `show`'s unrelated trailing `(color)` syntax, which always has a space before the paren.
 

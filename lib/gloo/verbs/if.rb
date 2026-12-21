@@ -159,7 +159,11 @@ module Gloo
             'number other than 0, and the text true or t are true; anything ' \
             'else is false (blank quietly, other text with a warning). See ' \
             'doc language_syntax, What Counts as True. A condition that ' \
-            'reports an error abandons the line: neither command runs.',
+            'reports an error abandons the line: neither command runs. ' \
+            'The command is one command; to do several, put them in a ' \
+            'script and run it (if x then run ^.steps). There are no ' \
+            'logical operators (and joins, like +); see doc operators, ' \
+            'No Logical Operators.',
           :examples => <<~EXAMPLES.strip
             #
             # If statement example

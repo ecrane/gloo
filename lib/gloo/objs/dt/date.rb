@@ -180,8 +180,8 @@ module Gloo
             'Chronic phrase into the date.',
           :messages => [
             'now — Set to the current system date.',
-            'add ({amount}) — Add the amount to the date. The amount will be in the form of "1 day" or "3 months".',
-            'sub ({amount}) — Subtract the amount from the date. The amount will be in the form of "1 day" or "2 weeks".',
+            'add ({amount}) — Add the amount to the date: a number and a unit, such as "90 minutes" or "3 months". Units: second, minute, hour, day, week, fortnight, month, year (singular or plural). A number with no unit is days, with a warning. Changes the value, and puts the new value in it.',
+            'sub ({amount}) — Subtract the amount from the date, written as for add. Changes the value, and puts the new value in it.',
             'dd — Get the day portion of the date. Put the day number into it.',
             'mm — Get the month portion of the date. Put the month number into it.',
             'yy — Get the 2 digit year portion of the date. Put the 2 digit year into it.',

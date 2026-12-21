@@ -4,7 +4,9 @@ Everything in gloo is an object. Strings, numbers, containers, scripts, function
 
 Gloo ships with a large set of built-in object types, and core libraries and extensions can add more. This page doesn't try to cover them all — it walks through a few common ones to get a feel for how objects work. The Keywords page lists every core object type, with its shortcut. For every message each one supports, use the in-app help: enter `help` (or `?`), then `objects` to list them all, or `object {name}` for detail on one (see Application, Help).
 
-An object's **type declares which messages it can receive** — `up` and `trim` for a `string`, `inc` for an `integer`, `run` for a `script`. An object doesn't have to have a type: with none it is `untyped` (short `any`), declared with a bare colon (`slot :`), with `[any]`, or by `create` with no `as`. An untyped object still takes the messages every object understands (`blank?`, `contains?`, `responds_to?`, `doc`, `source_dir`, `source_file`, `reload`, `unload`) — just not the type-specific ones. Of those, `blank?` asks about the object's simple value only, and `contains?` asks whether it has children: a container with children but no value of its own is blank, and contains. Untyped is the right choice when you only need to hold, compare, or show a value: a generic result slot, a config value passed straight through, or a field whose kind of value changes over its life.
+An object's **type declares which messages it can receive** — `up` and `trim` for a `string`, `inc` for an `integer`, `run` for a `script`. An object doesn't have to have a type: with none it is `untyped` (short `any`), declared with a bare colon (`slot :`), with `[any]`, or by `create` with no `as`. An untyped object still takes the messages every object understands (`blank?`, `contains?`, `responds_to?`, `doc`, `source_dir`, `source_file`, `reload`, `unload`) — just not the type-specific ones. Of those, `blank?` asks about the object's simple value only, and `contains?` asks whether it has children: a container with children but no value of its own is blank, and contains. A value is blank when it's empty or only spaces, or a `[bool]` holding `false`: false is the only "blank" a boolean has, so `blank?` can't tell a flag set to false from one never set. Numbers are never blank, `0` and `0.0` included.
+
+To delete one object, send it `unload`: `tell list.old to unload` takes it, and everything under it, out of the heap, and saving the file afterwards leaves it out. (The `unload` verb is different: it unloads whole files, libraries or extensions.) Untyped is the right choice when you only need to hold, compare, or show a value: a generic result slot, a config value passed straight through, or a field whose kind of value changes over its life.
 
 **Contents**
 
@@ -48,6 +50,19 @@ can [can] :
 ```
 
 `can.data` is itself a container holding three children; `count` puts the number of children into `it`. Because containers can nest arbitrarily, this is how gloo builds up everything from simple config blocks to entire applications.
+
+A container can also have a value of its own, like any other object, though most don't use one. `show` and `blank?` look at that value, not the children, so `show` on a container with no value shows a blank line. To see the children, use `list`:
+
+```gloo
+shelf [can] : Fiction
+  a [string] : Emma
+  b [string] : Middlemarch
+  on_load [script] :
+    show shelf
+    list shelf
+```
+
+`show shelf` shows just `Fiction`; `list shelf` shows the container with its value, and everything under it.
 
 ### Getting children by position
 
@@ -196,15 +211,15 @@ i [can] :
 
     # Show a random number
     tell ^.x to randomize
-    show 'Random number (up to 100 by default): ' + ^.x
+    show 'Random number (0 to 99 by default): ' + ^.x
 
     tell ^.x to randomize(6)
     tell ^.x to inc
     show '6-sided dice: ' + ^.x
 ```
 
-`inc`/`dec` step the value by one; `randomize` sets it to a random number in a range (0 by default, or up to a given maximum — handy for things like rolling a die).
+`inc`/`dec` step the value by one; `randomize` sets it to a random whole number from 0 up to one less than a count (100 by default, so 0 to 99): `randomize(6)` gives 0 to 5, and adding 1 rolls a die. All three change the value and put the new value in `it`, as `round` does on a decimal and `not` on a boolean. `format`, on an integer or a decimal, leaves the value alone and puts the formatted text in `it`.
 
 ---
 
-These three barely scratch the surface — decimals, booleans, dates, files, functions, and many more object types are all documented in-app. Enter `help` (or `?`), then `objects` to browse them. (This page itself is also viewable in-app: `help> doc objects`.)
+These few barely scratch the surface — decimals, booleans, dates, files, functions, and many more object types are all documented in-app. Enter `help` (or `?`), then `objects` to browse them. (This page itself is also viewable in-app: `help> doc objects`.)

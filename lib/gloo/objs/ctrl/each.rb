@@ -130,7 +130,7 @@ module Gloo
             'line in a block of text, each file in a folder, or each ' \
             'directory in a folder.',
           :children => [
-            'in — The collection or source to iterate over (a container, string, or folder path, depending on variation).',
+            'in — The collection or source to iterate over (a container, string, or folder path, depending on variation): an alias to it, or the collection itself declared inline (in [can] : with its children below).',
             'do (script) — The action to perform for each item in the loop.',
             'One of the following, whose presence determines which kind of loop this is:',
             'child (alias) — iterate a container\'s children.',
@@ -147,7 +147,9 @@ module Gloo
             '(string) child naming a property of each child, plus ' \
             'on_group_start / on_group_end (script) children — those ' \
             'scripts run whenever the group_by value changes, letting ' \
-            'you aggregate results in groups. ' \
+            'you aggregate results in groups. A group is a run of ' \
+            'children in a row with the same value, so sort the ' \
+            'container by that child first (sort (name)). ' \
             'When iterating files or directories, the in folder may be ' \
             'given with or without a trailing slash, may start with ~ ' \
             'for the home folder, and may include ' \

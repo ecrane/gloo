@@ -119,7 +119,7 @@ module Gloo
           :description => 'Run a script a given number of times.',
           :children => [
             'times (integer) — Default: 0. The number of times to run the script.',
-            'index (integer) — Default: 0. The current iteration when the repeat loop is running.',
+            'index (integer) — Optional. The current iteration when the repeat loop is running, counting from 0. Declare it only to read it.',
             'do (script) — The action to perform for each iteration of the loop.'
           ],
           :messages => [

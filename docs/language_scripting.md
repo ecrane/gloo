@@ -3,6 +3,7 @@
 **Contents**
 
 - Gloo Script Files
+- Multi-Line Values: BEGIN and END
 - Comments
 - Gloo Constants
 - Line Continuation
@@ -47,6 +48,29 @@ total [can] :
 ```
 
 This shows `true`. Running a script doesn't set `it` itself, but its commands do, so a script whose last command works out a value leaves that value in `it` — the one-line `over_100` is a question you can run. This is how an `until` loop's `done` script gives its answer (see Iterators, Until).
+
+## Multi-Line Values: BEGIN and END
+
+A value that takes more than one line, such as a block of text, a template or a JSON document, is written as a `BEGIN` … `END` block. End the declaration with `BEGIN` where the value would go, put the value on the lines below, and end it with a line that is just `END`:
+
+```gloo
+letter [can] :
+  body [text] : BEGIN
+Dear reader,
+  this line starts with two spaces.
+END
+  on_load [script] : show ^.body
+```
+
+The lines between are the value exactly as they are written:
+
+- Leading spaces are part of the value. A block's lines aren't indented to match the declaration, since any indent would end up in the value; that's why most blocks sit at the left edge.
+- Blank lines and lines starting with `#` are part of the value, not comments, and a `\` at the end of a line is just a character (see Line Continuation).
+- The value ends with a line break, after its last line.
+
+The block ends at the first line that is just `END`, with any indent: `END` at the left edge and `  END` both end it. A line with anything else on it, such as `END of letter`, is part of the value. So a value can't hold a line that is only `END`. A `BEGIN` with no `END` runs to the end of the file, with a warning.
+
+A script can be a block too (`steps [script] : BEGIN`); its lines are its commands, one per line.
 
 ## Comments
 

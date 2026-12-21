@@ -19,7 +19,8 @@ Object names are single words (no spaces) and conform to the following:
     - Declaring a name again, in the same file or another one, names the same object: its children are added to the first one's, and its value is ignored (with a warning when it's different). `create` with a name that's already there leaves the object as it is, and `move` won't move an object into a container that already has its name.
 - Names can be capitalized or lower case.
     - But names with different cases are not different names: `a` and `A` are the same object.
-- Names can contain numbers and special characters.
+- Names can contain numbers and special characters, apart from `.`, which separates the names in a path.
+    - A few characters mean something at the start or end of a path, so a name that starts or ends with one can't be reached that way: `^`, `@` or `$` first (here, context and the gloo system objects; see Language, Syntax), or `*` last (an alias itself). `t.^x` finds a child named `^x`, but `^x` on its own is a here reference.
 
 ```gloo
 #
@@ -155,6 +156,8 @@ it holds.
 ## Keywords
 
 Gloo doesn't reserve words the way many languages do. A verb keyword like `put` or an object type name like `string` can also be used as an object name — there's no parser conflict, because verbs are only looked up as the first word of a statement, and object type names are only looked up where a type is expected (inside the `[ ]` on a declaration). Everywhere else, the word is just a pathname segment (see Object Naming, above).
+
+Four words are the exception at the root: `it`, `error`, `root` and `gloo` (and its shortcut `$`) always mean the built-in, so a root object with one of those names can be declared but not reached by that name. As a child they're fine: `app.error` is an ordinary object.
 
 That said, gloo's own vocabulary — words that already mean something built-in — comes from two sources:
 

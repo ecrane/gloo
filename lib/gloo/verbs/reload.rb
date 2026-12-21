@@ -61,8 +61,8 @@ module Gloo
           :syntax => [ 'reload' ],
           :result => 'Each open file will be first unloaded and then ' \
             'loaded again. Note that re-load does not trigger the ' \
-            'on_load script to run. There is an on_reload message sent ' \
-            'to all open files.',
+            'on_load script to run. Before reloading, each file\'s on_reload ' \
+            'scripts are run (see doc language_syntax, Events).',
           :errors => [
             'reload takes no object, so nothing was reloaded — anything ' \
               'written after reload is an error, and nothing is reloaded. ' \

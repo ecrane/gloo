@@ -207,7 +207,7 @@ module Gloo
       #    Special chars
       # ---------------------------------------------------------------------
 
-      # Carriage return (line feed)
+      # A line break (line feed, \n)
       def msg_line
         return "\n"
       end
@@ -330,7 +330,7 @@ module Gloo
             'app — Path of the running app (same as gloo_projects).',
             'hostname — Get the system hostname.',
             'user — Get the logged in user.',
-            'line — A carriage return (line feed) character.',
+            'line — A line break (a line feed character, \\n).',
             "user_home — Get the user's home directory.",
             'working_dir — Get the working directory.',
             'gloo_home — Get the gloo home directory.',

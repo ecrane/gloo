@@ -26,7 +26,7 @@ There are several variations on this object type. They are:
 
 The general pattern is that there are three children:
 
-- An `in` object that points to the item collection.
+- An `in` object that points to the item collection. It's usually an alias to the collection, but it can also be the collection itself, declared right there: a container with children (`in [can] :` and the children below it), a string or text for words and lines, or a file for files and folders.
 - A reference to the item instance. This reference is updated each time through the loop. Note that the name of this child is used to determine which kind of loop is in play.
 - A `do` script to run for each iteration through the loop.
 
@@ -45,7 +45,7 @@ Iterate for each child in a container.
 Children:
 
 - `child` (alias)
-    - Alias to the child instance.
+    - Alias to the child instance. When the children are containers, reach their children through it: `^.child.name` (see the example under Group By).
 - `in` (container)
     - The collection of objects we will iterate over.
 - `do` (script)
@@ -56,6 +56,8 @@ Children:
 Group the results by a child property. This is an optional feature. It can be used when we want to do something specific every time a value in the child object changes.
 
 Whenever the `group_by` value changes, the `on_group_start` and `on_group_end` scripts are run. This can be used to aggregate results in rows or other groupings.
+
+A group is a run of children in a row with the same value; the children aren't sorted first. So sort them by the `group_by` child before the loop (send the container `sort` with the child's name), or a value that comes back later starts a second group. While `on_group_start` runs, `child` is already the group's first child, and while `on_group_end` runs, it's still the group's last.
 
 The group by feature adds the following children:
 
@@ -69,6 +71,38 @@ The group by feature adds the following children:
 Messages:
 
 - `run` — Run the loop for each object in the container.
+
+```gloo
+#
+# Show books grouped by author.
+#
+books [can] :
+
+  by_author [each] :
+    child [alias] :
+    in [alias] : books.list
+    group_by [string] : author
+    on_group_start [script] : show 'Author: ' + ^.child.author
+    do [script] : show '  ' + ^.child.title
+    on_group_end [script] : show '  --'
+
+  list [can] :
+    1 [can] :
+      author [string] : Eliot
+      title [string] : Middlemarch
+    2 [can] :
+      author [string] : Austen
+      title [string] : Emma
+    3 [can] :
+      author [string] : Austen
+      title [string] : Persuasion
+
+  on_load [script] :
+    tell books.list to sort ( 'author' )
+    tell books.by_author to run
+```
+
+This shows `Author: Austen` with `Emma` and `Persuasion` under it, then `Author: Eliot` with `Middlemarch`.
 
 ```gloo
 #
@@ -103,7 +137,7 @@ Iterate for each directory in a folder (directory).
 Children:
 
 - `dir` (file — a directory)
-    - The directory instance.
+    - The directory instance. The child must be named `dir`, which is how `each` knows it's a loop over folders. It has nothing to do with `dir`, the shortcut for the `file` type (see Keywords): here `dir [file] :` is a file object named `dir`.
 - `in` (file — a directory)
     - The folder (directory) we will look in for directories. The trailing slash is optional, a leading `~` means your home folder, and the path may include wildcards (see Walking a Folder Tree, under Each File).
 - `do` (script)
@@ -301,8 +335,7 @@ Children:
     - Default: `0`
     - The number of times to run the script.
 - `index` (integer)
-    - Default: `0`
-    - The current iteration when the repeat loop is running.
+    - Optional. The current iteration when the repeat loop is running, counting from `0`. Declare it only to read it; a loop without one runs the same.
 - `do` (script)
     - The action we want to perform for iteration of the loop.
 
@@ -344,7 +377,7 @@ Children:
 - `done` (script)
     - Required. Run after each pass; the loop ends when its result is true. True and false follow the same rule as `if` (see Language Syntax, What Counts as True).
 - `index` (integer)
-    - Optional. The current pass, counting from `0`.
+    - Optional. The current pass, counting from `0`. Declare it only to read it.
 - `max` (integer)
     - Optional. The most passes to run. Without it (or with `0`) there is no limit.
 

@@ -383,7 +383,10 @@ module Gloo
             'similar to a folder in a file system. It can contain any ' \
             'number of objects including other containers. The ' \
             'container structure provides direct access to any object ' \
-            'within it through the object.object.object path-name structure.',
+            'within it through the object.object.object path-name structure. ' \
+            'A container can also have a value of its own (shelf [can] : Fiction); ' \
+            'show and blank? look at that value, not the children. Use list ' \
+            'to see the children.',
           :children => [
             'None by default — but any container can have any number of objects added to it, at runtime.'
           ],

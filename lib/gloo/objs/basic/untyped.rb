@@ -55,7 +55,10 @@ module Gloo
             'value of any kind. If no type is specified when an object ' \
             'is created, it is untyped. Prefer untyped when you only ' \
             'need to hold, compare, or show a value and do not need ' \
-            'type-specific behaviour.',
+            'type-specific behaviour. blank? asks about the value only: ' \
+            'it is blank when empty or only spaces, or false (a [bool]); ' \
+            'a number, 0 included, never is. contains? asks whether ' \
+            'there are children.',
           :examples => <<~EXAMPLES.strip
             > create x
             > put 1 into x

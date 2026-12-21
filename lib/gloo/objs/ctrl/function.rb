@@ -225,10 +225,10 @@ module Gloo
             'result is determined, the after_invoke script is run, and ' \
             'the result is returned.',
           :children => [
-            'on_invoke (script) — Script to run when the function is invoked.',
+            'on_invoke (script) — Script to run when the function is invoked. Inside it, ^ is the function itself, so ^.params.x is a parameter and ^.result the result.',
             'after_invoke (optional script) — Script to run after the function has been invoked and before the value is returned. Can be used to clean up and reset the object state.',
-            'params (container) — The collection of parameters to the function. Parameter values are used as defaults if no value is passed in during invocation.',
-            'result (string) — The result of the function to return to the caller.'
+            'params (container) — The collection of parameters to the function. The values passed in fill its children in order, by position: the first value goes into the first child, whatever its name. Parameter values are used as defaults if no value is passed in during invocation.',
+            'result — The result of the function to return to the caller. Any type: [int] for a number, [string] for text, and so on.'
           ],
           :messages => [
             'invoke — Invoke the function, set it and return the result. The function result is put into it as well as being returned to the caller. If on_invoke hits an error, there is no result: it is false, and after_invoke still runs.'

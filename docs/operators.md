@@ -8,6 +8,7 @@ Gloo operators can be used to do basic math and to compare values.
 - Grouping
 - Joining Values
 - Comparison Operators
+- No Logical Operators
 - Example
 
 ## Math Operators
@@ -63,7 +64,16 @@ Parentheses inside quotes are text: `show 'a (b)'` shows `a (b)`. A parenthesis 
 > put VPM_ROOT and 'Tasks/' and file_name into path
 ```
 
-`and` always joins; it is not a logical (boolean) and. Because it's an operator, `and` is never looked up as an object, even if one by that name exists.
+`and` is exactly `+`, so it joins text and adds numbers: `'a' and 'b'` is `ab`, and `3 and 4` is `7`. It is never a logical (boolean) and (see No Logical Operators). Because it's an operator, `and` is never looked up as an object, even if one by that name exists.
+
+Joining and math both work left to right, so a label in front of a sum is joined before the sum is worked out. `show 'total: ' 2 + 3 * 4` joins `'total: '` and `2` first, then `3` (giving `total: 23`), then tries to multiply that text by `4`: it warns `'total: 23' is not a number; using 0.` and shows `0`. Group the math, and write the `+`:
+
+```
+> show 'total: ' + ( 2 + 3 * 4 )
+total: 20
+```
+
+Leave out the `+` and the group at the end of the line is taken as `show`'s colour instead (see Grouping).
 
 ## Comparison Operators
 
@@ -83,6 +93,25 @@ These are the gloo comparison operators:
 >=  greater than or equal to
 <=  less than or equal to
 ```
+
+## No Logical Operators
+
+Gloo has no logical operators: no `or`, no `not`, and `and` joins (see Joining Values). To ask whether two things are both true, work out one answer, keep it in a `[bool]`, and use it in the second:
+
+```gloo
+both [can] :
+  a [int] : 2
+  b [int] : 3
+  ok [bool] :
+  on_load [script] :
+    put ^.a > 1 into ^.ok
+    if ^.ok then put ^.b > 1 into ^.ok
+    if ^.ok then show 'both'
+```
+
+For either one, start from the first answer and check the second only when it's false (`unless ^.ok then put ^.b > 1 into ^.ok`). To turn an answer around, send the `[bool]` its `not` message: `tell ^.ok to not`.
+
+An `if` runs one command. To do several when a condition is true, put them in a script and run it: `if ^.ok then run ^.on_both`.
 
 ## Example
 

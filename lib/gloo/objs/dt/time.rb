@@ -180,8 +180,8 @@ module Gloo
             'Chronic phrase into the time.',
           :messages => [
             'now — Set to the current system time.',
-            'add ({amount}) — Add the amount to the date. The amount will be in the form of "1 day" or "3 months".',
-            'sub ({amount}) — Subtract the amount from the date. The amount will be in the form of "1 day" or "2 weeks".',
+            'add ({amount}) — Add the amount to the time: a number and a unit, such as "90 minutes" or "3 months". Units: second, minute, hour, day, week, fortnight, month, year (singular or plural). A number with no unit is hours, with a warning. Changes the value, and puts the new value in it.',
+            'sub ({amount}) — Subtract the amount from the time, written as for add. Changes the value, and puts the new value in it.',
             'hh — Get the hour portion of the time. Put the hour into it.',
             'mm — Get the minute portion of the time. Put the minute into it.',
             'ss — Get the second portion of the time. Put the second into it.',

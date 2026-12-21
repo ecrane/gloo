@@ -5,6 +5,11 @@
 tests.verbs.show [can] :
 
   msg [string] : hello
+  # A container with a value of its own, and one with only children.
+  with_value [can] : its own value
+    a [string] : child
+  no_value [can] :
+    a [string] : child
 
   show_literal [test] :
     description [string] : Show a literal sets it to that literal.
@@ -19,6 +24,20 @@ tests.verbs.show [can] :
       show ^^.msg
       eval it = 'hello'
       assert "expected it to be the value of msg"
+
+  show_container_value [test] :
+    description [string] : Show on a container shows its own value, not its children.
+    on_test [script] :
+      show ^^.with_value
+      eval it = 'its own value'
+      assert "expected it to be the container's own value"
+
+  show_container_without_value [test] :
+    description [string] : Show on a container with only children shows it blank.
+    on_test [script] :
+      show ^^.no_value
+      eval it = ''
+      assert "expected it to be blank"
 
   show_expression [test] :
     description [string] : Show evaluates an expression before showing it.

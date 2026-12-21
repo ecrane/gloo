@@ -290,6 +290,26 @@ class ContainerTest < BaseEngineTest
     assert_equal 'p.a', run_it( 'tell p to child_path_at (-3)' )
   end
 
+  # A container can have a value of its own as well as children; show
+  # and blank? look at the value, and the children are left alone.
+  def test_a_container_keeps_its_own_value_and_its_children
+    @engine.parser.run 'create c as can : hello'
+    @engine.parser.run 'create c.a as string : child'
+    c = find( 'c' )
+
+    assert_equal 'hello', c.value
+    assert_equal 1, c.child_count
+    @engine.parser.run 'show c'
+    assert_equal 'hello', @engine.heap.it.value
+  end
+
+  # With children but no value of its own, show gives the empty value.
+  def test_showing_a_container_without_a_value_shows_it_blank
+    list 'one'
+    @engine.parser.run 'show p'
+    assert_equal '', @engine.heap.it.value.to_s
+  end
+
   private
 
   #
