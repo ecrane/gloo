@@ -635,6 +635,11 @@ class ObjTest < BaseEngineTest
     assert_equal Gloo::Core::Obj::MISSING_PARAM_ERR, @engine.heap.error.value
   end
 
+  def test_responds_to_with_a_missing_object_is_reported
+    @engine.parser.parse_immediate( "create s as string : 'hello'" ).run
+    assert_missing_param_reported 's', 'responds_to?'
+  end
+
   private
 
   #
@@ -653,5 +658,4 @@ class ObjTest < BaseEngineTest
   ensure
     FileUtils.remove_entry dir if dir
   end
-
 end

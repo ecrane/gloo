@@ -629,4 +629,11 @@ class StringTest < BaseEngineTest
     assert_equal 'hello', @engine.heap.root.find_child( 's' ).value
   end
 
+  def test_a_missing_object_as_the_param_is_reported
+    @engine.parser.parse_immediate( "create s as string : 'hello'" ).run
+    assert_missing_param_reported 's', 'starts_with?', 'ends_with?', 'splitl', 'splitr',
+                                  'substring?', 'gen_alphanumeric', 'gen_hex', 'gen_base64',
+                                  'word_wrap'
+    assert_equal 'hello', @engine.heap.root.find_child( 's' ).value
+  end
 end

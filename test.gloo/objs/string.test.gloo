@@ -165,3 +165,12 @@ tests.objs.string [can] :
       refute "expected it to be false"
       eval ^^.s = 'hello'
       assert "expected the string unchanged"
+
+  missing_object_as_param [test] :
+    description [string] : starts_with? with a missing object reports it and is false.
+    expect_errors [bool] : true
+    on_test [script] :
+      put 'hello' into ^^.s
+      eval true
+      check ^^.s for starts_with? no_such_obj
+      refute "expected it to be false"

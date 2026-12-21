@@ -128,4 +128,9 @@ class IntegerTest < BaseEngineTest
     assert_equal '00042', @engine.heap.it.value
   end
 
+  def test_a_missing_object_as_the_param_is_reported
+    @engine.parser.parse_immediate( 'create n as integer : 7' ).run
+    assert_missing_param_reported 'n', 'randomize', 'format'
+    assert_equal 7, @engine.heap.root.find_child( 'n' ).value
+  end
 end

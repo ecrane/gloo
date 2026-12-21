@@ -293,4 +293,15 @@ class FileHandleTest < BaseEngineTest
     assert_includes @engine.heap.error.value.to_s, "File '/tmp/gloo_no_such_file_xyz' was not found."
   end
 
+  def test_a_missing_object_as_the_param_leaves_the_file_alone
+    tmp = Tempfile.new( [ 'gloo_test', '.txt' ] )
+    tmp.write( 'existing content' )
+    tmp.close
+
+    @engine.parser.parse_immediate( "create f as file : '#{tmp.path}'" ).run
+    assert_missing_param_reported 'f', 'write', 'append'
+    assert_equal 'existing content', File.read( tmp.path )
+  ensure
+    tmp.unlink
+  end
 end

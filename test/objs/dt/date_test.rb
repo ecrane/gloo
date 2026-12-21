@@ -117,4 +117,8 @@ class DateTest < BaseEngineTest
     assert_equal '2026.01.15', @engine.heap.it.value
   end
 
+  def test_a_missing_object_as_the_param_is_reported
+    @engine.parser.parse_immediate( "create d as date : '2026-12-21'" ).run
+    assert_missing_param_reported 'd', 'add', 'sub', 'format'
+  end
 end

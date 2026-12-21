@@ -402,7 +402,7 @@ module Gloo
       #
       # The message's parameters, one entry per parameter: each is the
       # list of its tokens, either a single token or a whole ( ... )
-      # group, so a group can be one parameter: sub ( ( 'a' + 'b' ) 'x' ).
+      # group, so a group can be one parameter: sub ( 'a' + 'b' ) 'x'.
       #
       def param_groups
         return [] unless @params&.token_count&.positive?
@@ -438,6 +438,21 @@ module Gloo
       def param_value( index )
         errors_before = @engine.heap.error.error_count
         value = Gloo::Expr::Expression.new( @engine, param_groups[ index ] || [] ).evaluate
+        return value, true if @engine.heap.error.error_count == errors_before
+
+        @engine.heap.it.set_to false
+        return value, false
+      end
+
+      #
+      # Work out all of the message's parameters as one expression, as
+      # in starts_with? 'a' + n. Returns the value and whether it
+      # worked: false if working it out reported a problem, such as a
+      # missing object (it is then false).
+      #
+      def params_value
+        errors_before = @engine.heap.error.error_count
+        value = Gloo::Expr::Expression.new( @engine, @params.tokens ).evaluate
         return value, true if @engine.heap.error.error_count == errors_before
 
         @engine.heap.it.set_to false
@@ -558,8 +573,8 @@ module Gloo
       # 
       def msg_responds_to?
         if @params&.token_count&.positive?
-          expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-          data = expr.evaluate
+          data, ok = params_value
+          return false unless ok
 
           result = self.can_receive_message?( data )
           @engine.heap.it.set_to result

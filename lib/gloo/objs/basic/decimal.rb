@@ -67,8 +67,9 @@ module Gloo
       def msg_round
         data = 0
         if @params&.token_count&.positive?
-          expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-          data = expr.evaluate.to_i
+          data, ok = params_value
+          return false unless ok
+          data = data.to_i
         end
 
         i = self.value.round( data )
@@ -87,8 +88,8 @@ module Gloo
       #
       def msg_format
         if @params&.token_count&.positive?
-          expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-          fmt = expr.evaluate
+          fmt, ok = params_value
+          return false unless ok
           formatted = format( fmt, rounded_for( fmt ) )
         else
           whole, frac = value.to_s.split( '.' )

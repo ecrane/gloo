@@ -107,4 +107,8 @@ class TimeTest < BaseEngineTest
     assert_equal '12:00:00 pm', @engine.heap.it.value
   end
 
+  def test_a_missing_object_as_the_param_is_reported
+    @engine.parser.parse_immediate( "create d as time : '10:00'" ).run
+    assert_missing_param_reported 'd', 'add', 'sub', 'format'
+  end
 end

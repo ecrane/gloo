@@ -284,6 +284,11 @@ class JsonTest < BaseEngineTest
     assert_equal 0, at( 'd.list' ).child_count
   end
 
+  def test_get_with_a_missing_object_is_reported
+    @engine.parser.parse_immediate( %q(create j as json : '{"a": 1}') ).run
+    assert_missing_param_reported 'j', 'get'
+  end
+
   private
 
   #
@@ -301,5 +306,4 @@ class JsonTest < BaseEngineTest
   def at( path )
     return Gloo::Core::Pn.new( @engine, path ).resolve
   end
-
 end

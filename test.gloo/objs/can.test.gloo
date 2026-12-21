@@ -202,3 +202,11 @@ tests.objs.can_list [can] :
       assert "expected an exact match only"
       check tests.objs.can_list.p for includes? 10
       assert "expected 10"
+
+  missing_object_as_param [test] :
+    description [string] : child_value_at with a missing object reports it and is false.
+    expect_errors [bool] : true
+    on_test [script] :
+      eval true
+      tell ^^.p to child_value_at no_such_obj
+      refute "expected it to be false"

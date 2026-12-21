@@ -74,8 +74,8 @@ module Gloo
           return put_it( false )
         end
 
-        expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-        data = expr.evaluate
+        data, ok = params_value
+        return false unless ok
         return put_it( false ) if data.nil?
 
         val = self.contains_child?( data )
@@ -295,8 +295,8 @@ module Gloo
           return put_it( false )
         end
 
-        expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-        data = expr.evaluate
+        data, ok = params_value
+        return false unless ok
         index = Container.to_index( data )
         if index.nil?
           @engine.err "Index '#{data}' is not a number!"

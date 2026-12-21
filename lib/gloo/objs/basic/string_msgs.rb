@@ -81,8 +81,8 @@ module Gloo
       # 
       def msg_starts_with?
         if @params&.token_count&.positive?
-          expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-          data = expr.evaluate
+          data, ok = params_value
+          return false unless ok
 
           result = self.value.start_with?( data )
           @engine.heap.it.set_to result
@@ -100,8 +100,8 @@ module Gloo
       # 
       def msg_ends_with?
         if @params&.token_count&.positive?
-          expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-          data = expr.evaluate
+          data, ok = params_value
+          return false unless ok
 
           result = value.end_with?( data )
           @engine.heap.it.set_to result
@@ -181,8 +181,9 @@ module Gloo
         return @engine.heap.it.set_to( '' ) unless value
 
         if @params&.token_count&.positive?
-          expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-          index = expr.evaluate.to_i
+          index, ok = params_value
+          return false unless ok
+          index = index.to_i
 
           result = clamped_substring( 0, index )
           @engine.heap.it.set_to result
@@ -203,8 +204,9 @@ module Gloo
         return @engine.heap.it.set_to( '' ) unless value
 
         if @params&.token_count&.positive?
-          expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-          index = expr.evaluate.to_i
+          index, ok = params_value
+          return false unless ok
+          index = index.to_i
 
           result = clamped_substring( index, value.length )
           @engine.heap.it.set_to result
@@ -264,8 +266,8 @@ module Gloo
       #
       def msg_substring?
         if @params&.token_count&.positive?
-          expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-          data = expr.evaluate
+          data, ok = params_value
+          return false unless ok
 
           result = value.include?( data )
           @engine.heap.it.set_to result
@@ -432,8 +434,8 @@ module Gloo
       def msg_gen_alphanumeric
         len = 10
         if @params&.token_count&.positive?
-          expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-          data = expr.evaluate
+          data, ok = params_value
+          return false unless ok
           len = data.to_i
         end
 
@@ -451,8 +453,8 @@ module Gloo
       def msg_gen_hex
         len = 10
         if @params&.token_count&.positive?
-          expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-          data = expr.evaluate
+          data, ok = params_value
+          return false unless ok
           len = data.to_i
         end
 
@@ -470,8 +472,8 @@ module Gloo
       def msg_gen_base64
         len = 12
         if @params&.token_count&.positive?
-          expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-          data = expr.evaluate
+          data, ok = params_value
+          return false unless ok
           len = data.to_i
         end
 
@@ -509,8 +511,8 @@ module Gloo
       def msg_word_wrap
         width = Gloo::App::Settings.cols( @engine )
         if @params&.token_count&.positive?
-          expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-          data = expr.evaluate
+          data, ok = params_value
+          return false unless ok
           width = data.to_i
         end
 

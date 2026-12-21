@@ -109,8 +109,8 @@ module Gloo
         return unless value
 
         if @params&.token_count&.positive?
-          expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-          data = expr.evaluate
+          data, ok = params_value
+          return false unless ok
         end
         file_op( 'append to' ) do
           existing = File.exist?( value ) ? File.read( value ) : ''
@@ -127,8 +127,8 @@ module Gloo
         return unless value
 
         if @params&.token_count&.positive?
-          expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-          data = expr.evaluate
+          data, ok = params_value
+          return false unless ok
         end
         file_op( 'write' ) { File.write( value, data ) }
       end

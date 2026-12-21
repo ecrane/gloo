@@ -130,8 +130,8 @@ module Gloo
       def msg_generate
         len = 7
         if @params&.token_count&.positive?
-          expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-          data = expr.evaluate
+          data, ok = params_value
+          return false unless ok
           len = data.to_i
         end
 

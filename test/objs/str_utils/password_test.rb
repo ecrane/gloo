@@ -127,4 +127,8 @@ class PasswordTest < BaseEngineTest
     assert_equal false, @engine.heap.it.value
   end
 
+  def test_generate_with_a_missing_object_is_reported
+    @engine.parser.parse_immediate( 'create p as password' ).run
+    assert_missing_param_reported 'p', 'generate'
+  end
 end

@@ -147,4 +147,9 @@ class DecimalTest < BaseEngineTest
     assert_equal 2.68, round_to( 2.675, 2 )
   end
 
+  def test_a_missing_object_as_the_param_is_reported
+    @engine.parser.parse_immediate( 'create n as decimal : 1.25' ).run
+    assert_missing_param_reported 'n', 'round', 'format'
+    assert_equal 1.25, @engine.heap.root.find_child( 'n' ).value
+  end
 end

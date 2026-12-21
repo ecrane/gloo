@@ -310,6 +310,14 @@ class ContainerTest < BaseEngineTest
     assert_equal '', @engine.heap.it.value.to_s
   end
 
+  def test_a_missing_object_as_the_param_is_reported
+    @engine.parser.parse_immediate( 'create c as container' ).run
+    @engine.parser.parse_immediate( "create c.a as string : 'x'" ).run
+    assert_missing_param_reported 'c', 'child_exists', 'child_value_at', 'child_path_at',
+                                  'remove_at'
+    assert_equal 1, @engine.heap.root.find_child( 'c' ).child_count
+  end
+
   private
 
   #
@@ -323,5 +331,4 @@ class ContainerTest < BaseEngineTest
   def find( name )
     return @engine.heap.root.find_child( name )
   end
-
 end

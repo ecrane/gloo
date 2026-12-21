@@ -103,3 +103,11 @@ tests.objs.obj [can] :
       check ^^.where for blank?
       assert "expected a blank source_dir for a runtime object"
       tell source_dir_runtime_obj to unload
+
+  responds_to_missing_object [test] :
+    description [string] : responds_to? with a missing object reports it and is false.
+    expect_errors [bool] : true
+    on_test [script] :
+      eval true
+      check ^^.a for responds_to? no_such_obj
+      refute "expected it to be false"

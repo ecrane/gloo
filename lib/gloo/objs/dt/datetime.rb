@@ -68,8 +68,8 @@ module Gloo
       def msg_add
         data = nil
         if @params&.token_count&.positive?
-          expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-          data = expr.evaluate
+          data, ok = params_value
+          return false unless ok
         end
         modifier = DtTools.amount( @engine, data )
         return false unless modifier
@@ -88,8 +88,8 @@ module Gloo
       def msg_sub
         data = nil
         if @params&.token_count&.positive?
-          expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-          data = expr.evaluate
+          data, ok = params_value
+          return false unless ok
         end
         modifier = DtTools.amount( @engine, data )
         return false unless modifier
@@ -286,8 +286,8 @@ module Gloo
       def msg_format
         format = "%Y-%m-%d %H:%M:%S"
         if @params&.token_count&.positive?
-          expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-          data = expr.evaluate
+          data, ok = params_value
+          return false unless ok
           format = data
         end
         dt = DtTools.parse_value( @engine, self.value, self.class.typename )

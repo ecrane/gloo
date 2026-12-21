@@ -84,3 +84,11 @@ tests.dt.date [can] :
       eval it = '10/15'
       assert "expected formatted date to match"
 
+  missing_object_as_param [test] :
+    description [string] : add with a missing object reports it and is false.
+    expect_errors [bool] : true
+    on_test [script] :
+      put '2025.10.15' into ^^.d
+      eval true
+      tell ^^.d to add no_such_obj
+      refute "expected it to be false"

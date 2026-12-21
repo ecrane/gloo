@@ -90,8 +90,8 @@ module Gloo
 
         # Check for a range.
         if @params&.token_count&.positive?
-          expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-          range = expr.evaluate
+          range, ok = params_value
+          return false unless ok
         end
 
         rand_value = rand( range )
@@ -109,8 +109,8 @@ module Gloo
       #
       def msg_format
         if @params&.token_count&.positive?
-          expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-          fmt = expr.evaluate
+          fmt, ok = params_value
+          return false unless ok
           formatted = format( fmt, value )
         else
           formatted = value.to_s.reverse.scan( /.{1,3}/ ).join( ',' ).reverse

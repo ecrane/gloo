@@ -69,3 +69,12 @@ tests.objs.int [can] :
       tell ^.f to format '%05d'
       eval it = '00042'
       assert "expected formatted integer to match"
+
+  missing_object_as_param [test] :
+    description [string] : format with a missing object reports it and is false.
+    expect_errors [bool] : true
+    on_test [script] :
+      put 42 into ^^.a
+      eval true
+      tell ^^.a to format no_such_obj
+      refute "expected it to be false"

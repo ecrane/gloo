@@ -52,6 +52,22 @@ class BaseEngineTest < BaseTest
     @engine.platform.define_singleton_method( :cols ) { cols }
   end
 
+  #
+  # Send each message to the object with a missing object as its param:
+  # the not-found is the only error reported, and it is false.
+  #
+  def assert_missing_param_reported( obj, *msgs )
+    msgs.each do |msg|
+      @engine.heap.it.set_to 'before'
+      errors = capture_errors do
+        @engine.parser.parse_immediate( "tell #{obj} to #{msg} no_such_obj" ).run
+      end
+
+      assert_equal [ Gloo::Core::NotFound.object( 'no_such_obj' ) ], errors, msg
+      assert_equal false, @engine.heap.it.value, msg
+    end
+  end
+
   def teardown
     @engine.stop_running
     @engine = nil

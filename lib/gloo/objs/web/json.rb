@@ -89,8 +89,8 @@ module Gloo
           return false
         end
 
-        expr = Gloo::Expr::Expression.new( @engine, @params.tokens )
-        data = expr.evaluate
+        data, ok = params_value
+        return false unless ok
         if data.nil?
           @engine.heap.it.set_to false
           return false
