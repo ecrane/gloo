@@ -97,6 +97,8 @@ The narrative documentation is the set of flat pages in `docs/`, linked from the
 
 Reference documentation for each verb and object type lives in the code. Every verb (`lib/gloo/verbs/*.rb`) and object type (`lib/gloo/objs/**/*.rb`) defines `self.doc_data`, a hash of name, shortcut, description, syntax, parameters, result, errors, examples and notes (see `lib/gloo/docs/doc_data.rb`). It's rendered by the in-app help shell (`help` or `?`). When adding or changing a verb or object type, add or update its `doc_data` too.
 
+The Keywords page (`docs/keywords.md`) lists every core verb and object type by hand, with its shortcut and one line on what it does. When adding, removing or renaming one, or changing a shortcut, update the page as well: `test/docs/keywords_page_test.rb` compares it with what's registered and fails until it matches.
+
 Core libraries follow the same `doc_data` pattern for their own verbs and objects.
 
 ## Reporting Errors

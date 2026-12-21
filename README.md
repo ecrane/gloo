@@ -46,9 +46,10 @@ Read in order for a guided tour of the language, top to bottom, or jump straight
 7. [Verbs](docs/verbs.md) — a tour of verbs (run, tell, put)
 8. [Operators](docs/operators.md) — math and comparison operators
 9. [Iterators](docs/iterators.md) — each, repeat
-10. [Plugins](docs/plugins.md) — core libraries and user extensions
-11. [Testing](docs/testing.md) — writing and running gloo tests with `gloo-test`
-12. [A Trivial Web App](docs/web_app.md) — a two-page "Hello World" built with the `gloo-web` core library
+10. [Keywords](docs/keywords.md) — every core verb and object type, with its shortcut
+11. [Plugins](docs/plugins.md) — core libraries and user extensions
+12. [Testing](docs/testing.md) — writing and running gloo tests with `gloo-test`
+13. [A Trivial Web App](docs/web_app.md) — a two-page "Hello World" built with the `gloo-web` core library
 
 Working on gloo itself? See [Development](docs/development.md) — source layout, running the tests, and conventions.
 

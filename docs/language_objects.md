@@ -158,12 +158,12 @@ Gloo doesn't reserve words the way many languages do. A verb keyword like `put` 
 
 That said, gloo's own vocabulary — words that already mean something built-in — comes from two sources:
 
-- Verb keywords, and their shortcuts (see Verbs) — `put`, `show`, `run`, `tell`, and the rest.
-- Object type names, and their shortcuts (see Objects) — `string`, `container`, `integer`, and the rest.
+- Verb keywords, and their shortcuts — `put`, `show`, `run`, `tell`, and the rest.
+- Object type names, and their shortcuts — `string`, `container`, `integer`, and the rest.
 
-Both lists change as core libraries and extensions load and unload — `load lib {name}` and `load ext {name}` can add new verbs and object types at runtime, and `unload lib {name}` and `unload ext {name}` take them away again (see Plugins, Loading and Unloading), so the full set isn't fixed. Use the in-app help (see Application, Help) for the live list of whatever's currently loaded: enter `help` (or `?`), then `verbs` or `objects`.
+The Keywords page lists every core verb and object type with its shortcut. Both lists change as core libraries and extensions load and unload — `load lib {name}` and `load ext {name}` can add new verbs and object types at runtime, and `unload lib {name}` and `unload ext {name}` take them away again (see Plugins, Loading and Unloading), so the full set isn't fixed. Use the in-app help (see Application, Help) for the live list of whatever's currently loaded: enter `help` (or `?`), then `verbs` or `objects`.
 
-See also: Verbs, Objects.
+See also: Keywords, Verbs, Objects.
 
 ## Literals
 
