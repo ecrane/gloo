@@ -1,0 +1,58 @@
+#
+# Comparing booleans
+#
+
+tests.lang.boolean_comparisons [can] :
+
+  equal_either_side [test] :
+    description [string] : = reads the other side as true or false, whichever side the boolean is on
+    b [bool] : true
+    s [string] : true
+    on_test [script] :
+      eval true = 'true'
+      assert "expected true = 'true'"
+      eval 'TRUE' = true
+      assert "expected 'TRUE' = true"
+      eval true = 1
+      assert "expected true = 1"
+      eval 0 = false
+      assert "expected 0 = false"
+      eval false = ''
+      assert "expected false = blank"
+      eval true = 'false'
+      refute "expected true not to equal 'false'"
+      eval ^.b = ^.s
+      assert "expected a boolean to equal a string holding true"
+      eval ^.s = ^.b
+      assert "expected the same the other way round"
+
+  not_equal [test] :
+    description [string] : != is the opposite of =
+    on_test [script] :
+      eval true != false
+      assert "expected true != false"
+      eval true != true
+      refute "expected true to equal true"
+      eval 1 != true
+      refute "expected 1 to equal true"
+      eval false != 'true'
+      assert "expected false != 'true'"
+
+  other_text [test] :
+    description [string] : text that is neither true nor false equals neither, with no warning
+    on_test [script] :
+      eval true = 'abc'
+      refute "expected 'abc' not to equal true"
+      eval 'abc' = false
+      refute "expected 'abc' not to equal false"
+      eval 'abc' != false
+      assert "expected 'abc' != false"
+
+  no_order [test] :
+    description [string] : true and false have no order, so < and > are false, with a warning
+    expect_errors [bool] : true
+    on_test [script] :
+      eval true > false
+      refute "expected true > false to be false"
+      eval 1 >= true
+      refute "expected 1 >= true to be false"

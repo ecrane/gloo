@@ -14,6 +14,8 @@ module Gloo
       # Perform the operation and return the result.
       #
       def perform( left, right )
+        return !same_boolean?( left, right ) if boolean_side?( left, right )
+
         cmp = DtTools.compare_dt( left, right )
         return cmp.is_a?( Integer ) && cmp != 0 unless cmp == :not_dt
 

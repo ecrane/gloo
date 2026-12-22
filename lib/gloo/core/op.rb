@@ -10,6 +10,7 @@ module Gloo
     class Op
 
       NOT_A_NUMBER_WARN = "'%s' is not a number; using 0.".freeze
+      NO_ORDER_WARN = "'%s' and '%s' can't be put in order, as true and false have none; using false.".freeze
 
       # The engine, for warnings; set by the expression before perform.
       attr_accessor :engine
@@ -138,7 +139,46 @@ module Gloo
         return nil
       end
 
+      #
+      # Is either side a boolean? (Text such as 'true' isn't one.)
+      #
+      def boolean_side?( left, right )
+        return [ left, right ].any? { |v| v == true || v == false }
+      end
+
+      #
+      # Are the two sides the same as booleans? Each is read by the one
+      # rule for what counts as true (Boolean.coerse_to_bool). Text that's
+      # neither (abc) is equal to neither true nor false, with no warning:
+      # it's only a question.
+      #
+      def same_boolean?( left, right )
+        left = as_boolean( left )
+        right = as_boolean( right )
+        return !left.nil? && left == right
+      end
+
+      #
+      # True and false have no order, so <, >, <= and >= with either one
+      # are false, with a warning.
+      #
+      def no_order( left, right )
+        @engine&.warn format( NO_ORDER_WARN, left, right )
+        return false
+      end
+
       private
+
+      #
+      # A value as true or false, or nil if it's neither.
+      #
+      def as_boolean( value )
+        return nil if Gloo::Objs::Boolean.bad_value?( value )
+
+        known = value.nil? || value == true || value == false ||
+          value.is_a?( String ) || value.is_a?( Numeric )
+        return known ? Gloo::Objs::Boolean.coerse_to_bool( value ) : nil
+      end
 
       #
       # Text as a number for math: the number it holds, or 0 (with a

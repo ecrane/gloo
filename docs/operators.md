@@ -77,11 +77,13 @@ The `+` can be left out, since values side by side are joined.
 
 ## Comparison Operators
 
-Strings, integers, and decimal numbers can be compared. An integer and a decimal are compared as numbers, so `1 = 1.9` is false and `1 < 1.5` is true.
+Strings, integers, decimal numbers and booleans can be compared. An integer and a decimal are compared as numbers, so `1 = 1.9` is false and `1 < 1.5` is true.
 
 A number and text that holds a number are compared as numbers: `'5' < 10` and `3 = '3'` are both true. A number and other text are compared as text, so `3 = 'abc'` is false.
 
 `<`, `>`, `<=` and `>=` put strings in dictionary order. Case is ignored first, and only when two strings have the same letters does a capital come first: `'apple' < 'Banana'` and `'Banana' < 'banana'` are both true. `=` and `!=` still tell capitals apart (`'x' = 'X'` is false), so for any two strings exactly one of `<`, `=` and `>` is true.
+
+When either side is a boolean, `=` and `!=` read the other side as true or false, by the same rule as a condition, whichever side it's on: `true = 'true'`, `1 = true` and `false = ''` are all true. Text that is neither, such as `'abc'`, equals neither `true` nor `false`. See Language, Syntax, What Counts as True. True and false have no order, so `<`, `>`, `<=` and `>=` with a boolean are false, with a warning.
 
 These are the gloo comparison operators:
 
