@@ -4,13 +4,18 @@
 # A Date and Time object.
 #
 require 'active_support/all'
+require_relative '../basic/formatting'
 
 module Gloo
   module Objs
     class Datetime < Gloo::Core::Obj
 
+      include Formatting
+
       KEYWORD = 'datetime'.freeze
       KEYWORD_SHORT = 'dt'.freeze
+      # What format uses when it's given none.
+      FORMAT_SAMPLE = '%Y-%m-%d %H:%M:%S'.freeze
       DEFAULT_FORMAT = '%Y.%m.%d %I:%M:%S %P'.freeze
 
       #
@@ -284,16 +289,16 @@ module Gloo
       # @param format [String] The format to use.
       #
       def msg_format
-        format = "%Y-%m-%d %H:%M:%S"
+        fmt = FORMAT_SAMPLE
         if @params&.token_count&.positive?
           data, ok = params_value
           return false unless ok
-          format = data
+          fmt = data
         end
         dt = DtTools.parse_value( @engine, self.value, self.class.typename )
         return false unless dt
 
-        @engine.heap.it.set_to dt.strftime( format )
+        put_formatted( fmt, FORMAT_SAMPLE ) { dt.strftime( fmt ) }
       end
 
       # ---------------------------------------------------------------------
@@ -330,6 +335,9 @@ module Gloo
             'begin_year — Set the datetime to the start of the year.',
             'end_year — Set the datetime to the end of the year.',
             'format {fmt} — Format the date and time using a strftime-style format string. Default if none given: %Y-%m-%d %H:%M:%S. It will have the formatted string.'
+          ],
+          :errors => [
+            "Could not format {path}: '{fmt}' is not a format like '%Y-%m-%d %H:%M:%S'. — The format can't be used. The value is left as it is; it is false."
           ],
           :notes => 'A value that isn\'t a date and time is left with no value, with a warning. A clock time out of range (eg. \'25:99\') is used as a best guess, with a warning that shows the value used.',
           :examples => <<~EXAMPLES.strip

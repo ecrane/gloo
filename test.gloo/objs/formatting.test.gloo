@@ -1,0 +1,51 @@
+#
+# format: one that can't be used, one with no place for the value, and
+# negative numbers. (Formats that work are tested with each type.)
+#
+tests.objs.formatting [can] :
+
+  bad_formats [test] :
+    description [string] : a format that can't be used is an error, and it is false, for every type
+    expect_errors [bool] : true
+    i [int] : 5
+    d [decimal] : 3.14159
+    day [date] : 2026.03.14
+    t [time] : 10:30 am
+    dt [datetime] : 2026.03.14 10:30
+    on_test [script] :
+      eval true
+      tell ^.i to format 1
+      refute "expected it to be false for an integer"
+      eval true
+      tell ^.d to format 'x%'
+      refute "expected it to be false for a decimal"
+      eval true
+      tell ^.day to format 1
+      refute "expected it to be false for a date"
+      eval true
+      tell ^.t to format 1
+      refute "expected it to be false for a time"
+      eval true
+      tell ^.dt to format 1
+      refute "expected it to be false for a datetime"
+
+  no_place [test] :
+    description [string] : a number format with no place for the value warns, and is used as it is
+    expect_errors [bool] : true
+    i [int] : 5
+    on_test [script] :
+      tell ^.i to format 'abc'
+      eval it = 'abc'
+      assert "expected the format's own text"
+
+  negative_commas [test] :
+    description [string] : the minus sign doesn't get a comma after it
+    i [int] : -100
+    d [decimal] : -123456.5
+    on_test [script] :
+      tell ^.i to format
+      eval it = '-100'
+      assert "expected no comma in -100"
+      tell ^.d to format
+      eval it = '-123,456.5'
+      assert "expected one comma in -123,456.5"

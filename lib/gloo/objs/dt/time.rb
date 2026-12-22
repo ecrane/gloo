@@ -3,13 +3,18 @@
 #
 # A Time object (does not include a date).
 #
+require_relative '../basic/formatting'
 
 module Gloo
   module Objs
     class Time < Gloo::Core::Obj
 
+      include Formatting
+
       KEYWORD = 'time'.freeze
       KEYWORD_SHORT = 'time'.freeze
+      # What format uses when it's given none.
+      FORMAT_SAMPLE = '%H:%M:%S'.freeze
       DEFAULT_FORMAT = '%I:%M:%S %P'.freeze
 
       #
@@ -151,16 +156,16 @@ module Gloo
       # @param format [String] The format to use.
       #
       def msg_format
-        format = "%H:%M:%S"
+        fmt = FORMAT_SAMPLE
         if @params&.token_count&.positive?
           data, ok = params_value
           return false unless ok
-          format = data
+          fmt = data
         end
         dt = DtTools.parse_value( @engine, self.value, self.class.typename )
         return false unless dt
 
-        @engine.heap.it.set_to dt.strftime( format )
+        put_formatted( fmt, FORMAT_SAMPLE ) { dt.strftime( fmt ) }
       end
 
       # ---------------------------------------------------------------------
@@ -187,6 +192,9 @@ module Gloo
             'ss — Get the second portion of the time. Put the second into it.',
             'am — Get the am/pm portion of the time. Put "am" or "pm" into it.',
             'format {fmt} — Format the time using a strftime-style format string. Default if none given: %H:%M:%S. It will have the formatted string.'
+          ],
+          :errors => [
+            "Could not format {path}: '{fmt}' is not a format like '%H:%M:%S'. — The format can't be used. The value is left as it is; it is false."
           ],
           :notes => 'A value that isn\'t a time is left with no value, with a warning. A clock time out of range (eg. \'25:99\') is used as a best guess, with a warning that shows the time used.',
           :examples => <<~EXAMPLES.strip

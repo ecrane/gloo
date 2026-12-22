@@ -3,10 +3,13 @@
 #
 # An object with an integer value.
 #
+require_relative 'formatting'
 
 module Gloo
   module Objs
     class Integer < Gloo::Core::Obj
+
+      include Formatting
 
       KEYWORD = 'integer'.freeze
       KEYWORD_SHORT = 'int'.freeze
@@ -111,11 +114,11 @@ module Gloo
         if @params&.token_count&.positive?
           fmt, ok = params_value
           return false unless ok
-          formatted = format( fmt, value )
-        else
-          formatted = value.to_s.reverse.scan( /.{1,3}/ ).join( ',' ).reverse
+
+          return put_formatted_number( fmt, NUMBER_SAMPLE ) { format( fmt, value ) }
         end
-        @engine.heap.it.set_to formatted
+
+        @engine.heap.it.set_to with_commas( value.to_s )
       end
 
       # ---------------------------------------------------------------------
@@ -139,6 +142,10 @@ module Gloo
               'To model a 6-sided die, randomize 6 and add 1 to the result. ' \
               'Changes the value, and puts the new value in it.',
             'format {fmt} — With no parameter, adds comma separators (e.g. 1000 -> 1,000). With a parameter, uses it as a sprintf-style format string (e.g. \'%05d\'). The value is left as it is; it will have the formatted string.'
+          ],
+          :errors => [
+            "Could not format {path}: '{fmt}' is not a format like '%05d'. — The format can't be used. The value is left as it is; it is false.",
+            "{path}: the format '{fmt}' has no place for the value. — A warning: there is no % in the format, so the result is just its text."
           ],
           :notes => 'A value that isn\'t a whole number (eg. \'x\', \'12abc\' or \'3.7\') is used as a best guess, with a warning: "\'x\' is not an integer; using 0." A blank value is 0.',
           :examples => <<~EXAMPLES.strip

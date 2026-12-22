@@ -3,10 +3,13 @@
 #
 # An object with a decimal value.
 #
+require_relative 'formatting'
 
 module Gloo
   module Objs
     class Decimal < Gloo::Core::Obj
+
+      include Formatting
 
       KEYWORD = 'decimal'.freeze
       KEYWORD_SHORT = 'num'.freeze
@@ -90,13 +93,13 @@ module Gloo
         if @params&.token_count&.positive?
           fmt, ok = params_value
           return false unless ok
-          formatted = format( fmt, rounded_for( fmt ) )
-        else
-          whole, frac = value.to_s.split( '.' )
-          grouped = whole.reverse.scan( /.{1,3}/ ).join( ',' ).reverse
-          formatted = frac ? "#{grouped}.#{frac}" : grouped
+
+          return put_formatted_number( fmt, DECIMAL_SAMPLE ) { format( fmt, rounded_for( fmt ) ) }
         end
-        @engine.heap.it.set_to formatted
+
+        whole, frac = value.to_s.split( '.' )
+        grouped = with_commas( whole )
+        @engine.heap.it.set_to( frac ? "#{grouped}.#{frac}" : grouped )
       end
 
       #
@@ -131,6 +134,10 @@ module Gloo
               'an optional parameter is included, round to the precision specified. ' \
               'A half rounds away from zero: 2.5 -> 3, -2.5 -> -3, and 2.675 to 2 places -> 2.68. Changes the value, and puts the new value in it.',
             'format {fmt} — With no parameter, adds comma separators to the whole part (e.g. 1000.5 -> 1,000.5). With a parameter, uses it as a sprintf-style format string (e.g. \'%.2f\'); for a fixed-point spec like %.2f the value is rounded first, as round does, so the two always agree (1.005 -> 1.01). The value is left as it is; it will have the formatted string.'
+          ],
+          :errors => [
+            "Could not format {path}: '{fmt}' is not a format like '%.2f'. — The format can't be used. The value is left as it is; it is false.",
+            "{path}: the format '{fmt}' has no place for the value. — A warning: there is no % in the format, so the result is just its text."
           ],
           :notes => 'A value that isn\'t a number (eg. \'x\' or \'1,5\') is used as a best guess, with a warning: "\'1,5\' is not a decimal number; using 1.0." A blank value is 0.0.',
           :examples => <<~EXAMPLES.strip

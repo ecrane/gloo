@@ -3,13 +3,18 @@
 #
 # A Date object (does not include a time).
 #
+require_relative '../basic/formatting'
 
 module Gloo
   module Objs
     class Date < Gloo::Core::Obj
 
+      include Formatting
+
       KEYWORD = 'date'.freeze
       KEYWORD_SHORT = 'date'.freeze
+      # What format uses when it's given none.
+      FORMAT_SAMPLE = '%Y-%m-%d'.freeze
       DEFAULT_FORMAT = '%Y.%m.%d'.freeze
 
       #
@@ -151,16 +156,16 @@ module Gloo
       # @param format [String] The format to use.
       #
       def msg_format
-        format = "%Y-%m-%d"
+        fmt = FORMAT_SAMPLE
         if @params&.token_count&.positive?
           data, ok = params_value
           return false unless ok
-          format = data
+          fmt = data
         end
         dt = DtTools.parse_value( @engine, self.value, self.class.typename )
         return false unless dt
 
-        @engine.heap.it.set_to dt.strftime( format )
+        put_formatted( fmt, FORMAT_SAMPLE ) { dt.strftime( fmt ) }
       end
 
       # ---------------------------------------------------------------------
@@ -187,6 +192,9 @@ module Gloo
             'yy — Get the 2 digit year portion of the date. Put the 2 digit year into it.',
             'yyyy — Get the 4 digit year portion of the date. Put the 4 digit year into it.',
             'format {fmt} — Format the date using a strftime-style format string. Default if none given: %Y-%m-%d. It will have the formatted string.'
+          ],
+          :errors => [
+            "Could not format {path}: '{fmt}' is not a format like '%Y-%m-%d'. — The format can't be used. The value is left as it is; it is false."
           ],
           :notes => 'A value that isn\'t a date (eg. \'2026-02-31\') is left with no value, with a warning: "\'2026-02-31\' is not a date; using no value."',
           :examples => <<~EXAMPLES.strip
