@@ -38,20 +38,34 @@ module Gloo
       #
       def set_array_value( arr )
         self.value = arr
+        @line_numbers = []
       end
 
       #
-      # Add a line (cmd) to the script.
+      # Add a line (cmd) to the script. number is the line it's on in the
+      # script's body as written, counting comments and blank lines; the
+      # next one if it isn't given.
       #
-      def add_line( line )
+      def add_line( line, number = nil )
         if self.value_string?
           first = self.value
           self.set_array_value []
-          self.value << first unless first.strip.empty?
+          keep_line( first, 1 ) unless first.strip.empty?
         elsif self.value_is_blank?
           self.set_array_value []
         end
-        self.value << line.strip
+        keep_line( line.strip, number || ( line_number( line_count - 1 ) + 1 ) )
+      end
+
+      #
+      # The line a command is on in the script's body as written, given
+      # its position in the value (from 0): comments and blank lines
+      # count. Without that (a value made by a script), its place among
+      # the commands.
+      #
+      def line_number( index )
+        known = value_is_array? && @line_numbers&.size == value.size
+        return ( known && index >= 0 ? @line_numbers[ index ] : nil ) || ( index + 1 )
       end
 
       #
@@ -74,6 +88,16 @@ module Gloo
 
         return 0
       end
+
+      #
+      # Add a command to the value, and note its line.
+      #
+      def keep_line( line, number )
+        @line_numbers ||= []
+        self.value << line
+        @line_numbers << number
+      end
+      private :keep_line
 
       # ---------------------------------------------------------------------
       #    Messages

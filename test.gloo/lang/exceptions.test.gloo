@@ -125,6 +125,18 @@ END
       eval ^^.error_data.location = 'tests.lang.exceptions.confirm_error_location.on_test, line 2'
       assert "expected the location of the failed line"
 
+  confirm_error_line_counts_comments [test] :
+    description [string] : the line in error_data.location counts comments, blank lines and continued lines.
+    expect_errors [bool] : true
+    on_test [script] :
+      # a comment, line 1
+
+      show 1 + \
+        2
+      show ^^.no_such_value
+      eval ^^.error_data.location = 'tests.lang.exceptions.confirm_error_line_counts_comments.on_test, line 5'
+      assert "expected the line as written in the file"
+
   num [int] : 5
 
   confirm_bad_value_is_a_warning [test] :

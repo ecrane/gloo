@@ -70,7 +70,7 @@ The lines between are the value exactly as they are written:
 
 The block ends at the first line that is just `END`, with any indent: `END` at the left edge and `  END` both end it. A line with anything else on it, such as `END of letter`, is part of the value. So a value can't hold a line that is only `END`. A `BEGIN` with no `END` runs to the end of the file, with a warning.
 
-A script can be a block too (`steps [script] : BEGIN`); its lines are its commands, one per line.
+A block is for a value, such as text, SQL or a template, not for a script. A script needs no block: its commands go on the indented lines below its declaration.
 
 ## Comments
 

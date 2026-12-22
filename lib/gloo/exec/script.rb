@@ -51,15 +51,24 @@ module Gloo
           @obj.value.each_with_index do |line, i|
             break if @break_out
 
-            @line = i + 1
+            @line = line_number( i )
             @engine.parser.run line
           end
         end
       end
 
       #
+      # The line in the script's body of the command at a position,
+      # counting comments and blank lines ([script] knows them).
+      #
+      def line_number( index )
+        return @obj.respond_to?( :line_number ) ? @obj.line_number( index ) : index + 1
+      end
+
+      #
       # Where this script is in its run: its path and the line now
-      # running (counting from 1), for error messages.
+      # running (counting from 1, comments and blank lines too), for
+      # error messages.
       #
       def location
         return "#{@obj.pn}, line #{@line}"

@@ -33,6 +33,7 @@ module Gloo
         @obj = heap_obj
         @base_tabs = base_tabs
         @lines = []
+        @number = 0
       end
 
       #
@@ -54,8 +55,10 @@ module Gloo
           return false
         end
 
+        # The line it starts on, before keep counts it.
+        number = @number + 1
         keep( raw )
-        @obj.add_line( line ) unless line.strip.start_with?( '#' )
+        @obj.add_line( line, number ) unless line.strip.start_with?( '#' )
         return true
       end
 
@@ -74,9 +77,11 @@ module Gloo
       # Keep one body line's exact text: on the node's own text, and in
       # the body's raw value. A comment line is kept but isn't added as a
       # command (a comment inside a script body is documentation, not
-      # something to execute).
+      # something to execute), though it counts in the line numbers, as a
+      # blank line does. raw is more than one line if it's continued.
       #
       def keep( raw )
+        @number += raw.lines.size
         @node.raw << raw
         @lines << raw.chomp( "\n" )
       end
