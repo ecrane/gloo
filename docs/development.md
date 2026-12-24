@@ -8,6 +8,7 @@ How the interpreter's source is laid out, how to run its tests, the conventions 
 - Tests
 - Documentation
 - Reporting Errors
+- Copies of an Object
 - Running Gloo from Ruby
 
 ## Source Layout
@@ -111,6 +112,27 @@ Gloo reports every problem in a way scripts can see (see Language, Syntax, Error
 - A question whose answer is "no" is just a result, not an error.
 
 Don't use `@engine.log.error` or `@engine.log.warn` for these; they only write to the log, and scripts can't see them. Build "not found" messages with `Gloo::Core::NotFound` (for example `NotFound.object( name )`) so they always read the same way.
+
+## Copies of an Object
+
+A feature that needs independent copies of an object while gloo runs (an open document, one call of a function) makes them with `Gloo::Core::Copies`. Scripts can't copy an object themselves; they see only the feature built on it.
+
+```ruby
+copies = Gloo::Core::Copies.new( @engine, definition, 'instances' )
+
+copy = copies.make( [ 'emma.md' ] )   # fills params by position
+copies.find( [ 'emma.md' ] )          # the copy with those params, or nil
+copies.all                            # oldest first
+copies.remove( copy )                 # once its own scripts have finished
+```
+
+- The copies are at `{definition}.{word}.{number}`, for example `books.book.instances.1`. The container is there only while there are copies, and numbers aren't used again while gloo runs.
+- Making a copy runs nothing, not even `on_load`, and announces no value changes. The feature runs what it wants.
+- In a copy, `^` stays inside the copy, and going up from the copy lands on the definition's parent. A full path to the definition means the definition, so that's what copies share.
+- Copies are never saved, and aren't part of the definition's data (as JSON, for example). An event such as `on_quit` runs the definition's script, not each copy's.
+- `make` gives nil, and reports an error, if the definition already has a child with the container's name.
+
+An object type that keeps something in Ruby that belongs in a copy overrides `take_state( source )` and calls `super`; `[script]` does, for its line numbers. Leave out what's running or open: a copy starts at rest. Let go of it in `leaving_heap`, which is called when a copy is removed.
 
 ## Running Gloo from Ruby
 

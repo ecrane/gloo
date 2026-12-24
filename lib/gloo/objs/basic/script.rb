@@ -69,6 +69,18 @@ module Gloo
       end
 
       #
+      # A copy of a script knows its lines' numbers too.
+      #
+      def take_state( source )
+        super
+        @line_numbers = source.line_numbers.dup
+      end
+
+      # The line each command is on (see line_number).
+      attr_reader :line_numbers
+      protected :line_numbers
+
+      #
       # Does this object support multi-line values?
       # Initially only true for scripts.
       #

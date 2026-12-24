@@ -235,7 +235,7 @@ module Gloo
       def unplaced( obj, indent, name = obj.name )
         node = moved_node( obj, indent, name ) || @writer.new_node( obj, indent, name )
         obj.children.each do |child|
-          next if @index.placed?( child ) || !@index.claim( child )
+          next if child.holds_copies? || @index.placed?( child ) || !@index.claim( child )
 
           node.children << unplaced( child, "#{indent}#{@unit}" )
         end

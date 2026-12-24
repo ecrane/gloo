@@ -16,6 +16,9 @@ module Gloo
 
       attr_reader :it, :root, :error
 
+      # The last number given to a copy, by where the copies are (Copies).
+      attr_reader :copy_numbers
+
       #
       # Set up the object heap.
       #
@@ -29,11 +32,13 @@ module Gloo
         @context = Pn.root @engine
         @it = It.new
         @error = Error.new
+        @copy_numbers = {}
       end
 
       #
       # Unload the given obj--remove it from the heap. It and what's in
-      # it are told they're leaving (see Obj#leaving_heap).
+      # it are told they're leaving (see Obj#leaving_heap). The container
+      # copies are in (Copies) goes with the last of them.
       #
       def unload( obj )
         can = obj.parent.nil? ? @root : obj.parent
@@ -41,6 +46,7 @@ module Gloo
 
         obj.leaving_heap
         can.remove_child obj
+        can.parent&.remove_child( can ) if can.holds_copies? && can.child_count.zero?
       end
 
       #

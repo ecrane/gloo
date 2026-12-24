@@ -32,6 +32,9 @@ module Gloo
         @actions = Gloo::Exec::Stack.new( @engine, ACTION_STACK )
         @scripts = Gloo::Exec::Stack.new( @engine, SCRIPT_STACK )
         @here = Gloo::Exec::Stack.new( @engine, HERE_STACK )
+
+        # What to do when no script in an object is running, by object.
+        @waiting = {}.compare_by_identity
       end
 
       #
@@ -72,6 +75,37 @@ module Gloo
         @scripts.pop
         @running_script = @scripts.stack.last
         @here.pop
+        run_waiting
+      end
+
+      #
+      # Do the block once no script in the object is running: now, if
+      # none is. Asked again for the same object while waiting, it's
+      # still done once.
+      #
+      def when_not_running( obj, &block )
+        return block.call unless running_in?( obj )
+
+        @waiting[ obj ] ||= block
+      end
+
+      #
+      # Is the object waiting for its scripts to finish (see
+      # when_not_running)?
+      #
+      def leaving?( obj )
+        return @waiting.key?( obj )
+      end
+
+      #
+      # Is a script that's in the object running?
+      #
+      def running_in?( obj )
+        return @scripts.stack.any? do |script|
+          o = script.obj
+          o = o.parent until o.nil? || o.equal?( obj )
+          o
+        end
       end
 
       #
@@ -93,7 +127,20 @@ module Gloo
           stack.truncate( size )
         end
         @running_script = @scripts.stack.last
+        run_waiting
       end
+
+      #
+      # A script has finished: do what was waiting for it.
+      #
+      def run_waiting
+        return if @waiting.empty?
+
+        ready = @waiting.reject { |obj, _block| running_in?( obj ) }
+        ready.each_key { |obj| @waiting.delete( obj ) }
+        ready.each_value( &:call )
+      end
+      private :run_waiting
 
       #
       # Push an action onto the stack.

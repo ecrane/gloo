@@ -269,12 +269,15 @@ module Gloo
 
       #
       # A container's data: the old Hash (keys with no child kept, in
-      # their place), with each child's data put in.
+      # their place), with each child's data put in. Copies made while
+      # gloo runs (Copies) aren't part of it.
       #
       def hash_data( obj, old, existing )
         result = old.is_a?( ::Hash ) ? old.dup : {}
         result[ @value_key ] = obj.value if own_value?( obj )
         obj.children.each do |child|
+          next if child.holds_copies?
+
           key = result.keys.find { |k| k.to_s == child.name } || child.name
           prior = result[ key ]
           if existing && result.key?( key ) && shape_of( resolved( child ) ) != data_shape( prior )

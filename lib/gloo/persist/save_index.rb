@@ -110,10 +110,11 @@ module Gloo
 
       #
       # The children of parent that no standing declaration places (new,
-      # or moved in), claimed for writing.
+      # or moved in), claimed for writing. Copies made while gloo runs
+      # (Copies) are never saved.
       #
       def unplaced_children( parent )
-        return parent.children.select { |c| !placed?( c ) && claim( c ) }
+        return parent.children.select { |c| !c.holds_copies? && !placed?( c ) && claim( c ) }
       end
 
       private

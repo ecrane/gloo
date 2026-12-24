@@ -11,6 +11,9 @@
 # Written in a script, that's the running script. Written in an alias's
 # value, it's the alias, whatever script (if any) is running.
 #
+# Going up from a copy of an object lands on the parent of what it's a
+# copy of (Obj#up, Copies).
+#
 
 module Gloo
   module Core
@@ -46,14 +49,14 @@ module Gloo
         type = nearest_type( here )
         if type
           # An alias never means itself: that's a path to nowhere.
-          target = target.parent if pn.written_in
+          target = target.up if pn.written_in
           target = nearest_of_type( target, type )
         elsif malformed_nearest?( here )
           # Not climbed one parent per character: the lookup finds
           # nothing. The command reports it (Tokens#syntax_problem).
           return
         else
-          here.length.times { target = target&.parent }
+          here.length.times { target = target&.up }
         end
         return unless target
 
@@ -86,7 +89,7 @@ module Gloo
         while obj
           return obj if of_type?( obj, type )
 
-          obj = obj.parent
+          obj = obj.up
         end
         return nil
       end

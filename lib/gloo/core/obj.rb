@@ -74,6 +74,28 @@ module Gloo
         @parent = obj
       end
 
+      # Is this the container a definition's copies are in (Copies)?
+      # Never saved, never copied, and skipped going up from a copy.
+      attr_writer :holds_copies
+
+      #
+      # Is this the container a definition's copies are in (Copies)?
+      #
+      def holds_copies?
+        return @holds_copies == true
+      end
+
+      #
+      # The object one level up, as ^ counts levels: its parent. From a
+      # copy (Copies) it's the definition's parent, since a copy
+      # behaves as if it stood in the definition's place.
+      #
+      def up
+        return @parent unless @parent&.holds_copies?
+
+        return @parent.parent&.up
+      end
+
       #
       # Is this the root object?
       #
@@ -298,6 +320,45 @@ module Gloo
           return i if name.downcase == o.name.downcase
         end
         return nil
+      end
+
+      #
+      # A copy of this object as it is now, with everything in it, under
+      # a new name if one is given. It's nowhere in the heap until it's
+      # added to a parent. Nothing runs and no change is announced. What
+      # is running or open (a timer on the clock, a window) isn't in the
+      # copy, and nor are the copies made of anything in it (Copies).
+      #
+      def copy( new_name = nil )
+        obj = self.class.new( @engine )
+        obj.name = new_name || @name.dup
+        obj.doc = @doc
+        obj.take_state( self )
+        return obj
+      end
+
+      #
+      # Take the value and copies of the children of the object this is a
+      # copy of. A type that keeps more that belongs in a copy overrides
+      # this and calls super.
+      #
+      def take_state( source )
+        @value = Obj.copy_value( source.value )
+        @children = source.children.reject( &:holds_copies? ).map( &:copy )
+        @children.each { |child| child.set_parent( self ) }
+      end
+
+      #
+      # A copy of a value, so changing one in place doesn't change the
+      # other.
+      #
+      def self.copy_value( value )
+        case value
+        when String then return value.dup
+        when Array then return value.map { |v| copy_value( v ) }
+        when Hash then return value.transform_values { |v| copy_value( v ) }
+        else return value
+        end
       end
 
       #
