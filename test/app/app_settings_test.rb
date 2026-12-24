@@ -35,6 +35,16 @@ class AppSettingsTest < BaseEngineTest
     assert_equal 'secret', value_of( 'TOKEN' )
   end
 
+  def test_read_gives_the_file_without_touching_the_heap
+    write_settings( 'svt', "a [can] :\n  b [int] : 2\n" )
+    settings = Gloo::App::AppSettings.new( @engine, 'svt' )
+    heap = @engine.heap
+    root = settings.read( settings.file )
+    assert_equal 2, root.find_child( 'a' ).find_child( 'b' ).value
+    assert_same heap, @engine.heap
+    assert_nil @engine.heap.root.find_child( 'a' )
+  end
+
   def test_both_files_are_applied_and_private_wins
     @engine.parser.run 'create a as int : 1'
     @engine.parser.run 'create b as int : 1'

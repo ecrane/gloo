@@ -64,6 +64,24 @@ module Gloo
         return KINDS.sum { |kind| apply_file( file( kind ) ) }
       end
 
+      #
+      # Read a file into a scratch heap, not the app's, and return its
+      # root. Nothing in it runs (no on_load). Its values are set quietly:
+      # they aren't the app's yet. (gloo-desktop reads its window
+      # positions with this too.)
+      #
+      def read( path )
+        real = @engine.heap
+        scratch = Gloo::Core::Heap.new( @engine )
+        @engine.instance_variable_set( :@heap, scratch )
+        @engine.without_sync do
+          Gloo::Persist::FileLoader.new( @engine, path ).load
+        end
+        return scratch.root
+      ensure
+        @engine.instance_variable_set( :@heap, real )
+      end
+
       # ---------------------------------------------------------------------
       #    Private functions
       # ---------------------------------------------------------------------
@@ -84,23 +102,6 @@ module Gloo
         end
         @engine.log.info "Applied #{count} setting(s) from #{path}"
         return count
-      end
-
-      #
-      # Read a file into a scratch heap, not the app's, and return its
-      # root. Nothing in it runs (no on_load). Its values are set quietly:
-      # they aren't the app's yet.
-      #
-      def read( path )
-        real = @engine.heap
-        scratch = Gloo::Core::Heap.new( @engine )
-        @engine.instance_variable_set( :@heap, scratch )
-        @engine.without_sync do
-          Gloo::Persist::FileLoader.new( @engine, path ).load
-        end
-        return scratch.root
-      ensure
-        @engine.instance_variable_set( :@heap, real )
       end
 
       #
