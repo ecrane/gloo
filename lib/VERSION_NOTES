@@ -1,3 +1,10 @@
+7.7 - 2026.12.24
+ - Adds command history between sessions.
+ - Syntax change for show with color, log with level, and other similar.  Parens are only for grouping now.
+ - Documentation updates and corrections.
+ - Fixes a number of bugs and minor issues.
+
+
 7.6.1 - 2026.12.18
  - Adds support for older versions of ruby back in.
  - Fixes runaway recursion bug.
