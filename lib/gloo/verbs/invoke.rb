@@ -61,7 +61,7 @@ module Gloo
           ],
           :parameters => [
             '{path.to.function} — The function we want to invoke.',
-            '{params} — The list of parameters to the function.',
+            '{params} — The parameters to the function, separated by spaces. Each is a literal, an object, or an expression in parentheses, which is worked out and passed as one value: invoke add ( n + 1 ) 4. A param left out at the end keeps the value it has in the function, which may be from the last call.',
             Gloo::Core::Verb::COMPUTED_PATH_DOC + ' Leave a space after invoke: invoke( … ) with no ' \
               'space is the inline call form.'
           ],
@@ -75,7 +75,8 @@ module Gloo
             "#{Gloo::Core::Invoker::NO_TARGET_ERR} — No function reference was given.",
             "Object '{path.to.function}' was not found. — The path doesn't resolve to any object.",
             "#{Gloo::Core::Invoker::NOT_FUNCTION_ERR}{path.to.function} — The path resolves to an object that isn't a function.",
-            "#{Gloo::Core::Invoker::PARAM_COUNT_ERR}{path.to.function} (expected N, got N) — The number of params given doesn't match what the function declares.",
+            "#{Gloo::Core::Invoker::PARAM_COUNT_ERR}{path.to.function} (takes N, got N) — More params were given than the function has. The function isn't run.",
+            "#{format( Gloo::Core::Invoker::OPERATOR_ERR, '-', 'n - 1' )} — An expression was given without its parentheses. The function isn't run.",
             "Object '{param}' was not found. — A param names an object that doesn't exist. The function isn't run."
           ],
           :notes => 'If the function itself fails during invocation ' \
@@ -83,10 +84,8 @@ module Gloo
             'than an unreliable result. The underlying error is ' \
             'whatever was reported by the failure inside the function. ' \
             'Inline call params are space-separated, same as the ' \
-            'standalone verb - each one is evaluated as a single ' \
-            'token (a literal or object reference), not a multi-token ' \
-            "sub-expression, so invoke( f 3+4 ) won't parse 3+4 as " \
-            'one arg.',
+            'standalone verb, so an expression needs its own ' \
+            'parentheses: invoke( f ( n + 1 ) ).',
           :examples => <<~EXAMPLES.strip
             #
             # Function examples
@@ -109,6 +108,10 @@ module Gloo
                 show invoke( functions.add 3 4 )
                 put ~>( functions.add 3 4 ) into total
                 show "Total: " + invoke( functions.add 3 4 )
+
+                # A value that's worked out goes in parentheses:
+                invoke functions.add ( 2 * 5 ) 4
+                show invoke( functions.add ( 2 * 5 ) 4 )
 
                 show 'done' in white
 

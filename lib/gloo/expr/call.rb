@@ -37,8 +37,10 @@ module Gloo
 
         inner = token[ token.index( '(' ) + 1..-2 ].to_s
         tokens = Gloo::Core::Tokens.new( inner )
-        @target = tokens.first
-        @arg_tokens = tokens.params || []
+        groups = Expression.param_groups( tokens.tokens )
+        @target = groups.first&.join( ' ' )
+        @target_group = groups.first if groups.first&.first == Expression::OPEN_PAREN
+        @arg_tokens = groups.drop( 1 ).flatten
       end
 
       #
@@ -46,7 +48,29 @@ module Gloo
       # nil if it failed (an error will already have been reported).
       #
       def value
-        return Gloo::Core::Invoker.invoke( @engine, @target, @arg_tokens )
+        path, ok = target_path
+        return Gloo::Core::Invoker.failed( @engine ) unless ok
+
+        return Gloo::Core::Invoker.invoke( @engine, path, @arg_tokens )
+      end
+
+      private
+
+      #
+      # The function's path, and whether it's known: a ( ... ) group in
+      # its place is worked out, as for the invoke verb. A problem was
+      # already reported.
+      #
+      def target_path
+        return @target, true unless @target_group
+
+        errors_before = @engine.heap.error.error_count
+        path = Expression.new( @engine, @target_group ).evaluate.to_s
+        return path, false if @engine.heap.error.error_count > errors_before
+        return path, true unless path.strip.empty?
+
+        @engine.err format( Gloo::Core::Verb::BLANK_PATH_ERR, @target_group[ 1...-1 ].join( ' ' ) )
+        return path, false
       end
 
     end

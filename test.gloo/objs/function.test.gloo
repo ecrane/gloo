@@ -28,6 +28,27 @@ tests.objs.function [can] :
       put true into tests.objs.function.after_ran
     result [string] :
 
+  calls [int] : 0
+
+  square [ƒ] :
+    params [can] :
+      x [int] :
+    on_invoke [script] :
+      put ^.params.x * ^.params.x into ^.result
+    after_invoke [script] :
+      tell tests.objs.function.calls to inc
+    result [int] :
+
+  after_invoke_leaves_it_alone [test] :
+    description [string] : it has the function's result, whatever after_invoke does.
+    on_test [script] :
+      invoke ^^.square 9
+      eval it = 81
+      assert "expected the result in it after invoke"
+      tell ^^.square to invoke
+      eval it = 81
+      assert "expected the result in it after the invoke message"
+
   invoke_message_uses_param_defaults [test] :
     description [string] : the invoke message with no args runs on_invoke against the param defaults.
     on_test [script] :

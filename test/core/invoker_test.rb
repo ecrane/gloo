@@ -31,9 +31,9 @@ class InvokerTest < BaseEngineTest
     assert_match Gloo::Core::Invoker::NOT_FUNCTION_ERR, @engine.heap.error.value
   end
 
-  def test_param_count_mismatch_is_an_error
+  def test_too_many_params_is_an_error
     @engine.parser.run 'load ctrl/invoke'
-    result = Gloo::Core::Invoker.invoke( @engine, 'add', [ '3' ] )
+    result = Gloo::Core::Invoker.invoke( @engine, 'add', %w[3 4 5] )
     assert_nil result
     assert @engine.error?
     assert_match Gloo::Core::Invoker::PARAM_COUNT_ERR, @engine.heap.error.value
@@ -80,10 +80,10 @@ class InvokerTest < BaseEngineTest
     assert_equal false, @engine.heap.it.value
   end
 
-  def test_param_count_mismatch_sets_it_false
+  def test_too_many_params_sets_it_false
     @engine.parser.run 'load ctrl/invoke'
     @engine.heap.it.set_to 'before'
-    Gloo::Core::Invoker.invoke( @engine, 'add', [ '3' ] )
+    Gloo::Core::Invoker.invoke( @engine, 'add', %w[3 4 5] )
     assert_equal false, @engine.heap.it.value
   end
 

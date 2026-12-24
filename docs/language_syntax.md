@@ -280,7 +280,7 @@ show "Total: " + invoke( functions.add 3 4 )
 if invoke( checks.is_ready ) then show 'ready'
 ```
 
-`invoke(...)` and `~>(...)` are exactly equivalent — just the full keyword and its shortcut, same as the standalone verb. Params stay space-separated inside the parens; each one is evaluated as a single token (a literal or object reference), same as the standalone verb — not a multi-token sub-expression, so `invoke( f 3+4 )` won't parse `3+4` as one param.
+`invoke(...)` and `~>(...)` are exactly equivalent — just the full keyword and its shortcut, same as the standalone verb. Params stay space-separated inside the parens, same as the standalone verb.
 
 The values passed in fill the children of the function's `params` container in order, by position, whatever the children's names. Inside `on_invoke`, `^` is the function itself, so a parameter is `^.params.x` and the answer goes into `^.result`, which can be of any type (`[int]`, `[string]`, …):
 
@@ -295,7 +295,29 @@ functions [can] :
     result [int] :
 ```
 
-A param is one literal or one object, so to pass a value that has to be worked out, put it into an object first and pass that.
+A param is a literal, an object, or an expression in parentheses, which is worked out and passed as one value:
+
+```gloo
+invoke functions.add ( n + 1 ) 4
+show ~>( functions.add ( n + 1 ) ~>( functions.add 3 4 ) )
+```
+
+Without its own parentheses, `invoke functions.add n + 1` is a syntax error. Parentheses in the function's own place are a computed path, as in `invoke ( 'functions.' name ) 3 4`.
+
+Params left out at the end keep the values they have, so a value in `params` works as a default:
+
+```gloo
+greet [ƒ] :
+  params [can] :
+    name [string] : World
+  on_invoke [script] :
+    put 'Hi, ' + ^.params.name into ^.result
+  after_invoke [script] :
+    put 'World' into ^.params.name
+  result [string] :
+```
+
+`invoke greet` gives `Hi, World`, and `invoke greet 'Ann'` gives `Hi, Ann`. A param is an object like any other: it keeps what the last call put in it. That's why `greet` puts its default back in `after_invoke`; without that, `invoke greet` after `invoke greet 'Ann'` would greet Ann again. `tell greet to invoke` passes no params, so it always runs with the values already there. Passing more params than the function has is an error.
 
 The parens must immediately follow the keyword with no space (`invoke(`, not `invoke (`): that's what tells gloo it's a function call.
 

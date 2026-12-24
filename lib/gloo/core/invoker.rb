@@ -13,7 +13,9 @@ module Gloo
 
       NO_TARGET_ERR = 'Missing function reference!'.freeze
       NOT_FUNCTION_ERR = 'Not a function: '.freeze
-      PARAM_COUNT_ERR = 'Wrong number of parameters for function: '.freeze
+      OPERATOR_ERR = "'%s' can't be a parameter. To pass a value that's " \
+        'worked out, put it in parentheses: ( %s ).'.freeze
+      PARAM_COUNT_ERR = 'Too many parameters for function: '.freeze
 
       #
       # Resolve, validate and invoke the function at the given
@@ -35,6 +37,8 @@ module Gloo
         # the function's own error tracking would clear it if the call
         # went ahead.
         errors_before = engine.heap.error.error_count
+        return failed( engine ) unless no_operators?( engine, arg_tokens )
+
         args = evaluate_arg_tokens( engine, arg_tokens )
         return failed( engine ) if engine.heap.error.error_count > errors_before
         return failed( engine ) unless params_count_ok?( engine, func, args )
@@ -74,28 +78,42 @@ module Gloo
       end
 
       #
-      # Evaluate a list of raw tokens, each as its own single-token
-      # expression (a literal or object reference) - the standalone
-      # invoke verb's long-standing per-token semantics, now shared
-      # with the inline-call form too.
+      # An operator can only be in a group: 'n - 1' would be three
+      # params. Reports a syntax error and returns false if one is on
+      # its own.
+      #
+      def self.no_operators?( engine, tokens )
+        groups = Gloo::Expr::Expression.param_groups( tokens || [] )
+        i = groups.index { |g| g.size == 1 && Gloo::Core::Op.op?( g.first ) }
+        return true unless i
+
+        around = groups[ [ i - 1, 0 ].max..i + 1 ].flatten.join( ' ' )
+        engine.syntax_err format( OPERATOR_ERR, groups[ i ].first, around )
+        return false
+      end
+
+      #
+      # Work out the params from their raw tokens: each is a literal, an
+      # object, or a ( ... ) group, worked out as an expression and
+      # passed as one value. The same for the invoke verb and inline
+      # calls.
       #
       def self.evaluate_arg_tokens( engine, tokens )
-        return ( tokens || [] ).map do |t|
-          Gloo::Expr::Expression.new( engine, [ t ] ).evaluate
+        return Gloo::Expr::Expression.param_groups( tokens || [] ).map do |group|
+          Gloo::Expr::Expression.new( engine, group ).evaluate
         end
       end
 
       #
-      # Confirm the number of args given matches the number the
-      # function declares. Reports an error and returns false if
-      # they don't match.
+      # Is there a param for every arg given? Reports an error and
+      # returns false if there are too many. Fewer is fine: the params
+      # left out keep the values they have.
       #
       def self.params_count_ok?( engine, func, args )
-        expected = func.params_hash&.keys&.length || 0
-        return true if args.count == expected
+        most = func.params_hash&.keys&.length || 0
+        return true if args.count <= most
 
-        engine.err "#{PARAM_COUNT_ERR}#{func.pn} " \
-          "(expected #{expected}, got #{args.count})"
+        engine.err "#{PARAM_COUNT_ERR}#{func.pn} (takes #{most}, got #{args.count})"
         return false
       end
 

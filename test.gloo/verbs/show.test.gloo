@@ -75,7 +75,7 @@ tests.verbs.show [can] :
     description [string] : show of an inline invoke that fails puts false in it.
     expect_errors [bool] : true
     on_test [script] :
-      show invoke( tests.verbs.show.add 1 )
+      show invoke( tests.verbs.show.add 1 2 3 )
       eval it = false
       assert "expected it to be false after a failed inline invoke"
 

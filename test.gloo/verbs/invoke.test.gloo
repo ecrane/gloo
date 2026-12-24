@@ -27,6 +27,25 @@ tests.verbs.invoke [can] :
 
   total [int] :
 
+  computed_params_test [test] :
+    description [string] : A ( ... ) group is worked out and passed as one param.
+    on_test [script] :
+      put 4 into ^^.total
+      invoke ^^.add ( ^^.total + 1 ) ( 2 * ( 1 + 2 ) )
+      eval it = 11
+      assert "expected it to be 11"
+      put ~>( ^^.add ( ^^.total - 1 ) 1 ) into ^^.total
+      eval ^^.total = 4
+      assert "expected total to be 4"
+
+  expression_without_parens_test [test] :
+    description [string] : An expression that isn't in parentheses is an error.
+    expect_errors [bool] : true
+    on_test [script] :
+      invoke ^^.add 5 - 1
+      eval it = false
+      assert "expected it to be false"
+
   inline_invoke_in_show_test [test] :
     description [string] : Inline invoke( ... ) works inside show.
     on_test [script] :
@@ -91,21 +110,42 @@ tests.verbs.invoke [can] :
       eval it = "Hi, Bob Smith"
       assert "expected it to be 'Hi, Bob Smith'"
 
-  wrong_param_count_sets_it_false [test] :
-    description [string] : invoke with the wrong number of params puts false in it.
+  welcome [ƒ] :
+    params [can] :
+      name [string] : World
+    on_invoke [script] :
+      put 'Hi, ' + ^.params.name into ^.result
+    after_invoke [script] :
+      put 'World' into ^.params.name
+    result [string] :
+
+  param_left_out_uses_default_test [test] :
+    description [string] : A param left out keeps its value; after_invoke can put the default back.
+    on_test [script] :
+      invoke ^^.welcome
+      eval it = 'Hi, World'
+      assert "expected the default name"
+      invoke ^^.welcome 'Ann'
+      eval it = 'Hi, Ann'
+      assert "expected the name passed in"
+      eval ~>( ^^.welcome ) = 'Hi, World'
+      assert "expected the default name again"
+
+  too_many_params_sets_it_false [test] :
+    description [string] : invoke with too many params puts false in it.
     expect_errors [bool] : true
     on_test [script] :
       eval 'Hi'
-      invoke tests.verbs.invoke.add 1
+      invoke tests.verbs.invoke.add 1 2 3
       eval it = false
       assert "expected it to be false after a failed invoke"
 
-  shortcut_wrong_param_count_sets_it_false [test] :
-    description [string] : ~> with the wrong number of params puts false in it.
+  shortcut_too_many_params_sets_it_false [test] :
+    description [string] : ~> with too many params puts false in it.
     expect_errors [bool] : true
     on_test [script] :
       eval 'Hi'
-      ~> tests.verbs.invoke.add 1
+      ~> tests.verbs.invoke.add 1 2 3
       eval it = false
       assert "expected it to be false after a failed ~>"
 
@@ -135,7 +175,7 @@ tests.verbs.invoke [can] :
     expect_errors [bool] : true
     on_test [script] :
       put 5 into ^^.total
-      put invoke( tests.verbs.invoke.add 1 ) into ^^.total
+      put invoke( tests.verbs.invoke.add 1 2 3 ) into ^^.total
       eval it = false
       assert "expected it to be false"
       eval ^^.total = 5

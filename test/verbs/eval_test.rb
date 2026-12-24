@@ -80,7 +80,7 @@ class EvalTest < BaseEngineTest
 
   def test_a_failed_inline_invoke_puts_false_in_it
     @engine.parser.run 'load ctrl/invoke'
-    @engine.parser.run 'eval invoke( add 3 )'
+    @engine.parser.run 'eval invoke( add 3 4 5 )'
     assert_equal false, @engine.heap.it.value
   end
 

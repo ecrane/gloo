@@ -88,6 +88,40 @@ module Gloo
         return opens + [ token ] + closes
       end
 
+      #
+      # Split tokens into parameters, for a message or a function. Each
+      # is the list of its tokens: a single token, or a whole ( ... )
+      # group, so a value that's worked out can be one parameter.
+      #
+      def self.param_groups( tokens )
+        tokens = split_parens( tokens )
+        groups = []
+        i = 0
+        while i < tokens.length
+          last = param_group_end( tokens, i )
+          groups << tokens[ i..last ]
+          i = last + 1
+        end
+        return groups
+      end
+
+      #
+      # The index of the last token of the parameter starting at i: the
+      # ')' that closes a group, or i itself. An unclosed group (reported
+      # as a syntax error with the command) runs to the end.
+      #
+      def self.param_group_end( tokens, i )
+        return i unless tokens[ i ] == OPEN_PAREN
+
+        depth = 0
+        ( i...tokens.length ).each do |j|
+          depth += 1 if tokens[ j ] == OPEN_PAREN
+          depth -= 1 if tokens[ j ] == CLOSE_PAREN
+          return j if depth.zero?
+        end
+        return tokens.length - 1
+      end
+
       # ---------------------------------------------------------------------
       #    Private functions
       # ---------------------------------------------------------------------

@@ -467,15 +467,7 @@ module Gloo
       def param_groups
         return [] unless @params&.token_count&.positive?
 
-        tokens = Gloo::Expr::Expression.split_parens( @params.tokens )
-        groups = []
-        i = 0
-        while i < tokens.length
-          last = param_group_end( tokens, i )
-          groups << tokens[ i..last ]
-          i = last + 1
-        end
-        return groups
+        return Gloo::Expr::Expression.param_groups( @params.tokens )
       end
 
       #
@@ -530,23 +522,6 @@ module Gloo
 
         value, ok = param_value( index )
         return ok ? value.to_s : nil
-      end
-
-      #
-      # The index of the last token of the parameter starting at index
-      # i: the ')' that closes a group (or the end, if it never closes,
-      # already a syntax error), otherwise i itself.
-      #
-      def param_group_end( tokens, i )
-        return i unless tokens[ i ] == Gloo::Expr::Expression::OPEN_PAREN
-
-        depth = 0
-        ( i...tokens.length ).each do |j|
-          depth += 1 if tokens[ j ] == Gloo::Expr::Expression::OPEN_PAREN
-          depth -= 1 if tokens[ j ] == Gloo::Expr::Expression::CLOSE_PAREN
-          return j if depth.zero?
-        end
-        return tokens.length - 1
       end
 
       #

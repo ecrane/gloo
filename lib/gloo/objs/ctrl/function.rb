@@ -169,6 +169,10 @@ module Gloo
       # would set it and fails), and the engine is left in an error
       # state (@engine.heap.error).
       #
+      # The caller finds the result in it as it was before
+      # after_invoke, whatever that script does; after_invoke can see
+      # it there too.
+      #
       def invoke args
         @engine.log.debug "Invoking function: #{name}"
 
@@ -181,6 +185,7 @@ module Gloo
         if failed
           @engine.heap.it.set_to false
           run_after_invoke
+          @engine.heap.it.set_to false
           return nil
         end
 
@@ -191,12 +196,14 @@ module Gloo
         end
         @engine.heap.it.set_to return_value
         run_after_invoke
+        @engine.heap.it.set_to return_value
 
         return return_value
       end
 
       # 
-      # Set parameters from the arguments given.
+      # Set parameters from the arguments given, by position. A param
+      # with no argument keeps the value it has.
       # 
       def set_params args
         params = find_child PARAMS
@@ -226,8 +233,8 @@ module Gloo
             'the result is returned.',
           :children => [
             'on_invoke (script) — Script to run when the function is invoked. Inside it, ^ is the function itself, so ^.params.x is a parameter and ^.result the result.',
-            'after_invoke (optional script) — Script to run after the function has been invoked and before the value is returned. Can be used to clean up and reset the object state.',
-            'params (container) — The collection of parameters to the function. The values passed in fill its children in order, by position: the first value goes into the first child, whatever its name. Parameter values are used as defaults if no value is passed in during invocation.',
+            'after_invoke (optional script) — Script to run after the function has been invoked and before the value is returned. Can be used to clean up and reset the object state: what it does to it or ^.result doesn\'t change what the caller gets.',
+            'params (container) — The collection of parameters to the function. The values passed in fill its children in order, by position: the first value goes into the first child, whatever its name. A parameter with no value passed in keeps the value it has: as written, or as left by the last call. To always start from the same default, put it back in after_invoke.',
             'result — The result of the function to return to the caller. Any type: [int] for a number, [string] for text, and so on.'
           ],
           :messages => [
