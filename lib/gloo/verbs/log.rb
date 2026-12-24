@@ -146,7 +146,7 @@ module Gloo
             "logged before the app starts, stays in gloo.log and " \
             "error.log. A log with no level is debug, so like gloo's own " \
             "debug lines it's written only when the debug setting is on; " \
-            "give it a level, log 'started' (info), to always write it. " \
+            "give it a level, log 'started' as info, to always write it. " \
             "See Application, Logging.",
           :examples => <<~EXAMPLES.strip
             #

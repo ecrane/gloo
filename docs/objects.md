@@ -218,7 +218,7 @@ i [can] :
     show '6-sided dice: ' + ^.x
 ```
 
-`inc`/`dec` step the value by one; `randomize` sets it to a random whole number from 0 up to one less than a count (100 by default, so 0 to 99): `randomize(6)` gives 0 to 5, and adding 1 rolls a die. All three change the value and put the new value in `it`, as `round` does on a decimal and `not` on a boolean. `format`, on an integer or a decimal, leaves the value alone and puts the formatted text in `it`.
+`inc`/`dec` step the value by one; `randomize` sets it to a random whole number from 0 up to one less than a count (100 by default, so 0 to 99): `randomize 6` gives 0 to 5, and adding 1 rolls a die. All three change the value and put the new value in `it`, as `round` does on a decimal and `not` on a boolean. `format`, on an integer or a decimal, leaves the value alone and puts the formatted text in `it`.
 
 ---
 
