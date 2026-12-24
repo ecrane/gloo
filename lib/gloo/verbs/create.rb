@@ -90,7 +90,9 @@ module Gloo
           'it is reserved for the result of the last command, so use another name' )
 
         obj = pn.resolve if pn
-        name = obj.value if obj&.is_alias?
+        # The object it points to is created: its full path, since ^ in it
+        # is measured from the alias.
+        name = obj.target_pn.tap( &:expand_refs ).src if obj&.is_alias?
 
         obj = @engine.factory.create( { name: name, type: type, value: value } )
 

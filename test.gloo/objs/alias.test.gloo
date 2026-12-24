@@ -20,3 +20,38 @@ tests.objs.alias [can] :
       put 'world' into ^^.ln
       eval ^^.s = 'world'
       assert "expected s to be updated via alias"
+
+  #
+  # ^ in an alias is measured from where the alias is written, whatever
+  # script uses it.
+  #
+  place [can] :
+    x [string] : place x
+    inner [can] :
+      x [string] : inner x
+      near [alias] : ^.x
+      up [alias] : ^^.x
+      words [string] : one two
+      for [each] :
+        word [string] :
+        in [alias] : ^^.words
+        do [script] : put tests.objs.alias.place.seen ^.word '.' into tests.objs.alias.place.seen
+    seen [string] :
+
+  here_in_an_alias [test] :
+    description [string] : ^ in an alias is the container the alias is in
+    x [string] : test x
+    on_test [script] :
+      eval tests.objs.alias.place.inner.near = 'inner x'
+      assert "expected ^ to be the alias's own container"
+      eval tests.objs.alias.place.inner.up = 'place x'
+      assert "expected ^^ to be the one above"
+
+  loop_run_from_elsewhere [test] :
+    description [string] : a loop's in alias reaches its neighbor from any script
+    words [string] : wrong
+    on_test [script] :
+      put '' into tests.objs.alias.place.seen
+      tell tests.objs.alias.place.inner.for to run
+      eval tests.objs.alias.place.seen = 'one.two.'
+      assert "expected the loop's own neighbor to be read"

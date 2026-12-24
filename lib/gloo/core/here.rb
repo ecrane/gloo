@@ -4,9 +4,12 @@
 # Here helper class,
 # used to resolve relative referencing.
 #
-#   ^.x, ^^.x   up one parent per ^ from the running script
-#   ^[type].x   up to the nearest object of that type: the running
-#               script itself, then its parents (eg. ^[document])
+#   ^.x, ^^.x   up one parent per ^ from where it's written
+#   ^[type].x   up to the nearest object of that type, from where it's
+#               written (eg. ^[document])
+#
+# Written in a script, that's the running script. Written in an alias's
+# value, it's the alias, whatever script (if any) is running.
 #
 
 module Gloo
@@ -28,10 +31,11 @@ module Gloo
       end
 
       #
-      # Expand here reference if present.
+      # Expand here reference if present: from the alias it's written
+      # in, or the running script.
       #
       def self.expand_here( engine, pn )
-        target = engine.exec_env.here_obj
+        target = pn.written_in || engine.exec_env.here_obj
         # Outside a running script there's nothing for ^ to be
         # relative to; leave the path as is, so the lookup finds nothing.
         return unless target
@@ -41,6 +45,8 @@ module Gloo
 
         type = nearest_type( here )
         if type
+          # An alias never means itself: that's a path to nowhere.
+          target = target.parent if pn.written_in
           target = nearest_of_type( target, type )
         elsif malformed_nearest?( here )
           # Not climbed one parent per character: the lookup finds

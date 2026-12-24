@@ -260,8 +260,7 @@ module Gloo
         end
 
         if is_alias?
-          ln = Gloo::Core::Pn.new( @engine, self.value )
-          redirect = ln.resolve
+          redirect = self.target_pn.resolve
           return redirect&.find_child( name )
         end
         return nil

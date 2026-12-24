@@ -104,7 +104,7 @@ Putting an alias inside the parentheses is new, and it adds a step. Working out 
 |---|---|
 | `put x into ln` | `a.s` — the alias forwards to its target |
 | `put x into ( ln )` | `other.place` — the target's value, used as a path: a second hop |
-| `put x into ( ln* )` | `a.s` — the alias's own value, the path it holds; the same as `put x into ln` |
+| `put x into ( ln* )` | `a.s` — the alias's own value, the path it holds; the same as `put x into ln` (unless that path starts with `^`: here it's measured from the script) |
 | `put x into ln*` | the alias itself, which now points somewhere else |
 
 So `( ln )` is only what you want when the alias's target holds a path. To mean "where the alias points", leave the parentheses off, or use `( ln* )`.
@@ -385,13 +385,28 @@ here [can] :
         show ^^.s
 ```
 
-A single use of `^` means: refer to an object at the same level as the running script. It tells the interpreter to "look here" for the object.
+A single use of `^` means: refer to an object at the same level as the script it's written in. It tells the interpreter to "look here" for the object.
 
 Use of two `^^` here references means to go up a level, and so forth.
 
+`^` means the same in an alias: it's always measured from where it's written. In an alias's value, `^` is the container the alias is in, and `^^` the container above that. Which script is running when the alias is used makes no difference.
+
+```gloo
+report [can] :
+  words [text] : one two three
+  for [each] :
+    word [string] :
+    # In both of these, ^ is for and ^^ is report.
+    in [alias] : ^^.words
+    do [script] : show ^.word
+  on_load [script] : tell report.for to run
+```
+
+The same goes for a path put into an alias while a script runs: `put '^.words' into ^.source*` stores the text `^.words`, and it's measured from the alias, not the script.
+
 ### Up to the Nearest of a Type
 
-Counting carets breaks when the tree changes: a script deep inside a window, reaching the window's data with `^^^^^^.title`, has to be counted again whenever a panel is added or removed. **`^[type]`** climbs instead to the nearest object of that type: the running script itself, then its container, then that container's, and so on, until one is of the type. The type is written as in a declaration, by its name or short name (`^[container]` or `^[can]`), in any case.
+Counting carets breaks when the tree changes: a script deep inside a window, reaching the window's data with `^^^^^^.title`, has to be counted again whenever a panel is added or removed. **`^[type]`** climbs instead to the nearest object of that type: the script it's written in, then its container, then that container's, and so on, until one is of the type. The type is written as in a declaration, by its name or short name (`^[container]` or `^[can]`), in any case.
 
 ```gloo
 doc [repeat] :
@@ -403,7 +418,7 @@ doc [repeat] :
         put 'Book B' into ^[repeat].title
 ```
 
-In an app, the type is usually the app's own: `^[page]` from deep in a gloo-web partial, or `^[document]` from a control in a gloo-desktop window (still to come). `^[type]` is always the first part of a path, and works anywhere `^` does, aliases included. On its own, it's the object found (`check ^[repeat] for contains?`). If no object above the script is of the type, the path isn't found, like any other. A `^[` that isn't a whole `^[type]` (`^[can` with no closing `]`, or `^[]`) is a syntax error, and the path isn't found.
+In an app, the type is usually the app's own: `^[page]` from deep in a gloo-web partial, or `^[document]` from a control in a gloo-desktop window (still to come). `^[type]` is always the first part of a path, and works anywhere `^` does, aliases included (there the search starts with the container the alias is in). On its own, it's the object found (`check ^[repeat] for contains?`). If no object above the script is of the type, the path isn't found, like any other. A `^[` that isn't a whole `^[type]` (`^[can` with no closing `]`, or `^[]`) is a syntax error, and the path isn't found.
 
 See also: Pathname.
 

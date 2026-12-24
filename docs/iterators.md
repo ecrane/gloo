@@ -269,7 +269,7 @@ each_line [can] :
   # Iterator on children of a container.
   for [each] :
     line [string] :
-    in [alias] : ^.in
+    in [alias] : ^^.in
     do [script] : show ^.line
 
   # Data

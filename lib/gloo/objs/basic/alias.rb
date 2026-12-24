@@ -48,8 +48,7 @@ module Gloo
       # Check to see if the referenced object exists.
       #
       def msg_resolve
-        pn = Gloo::Core::Pn.new( @engine, self.value )
-        s = pn.exists?
+        s = target_pn.exists?
         @engine.heap.it.set_to s
         return s
       end
@@ -57,6 +56,14 @@ module Gloo
       # ---------------------------------------------------------------------
       #    Resolve
       # ---------------------------------------------------------------------
+
+      #
+      # The path the alias points to. A here reference (^) in it is
+      # measured from the alias: ^ is the container the alias is in.
+      #
+      def target_pn
+        return Gloo::Core::Pn.new( @engine, self.value, self )
+      end
 
       #
       # Is the object an alias  If so, then resolve it.
@@ -69,8 +76,7 @@ module Gloo
         return obj unless obj.type_display == Gloo::Objs::Alias.typename
         return obj if ref_name&.end_with?( ALIAS_REFERENCE )
 
-        ln = Gloo::Core::Pn.new( engine, obj.value )
-        return ln.resolve
+        return obj.target_pn.resolve
       end
 
       # ---------------------------------------------------------------------
@@ -91,7 +97,10 @@ module Gloo
             'alias. The value of the alias is merely the path-name of ' \
             'the referenced object. Well constructed aliases will ' \
             'redirect to the referenced object through any number of ' \
-            'steps, and relative references will also work in an alias.',
+            'steps. A relative reference works in an alias as it does ' \
+            'in a script, from where it is written: ^ is the container ' \
+            'the alias is in, ^^ the one above that, whatever script is ' \
+            'running. See doc language_syntax, Here.',
           :messages => [
             'resolve — Check to see if the object referenced exists. Sets it to true or false.'
           ],
@@ -110,10 +119,12 @@ module Gloo
               s [string] : a string
               i [integer] : 13
               ln [alias] : a.s
+              near [alias] : ^.s
 
               on_load [script] :
                 show a.ln
                 show a.ln*
+                show a.near
                 put 'a.i' into a.ln*
                 put 7 into a.ln
                 show a.ln

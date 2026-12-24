@@ -19,12 +19,18 @@ module Gloo
 
       attr_reader :src, :elements
 
+      # The alias whose value this path is, or nil: a here reference (^)
+      # is measured from it, not from the running script.
+      attr_reader :written_in
+
       #
       # Set up the object given a source string,
-      # ie: the full path and name.
+      # ie: the full path and name. For a path that's an alias's value,
+      # written_in is the alias.
       #
-      def initialize( engine, src )
+      def initialize( engine, src, written_in = nil )
         @engine = engine
+        @written_in = written_in
         set_to src
       end
 
