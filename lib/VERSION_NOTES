@@ -1,3 +1,10 @@
+7.8 - 2026.12.25
+- ^ in an alias is now measured from where the alias is written, not from the running script.
+- Calling a function that's still running is an error unless it's marked recursive.
+- Parameters left out of a function call keep their stored values instead of causing an error. Too many is still an error.
+- Once an app has started, its log lines go to its own log until gloo quits, including on_stop and on_quit.
+
+
 7.7 - 2026.12.24
  - Adds command history between sessions.
  - Syntax change for show with color, log with level, and other similar.  Parens are only for grouping now.
