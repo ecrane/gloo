@@ -18,7 +18,7 @@ rr [can] :
   ping [script] : run rr.pong
   pong [script] : run rr.ping
 
-  # A function that invokes itself.
+  # A function that invokes itself (and isn't recursive, so it can't).
   f [ƒ] :
     on_invoke [script] : invoke rr.f
 

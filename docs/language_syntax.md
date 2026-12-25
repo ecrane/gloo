@@ -129,7 +129,7 @@ Errors and warnings are logged with where they happened in front of the message:
 What happens after an error:
 
 - The line that failed is abandoned, and the script continues with the next line. A `put` whose value couldn't be worked out leaves its target unchanged (and `it` is `false`).
-- One error is different: runaway recursion. A script that runs itself with no end — directly, through other scripts, or a function that invokes itself — runs scripts inside each other until there's no room left. Gloo stops it with `Could not run app.again: scripts ran 730 deep, one inside another (runaway recursion?).`, located at the deepest script. Rather than abandon only the deepest line (and let every level above carry on), it unwinds the run back to the line that started the recursion — the line that ran the first script that went on to run again — and reports it once. No line after an inner `run` runs, at any level on the way back up. The starting line is abandoned like any failed line, and its script carries on with its next line.
+- One error is different: runaway recursion. A script that runs itself with no end — directly or through other scripts — runs scripts inside each other until there's no room left. Gloo stops it with `Could not run app.again: scripts ran 730 deep, one inside another (runaway recursion?).`, located at the deepest script. Rather than abandon only the deepest line (and let every level above carry on), it unwinds the run back to the line that started the recursion — the line that ran the first script that went on to run again — and reports it once. No line after an inner `run` runs, at any level on the way back up. The starting line is abandoned like any failed line, and its script carries on with its next line.
 - Loading a file keeps going after a syntax error, so every problem in the file is reported at once. An object with an unknown type is created untyped, so anything nested under it still loads where it should. A declaration with no name (`[int] : 3`) is created under a placeholder name, `unnamed_1`, `unnamed_2` and so on. A type missing its closing bracket (`count [int : 3`) is read as if it were closed after the type word.
 - The error runs any `on_error` handler (see Events below).
 
@@ -321,6 +321,32 @@ greet [ƒ] :
 
 The parens must immediately follow the keyword with no space (`invoke(`, not `invoke (`): that's what tells gloo it's a function call.
 
+### Functions That Call Themselves
+
+A function can call itself, directly or through something it runs, if it has a `recursive` child that's true:
+
+```gloo
+math [can] :
+  factorial [ƒ] :
+    recursive [bool] : true
+    params [can] :
+      n [int] :
+    on_invoke [script] :
+      if ^.params.n < 2 then put 1 into ^.result
+      if ^.params.n > 1 then put ^.params.n * ~>( ^^.factorial ( ^.params.n - 1 ) ) into ^.result
+    result [int] :
+```
+
+`invoke math.factorial 5` puts `120` into `it`. Each call runs in a frame: a copy of the function, with its own params and result, so an inner call can't change the outer one's. The frames are there while the function runs, as `math.factorial.frames.1` (the first call), `math.factorial.frames.2` and so on, and errors name them. They're never saved.
+
+- `^` is the frame, so `^.params.n` and `^.result` are the call's own. `^^` is what the function is in, here `math`, just as it reads in the file. `~>( ^ ( ^.params.n - 1 ) )` calls the function again too.
+- A full path means the function itself, not a frame. That's how calls share something, such as a list they all add to; an object outside the function works as well.
+- Each call starts with the values the function itself has, so a param left out has the function's value, not the calling frame's.
+- When the first call ends, its params and result are kept in the function, as they are for any function. That includes the items of an array: read them from the function's `result`. An inner call's array is gone when that call ends, so to gather items from every call, add them to a shared array.
+- Calls can go 100 deep. The next one is an error: `Could not invoke math.factorial: recursion is deeper than 100 calls.`
+
+A function that isn't recursive can't be called while it's still running, since the inner call would overwrite the values the outer one is using: `Could not invoke f: it is already running and is not recursive.` Calling it again once it has finished is fine, as in `~>( f 1 ) + ~>( f 2 )`.
+
 ## Gloo System Objects
 
 The gloo system objects are virtual objects. That is, they can be accessed like other objects, but the values are set by the system. The values cannot be updated. The other difference is that the virtual objects do not show up in the object heap.
@@ -423,6 +449,8 @@ report [can] :
     do [script] : show ^.word
   on_load [script] : tell report.for to run
 ```
+
+In a recursive function, each call runs in a copy of the function (see Function Calls, Functions That Call Themselves). There `^` stays in the copy, and going up from it, with `^^` or `^[type]`, leads to what the function itself is in. So the function reads the same whichever call is running.
 
 The same goes for a path put into an alias while a script runs: `put '^.words' into ^.source*` stores the text `^.words`, and it's measured from the alias, not the script.
 

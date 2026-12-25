@@ -131,7 +131,7 @@ class RunnerTest < BaseEngineTest
   def test_a_function_invoking_itself_is_caught
     errors = capture_errors { run_runaway 'invoke rr.f' }
     assert_equal 1, errors.size
-    assert_includes errors.first, 'runaway recursion'
+    assert_includes errors.first, 'Could not invoke rr.f: it is already running and is not recursive.'
   end
 
   # Every run stack is empty again afterwards.

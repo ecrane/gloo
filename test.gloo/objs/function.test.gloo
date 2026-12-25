@@ -72,3 +72,88 @@ tests.objs.function [can] :
       tell ^^.boom to invoke
       eval ^^.after_ran = true
       assert "expected after_invoke to run even after on_invoke failed"
+
+  factorial [ƒ] :
+    recursive [bool] : true
+    params [can] :
+      n [int] :
+    on_invoke [script] :
+      if ^.params.n < 2 then put 1 into ^.result
+      if ^.params.n > 1 then put ^.params.n * ~>( ^^.factorial ( ^.params.n - 1 ) ) into ^.result
+    result [int] :
+
+  recursive_function [test] :
+    description [string] : each call of a recursive function has its own params and result.
+    on_test [script] :
+      invoke ^^.factorial 5
+      eval it = 120
+      assert "expected 5 factorial to be 120"
+      eval ^^.factorial.params.n = 5
+      assert "expected the first call's param to be kept"
+      check ^^.factorial for contains?
+      assert "expected the function to have its children"
+      exists? tests.objs.function.factorial.frames
+      refute "expected no frames once it has finished"
+
+  tree [can] :
+    a [can] :
+      b [can] :
+        c [can] :
+      d [can] :
+    e [can] :
+
+  visited [string] :
+
+  # Visit everything in a container. The loop is in the frame, so each
+  # call goes on with its own when the calls inside it are done.
+  walk [ƒ] :
+    recursive [bool] : true
+    params [can] :
+      path [string] :
+    on_invoke [script] :
+      put ^.params.path into ^.kids.in*
+      run ^.kids
+    kids [each] :
+      child [alias] :
+      in [alias] :
+      do [script] :
+        put tests.objs.function.visited + ' ' + ^.child* into tests.objs.function.visited
+        invoke ^^^.walk ^.child*
+
+  recursive_tree_walk [test] :
+    description [string] : a recursive function with a loop walks a whole tree, in order.
+    on_test [script] :
+      put '' into ^^.visited
+      invoke ^^.walk 'tests.objs.function.tree'
+      tell ^^.visited to gsub 'tests.objs.function.tree.' ''
+      eval ^^.visited = ' a a.b a.b.c a.d e'
+      assert "expected every container, each before what's in it"
+
+  endless [ƒ] :
+    recursive [bool] : true
+    on_invoke [script] : invoke ^^.endless
+    result [int] :
+
+  recursion_too_deep [test] :
+    description [string] : a recursive function that never stops is an error, and the script carries on.
+    expect_errors [bool] : true
+    on_test [script] :
+      invoke ^^.endless
+      exists? tests.objs.function.endless.frames
+      refute "expected no frames after the error"
+
+  reenter [ƒ] :
+    on_invoke [script] :
+      put 'before' into ^.result
+      invoke ^^.reenter
+    result [string] :
+
+  not_recursive_cannot_reenter [test] :
+    description [string] : a function that isn't recursive can't be invoked while it's running.
+    expect_errors [bool] : true
+    on_test [script] :
+      invoke ^^.reenter
+      eval it = false
+      assert "expected it to be false"
+      eval ^^.reenter.result = 'before'
+      assert "expected the first call to have run"

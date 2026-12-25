@@ -47,7 +47,7 @@ tests.lang.runaway_recursion [can] :
       assert "expected ^.mark to be found and set after the runaway"
 
   a_function_invoking_itself [test] :
-    description [string] : A function that invokes itself is stopped the same way.
+    description [string] : A function that isn't recursive can't invoke itself.
     expect_errors [bool] : true
     on_test [script] :
       invoke ^^.f
