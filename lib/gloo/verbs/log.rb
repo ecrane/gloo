@@ -65,13 +65,12 @@ module Gloo
 
       #
       # The code of the app whose own files a log statement writes to:
-      # the running app's, once an app object has started. Nil before
-      # that, so lines logged while the app loads go to gloo's files.
+      # the running app's, once an app object has started, until gloo
+      # quits. Nil before that, so lines logged while the app loads go
+      # to gloo's files.
       #
       def app_code
-        return nil unless @engine.app_running?
-
-        return @engine.running_app.code
+        return @engine.running_app.log_code
       end
 
       # 
@@ -135,14 +134,15 @@ module Gloo
               'it (syntax error). The message is still logged, at debug.'
           ],
           :notes => "Use `log clear` from the CLI to clear out both the " \
-            "standard log and the error log. In a running app with a " \
-            "code, it clears the app's own two files instead, and " \
+            "standard log and the error log. Once an app with a code " \
+            "has started, it clears the app's own two files instead, and " \
             "leaves gloo's alone.\n\n" \
             "> log clear\n\n" \
             "Once an app object (a gloo-cli shell, for one) has started, " \
             "log writes to the app's own files, named by its code: " \
             "{code}.log, and {code}.error.log for warnings and errors, " \
-            "next to gloo's. Everything else gloo logs, and anything " \
+            "next to gloo's, until gloo quits (on_stop and on_quit " \
+            "included). Everything else gloo logs, and anything " \
             "logged before the app starts, stays in gloo.log and " \
             "error.log. A log with no level is debug, so like gloo's own " \
             "debug lines it's written only when the debug setting is on; " \

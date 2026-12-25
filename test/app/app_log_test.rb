@@ -64,11 +64,49 @@ class AppLogTest < BaseEngineTest
     assert_includes read( 'gloo.log' ), 'no code'
   end
 
-  def test_after_the_app_ends_log_writes_to_gloos_file
+  def test_after_the_app_ends_log_still_writes_to_the_apps_file
     start_app( 'svt' )
     @engine.stop_running_app
     @engine.parser.run "log 'after' as info"
-    assert_includes read( 'gloo.log' ), 'after'
+    @engine.stop_running_app
+    @engine.parser.run "log 'later' as info"
+    assert_includes read( 'svt.log' ), 'after'
+    assert_includes read( 'svt.log' ), 'later'
+    refute_includes read( 'gloo.log' ), 'after'
+  end
+
+  def test_on_quit_logs_to_the_apps_file
+    @engine.parser.run 'create on_quit as script : "log \'app quit\' as info"'
+    start_app( 'svt' )
+    @engine.quit
+    assert_includes read( 'svt.log' ), 'app quit'
+    refute_includes read( 'gloo.log' ), 'app quit'
+    assert_includes read( 'gloo.log' ), 'Gloo engine is quitting'
+  end
+
+  def test_what_an_app_logs_as_it_stops_is_in_its_file
+    start_app( 'svt' )
+    engine = @engine
+    @engine.running_app.obj.define_singleton_method( :stop ) { engine.parser.run "log 'on stop' as info" }
+    @engine.stop_running_app
+    assert_includes read( 'svt.log' ), 'on stop'
+  end
+
+  def test_the_next_app_has_its_own_log
+    start_app( 'svt' )
+    @engine.stop_running_app
+    @engine.heap.unload @engine.heap.root.find_child( 'app' )
+    start_app( 'other' )
+    @engine.parser.run "log 'second' as info"
+    assert_includes read( 'other.log' ), 'second'
+    refute_includes read( 'svt.log' ), 'second' if File.exist?( path( 'svt.log' ) )
+  end
+
+  def test_starting_over_logs_to_gloos_file_again
+    start_app( 'svt' )
+    @engine.reset_state
+    @engine.parser.run "log 'loading again' as info"
+    assert_includes read( 'gloo.log' ), 'loading again'
   end
 
   def test_the_code_comes_from_the_app_folder_when_blank

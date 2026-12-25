@@ -22,20 +22,22 @@ module Gloo
       attr_reader :obj, :db_time
 
       #
-      # The interpreter as the running app: no app object.
+      # The interpreter as the running app: no app object. log_code is
+      # the code of the app that ran before it, if one did.
       #
-      def self.interpreter( engine )
-        return new( nil, engine )
+      def self.interpreter( engine, log_code = nil )
+        return new( nil, engine, log_code )
       end
 
       #
       # Set up the running app for the given object, or for the
       # interpreter when there's none.
       #
-      def initialize( obj, engine )
+      def initialize( obj, engine, log_code = nil )
         @engine = engine
         @log = @engine.log
         @obj = obj
+        @log_code = log_code
 
         # Does the app object want to hear about value changes? Asked
         # once here, so each change costs one check.
@@ -80,6 +82,17 @@ module Gloo
         return @obj.app_code if @obj.respond_to?( :app_code )
 
         return Gloo::Core::AppObj.folder_code( @engine )
+      end
+
+      #
+      # The code of the app whose own files log statements write to: the
+      # app object's, from when it starts until gloo quits. Once it has
+      # stopped, the interpreter keeps its code, so what the app logs as
+      # it stops (on_stop, on_quit) is in its own files too. Nil when no
+      # app has started: those lines go to gloo's files.
+      #
+      def log_code
+        return app? ? code : @log_code
       end
 
       #

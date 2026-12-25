@@ -124,6 +124,8 @@ module Gloo
       #
       def reset_state
         stop_running_app
+        # Starting over: no app has started yet (see RunningApp#log_code).
+        @running_app = Gloo::App::RunningApp.interpreter( self )
 
         # No timer from before goes off after.
         @clock.clear
@@ -518,7 +520,7 @@ module Gloo
       #
       def stop_running_app
         app = @running_app
-        @running_app = Gloo::App::RunningApp.interpreter( self )
+        @running_app = Gloo::App::RunningApp.interpreter( self, app&.log_code )
         app&.stop
       end
 

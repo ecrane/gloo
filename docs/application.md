@@ -395,7 +395,7 @@ tail -f ~/gloo/logs/error.log
 
 ### An App's Own Logs
 
-An app can have its own log files, for **its own `log` statements**. Once an app object (a gloo-cli `shell`, for one) has started, `log` writes to `{code}.log`, and warnings and errors to `{code}.error.log` too, in the same folder as gloo's. The code is the app object's `code` child, or the app's folder name when that's blank (see The Running App and Timers).
+An app can have its own log files, for **its own `log` statements**. Once an app object (a gloo-cli `shell`, for one) has started, `log` writes to `{code}.log`, and warnings and errors to `{code}.error.log` too, in the same folder as gloo's. The code is the app object's `code` child, or the app's folder name when that's blank (see The Running App and Timers). It goes on until gloo quits: what an app logs in `on_stop` or `on_quit`, after the app object has stopped, is in the app's files too.
 
 | Written by | Messages | Errors and warnings |
 | - | - | - |
@@ -404,7 +404,7 @@ An app can have its own log files, for **its own `log` statements**. Once an app
 
 Everything else stays in gloo's files: errors gloo reports (a line that fails, a `throw`), and anything logged before the app object starts, such as `log` lines in `start.gloo` while it loads the app's files. An app with no code (a script run without `--app`, with no `code` child) logs to gloo's files too.
 
-An app's warnings and errors show on the console and count in a test run's summary just as gloo's do, and debug lines need the `debug` setting, as gloo's do. A `log` with no level is a debug line, so to always write a line give it a level: `log 'tea started' as info`. `log clear` in a running app clears only the app's own files; gloo's are left alone.
+An app's warnings and errors show on the console and count in a test run's summary just as gloo's do, and debug lines need the `debug` setting, as gloo's do. A `log` with no level is a debug line, so to always write a line give it a level: `log 'tea started' as info`. `log clear` once an app has started clears only the app's own files; gloo's are left alone.
 
 ```shell
 tail -f ~/gloo/logs/svt.log
