@@ -466,4 +466,25 @@ This shows `0`, `1`, then `after the loop`.
 
 `break loop` is only valid directly in a loop's `do` script. In nested loops, a `break loop` in the inner loop's `do` ends only the inner loop. Anywhere else — a script the `do` script runs (with `run`, or a function it invokes), a loop's `on_group_start` or `on_group_end`, or a script that isn't in a loop — it's an error (`Could not break loop: not in a loop.`) and nothing stops. To end a loop from a helper, have the helper set a flag and check it in the `do` script. An `each` with `group_by` still runs `on_group_end` for the group that was open when the loop ended.
 
-See also: Break.
+`return` with a value also ends the whole loop, with the value in `it`: use it to look for something and stop when it's found. The script that ran the loop carries on.
+
+```gloo
+find [can] :
+  names [can] :
+    first [string] : Ann
+    second [string] : Bob
+    third [string] : Cy
+  on_load [script] :
+    tell find.first_b to run
+    show it
+  first_b [each] :
+    child [alias] :
+    in [alias] : find.names
+    do [script] :
+      check ^.child for starts_with? 'B'
+      if it then return ^.child
+```
+
+This shows `Bob`. With nothing found, no `return` runs, and `it` has whatever the last pass left there. `return` with no value is the same as `break`.
+
+See also: Break, Return.

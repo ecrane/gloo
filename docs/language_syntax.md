@@ -295,6 +295,16 @@ functions [can] :
     result [int] :
 ```
 
+`return` does both at once: it puts a value into the function's `result` and ends `on_invoke` (`after_invoke` still runs). So `add` could say `return ^.params.x + ^.params.y`, and a function can stop as soon as it knows the answer:
+
+```gloo
+  on_invoke [script] :
+    if ^.params.y = 0 then return 0
+    return ^.params.x / ^.params.y
+```
+
+A script that `on_invoke` runs is a script of its own: a `return` there ends only that script, with the value in `it`.
+
 A param is a literal, an object, or an expression in parentheses, which is worked out and passed as one value:
 
 ```gloo
@@ -479,6 +489,7 @@ See also: Pathname.
 - **A question** (`check x for exists?`, `contains?`, `starts_with?`, …) puts its answer in `it`.
 - **A command or message that works out a value** puts that value in `it` (`eval`, `put`, `show 3 + 4`) — even if it also stores it somewhere, in the object's own value (`trim`, `sub`, `format_for_html`) or in a child (`run` on an `erb`, `http_get` or `system` object also sets its `result`).
 - **A message that puts its result into a destination you name** puts its status in `it`: `true` when it worked, `false` when it didn't. With no destination, the result itself goes in `it`. So `tell f to read text` puts the file's contents in `text` and `true` in `it`, while `tell f to read` puts the contents in `it`. The same goes for json `parse dst` and string `split_list delim dst`.
+- **`return {value}`** puts the value in `it`, and ends the script.
 - **A pure action** — `list`, a bare `show`, deleting, opening a file — leaves `it` alone, so a value in `it` survives it. Running a script or a loop doesn't set `it` either, though the commands inside it do.
 - **When something goes wrong** in a question or a command that would set `it`, the problem is reported and `it` is `false`. The same goes for a message that never gets to run — the object doesn't exist, or doesn't take that message — including `run` itself: `it` is `false`, so no stale value from an earlier line is left behind.
 

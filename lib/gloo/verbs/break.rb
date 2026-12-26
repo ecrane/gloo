@@ -56,25 +56,12 @@ module Gloo
       #
       def break_loop
         script = @engine.exec_env.running_script
-        unless loop_do?( script&.obj )
+        unless script&.loop_do?
           @engine.err NOT_IN_A_LOOP
           return
         end
 
         script.break_out( loop: true )
-      end
-
-      #
-      # Is the object the do script of a loop (a repeat, an each or an
-      # until)?
-      #
-      def loop_do?( obj )
-        parent = obj&.parent
-        return false unless parent.is_a?( Gloo::Objs::Repeat ) ||
-                            parent.is_a?( Gloo::Objs::Each ) ||
-                            parent.is_a?( Gloo::Objs::Until )
-
-        return parent.find_child( Gloo::Objs::Each::DO ).equal?( obj )
       end
 
       #

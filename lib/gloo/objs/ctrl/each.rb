@@ -55,6 +55,14 @@ module Gloo
         return o.respond_to?( :broke_loop? ) && o.broke_loop?
       end
 
+      #
+      # Did a return with a value end the do script's last run?
+      #
+      def do_returned?
+        o = find_child DO
+        return o.respond_to?( :returned? ) && o.returned?
+      end
+
 
       # ---------------------------------------------------------------------
       #    Children

@@ -1,0 +1,69 @@
+#
+# Return verb tests
+#
+
+tests.verbs.return [can] :
+
+  # The first name that starts with a letter, or none.
+  names [can] :
+    first [string] : Ann
+    second [string] : Bob
+    third [string] : Bea
+
+  half [ƒ] :
+    params [can] :
+      n [int] :
+    on_invoke [script] :
+      if ^.params.n = 0 then return 0
+      return ^.params.n / 2
+      put 99 into ^.result
+    result [int] :
+
+  problem [script] :
+    return 'The order is empty.'
+    eval 'not this'
+
+  first_b [each] :
+    child [alias] :
+    in [alias] : tests.verbs.return.names
+    do [script] :
+      check ^.child for starts_with? 'B'
+      if it then return ^.child
+
+  list_result [ƒ] :
+    on_invoke [script] : return 5
+    result [array] :
+
+  in_a_function [test] :
+    description [string] : return puts the value in result and ends the function
+    on_test [script] :
+      invoke tests.verbs.return.half 8
+      eval it = 4
+      assert "expected half of 8"
+      eval tests.verbs.return.half.result = 4
+      assert "expected it in result"
+      eval ~>( tests.verbs.return.half 0 ) = 0
+      assert "expected the early return"
+
+  in_a_script [test] :
+    description [string] : return puts the value in it and ends the script
+    on_test [script] :
+      run tests.verbs.return.problem
+      eval it = 'The order is empty.'
+      assert "expected the returned text"
+
+  in_a_loop [test] :
+    description [string] : return with a value ends the loop
+    found [string] :
+    on_test [script] :
+      tell tests.verbs.return.first_b to run
+      put it into ^.found
+      check ^.found for substring? 'Bob'
+      assert "expected the first match"
+
+  into_a_list [test] :
+    description [string] : a result that holds items can't take a value
+    expect_errors [bool] : true
+    on_test [script] :
+      invoke tests.verbs.return.list_result
+      refute "expected it to be false"

@@ -36,6 +36,7 @@ A statement starts with a verb (see Verbs for a tour of the common ones).
 | `quit` | `q` | Quit gloo |
 | `redirect` | `go` | Go to another script or page instead of carrying on |
 | `reload` | `r!` | Reload every loaded file to its saved state |
+| `return` | — | End the running script with an answer: into a function's `result`, or `it` |
 | `run` | `r` | Run a script or another runnable object |
 | `save` | `sv` | Save an object to its file, or to a given file |
 | `show` | `print` | Show a value, a literal or the result of an expression |

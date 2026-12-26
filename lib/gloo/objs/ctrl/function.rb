@@ -357,7 +357,7 @@ module Gloo
             'after_invoke (optional script) — Script to run after the function has been invoked and before the value is returned. Can be used to clean up and reset the object state: what it does to it or ^.result doesn\'t change what the caller gets.',
             'params (container) — The collection of parameters to the function. The values passed in fill its children in order, by position: the first value goes into the first child, whatever its name. A parameter with no value passed in keeps the value it has: as written, or as left by the last call. To always start from the same default, put it back in after_invoke.',
             'recursive (optional boolean) — Can the function be invoked again before it has finished, by itself or by something it runs? When true, each call runs in a copy of the function (its frame), with its own params and result: ^ is the frame, ^^ what the function is in, and a full path to the function means the function itself, shared by every call. When the first call ends, its params and result are kept in the function. Up to 100 calls deep. Without it, a second call while the first is running is an error.',
-            'result — The result of the function to return to the caller. Any type: [int] for a number, [string] for text, and so on.'
+            'result — The result of the function to return to the caller. Any type: [int] for a number, [string] for text, and so on. In on_invoke, return {value} puts the value here and ends the function.'
           ],
           :messages => [
             'invoke — Invoke the function, set it and return the result. The function result is put into it as well as being returned to the caller. If on_invoke hits an error, there is no result: it is false, and after_invoke still runs.'
@@ -397,7 +397,7 @@ module Gloo
               #
               add [ƒ] :
                 on_invoke [script] :
-                  put ^.params.x and ^.params.y into ^.result
+                  return ^.params.x + ^.params.y
                 params [container] :
                   x [int] :
                   y [int] :

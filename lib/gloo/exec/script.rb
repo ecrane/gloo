@@ -17,6 +17,7 @@ module Gloo
         @obj = obj
         @break_out = false
         @break_loop = false
+        @returned = false
         @line = 0
       end
 
@@ -38,6 +39,44 @@ module Gloo
           # Also when something unwinds the run (runaway recursion).
           @engine.exec_env.pop_script
         end
+      end
+
+      #
+      # End the script with an answer (return with a value). The answer
+      # itself is in it. In a loop's do script, the loop ends too.
+      #
+      def return_out
+        @returned = true
+        break_out( loop: loop_do? )
+      end
+
+      #
+      # Did a return with a value end this script?
+      #
+      def returned?
+        return @returned
+      end
+
+      #
+      # Is this the do script of a loop (a repeat, an each or an until)?
+      #
+      def loop_do?
+        parent = @obj&.parent
+        return false unless parent.is_a?( Gloo::Objs::Repeat ) ||
+                            parent.is_a?( Gloo::Objs::Each ) ||
+                            parent.is_a?( Gloo::Objs::Until )
+
+        return parent.find_child( Gloo::Objs::Each::DO ).equal?( @obj )
+      end
+
+      #
+      # The function whose on_invoke this is, or nil.
+      #
+      def invoked_function
+        parent = @obj&.parent
+        return nil unless parent.is_a?( Gloo::Objs::Function )
+
+        return parent.find_child( Gloo::Objs::Function::ON_INVOKE ).equal?( @obj ) ? parent : nil
       end
 
       #

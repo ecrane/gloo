@@ -129,6 +129,16 @@ module Gloo
         s = Gloo::Exec::Script.new( @engine, self )
         s.run
         @broke_loop = s.broke_loop?
+        @returned = s.returned?
+      end
+
+      #
+      # Did a return with a value end this script's last run? Its answer
+      # is then in it, so what ran it can tell an answer from whatever
+      # its lines left there.
+      #
+      def returned?
+        return @returned == true
       end
 
       #
@@ -158,7 +168,8 @@ module Gloo
             'the file is saved.',
           :messages => [
             'run — Run the script. The script can be run by telling the ' \
-              'object to run, or via the run verb.'
+              'object to run, or via the run verb. A script can answer ' \
+              'with return, which puts a value in it and ends the script.'
           ],
           :examples => <<~EXAMPLES.strip
             script [can] :

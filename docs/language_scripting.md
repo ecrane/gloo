@@ -49,6 +49,22 @@ total [can] :
 
 This shows `true`. Running a script doesn't set `it` itself, but its commands do, so a script whose last command works out a value leaves that value in `it` — the one-line `over_100` is a question you can run. This is how an `until` loop's `done` script gives its answer (see Iterators, Until).
 
+`return` makes the answer explicit: it puts a value in `it` and ends the script, so the lines after it don't run.
+
+```gloo
+order [can] :
+  total [int] : 0
+  problem [script] :
+    if ^.total = 0 then return 'The order is empty.'
+    if ^.total > 500 then return 'The order is too big.'
+    return ''
+  on_load [script] :
+    run ^.problem
+    show it
+```
+
+This shows `The order is empty.` `return` ends only the script it's in: a script that ran it carries on. In a function it gives the function's result (see Function Calls), and in a loop's `do` it ends the loop (see Iterators). With no value, it's the same as `break`.
+
 ## Multi-Line Values: BEGIN and END
 
 A value that takes more than one line, such as a block of text, a template or a JSON document, is written as a `BEGIN` … `END` block. End the declaration with `BEGIN` where the value would go, put the value on the lines below, and end it with a line that is just `END`:

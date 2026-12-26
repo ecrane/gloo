@@ -114,6 +114,7 @@ module Gloo
           first_time = true
         end
 
+        ended = false
         o = Gloo::Objs::Alias.resolve_alias( @engine, o )
         o.children.each do |child|
           new_group = false
@@ -134,11 +135,15 @@ module Gloo
           set_child child
           # The new group's start runs once child is its first child.
           run_on_group_start if new_group
-          break if @iterator_obj.run_do
+          ended = @iterator_obj.run_do
+          break if ended
         end
 
         if group_mode && !first_time
+          answer = @engine.heap.it.value
           run_on_group_end
+          # A return in do ended the loop: its answer stays in it.
+          @engine.heap.it.set_to( answer ) if ended && @iterator_obj.do_returned?
         end
       end
 
