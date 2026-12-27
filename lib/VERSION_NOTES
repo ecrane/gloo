@@ -1,3 +1,11 @@
+7.9 - 2026.12.27
+- Adds logical operators: and, or, not. No parentheses are needed around comparisons, and the right side isn't worked out once the answer is known.
+- After true or false, and now asks whether both are true instead of joining. After anything else it still joins. Use + to join text onto true or false.
+- Adds the return verb: ends a script with an answer. In a function it goes into result; in any other script, into it.
+- Bug fix for math with a number and true or false (5 + true), which crashed with a ruby error.
+- Internal change for gloo-desktop: a library can ask if a command was typed at the prompt.
+
+
 7.8 - 2026.12.25
 - ^ in an alias is now measured from where the alias is written, not from the running script.
 - Calling a function that's still running is an error unless it's marked recursive.
