@@ -200,6 +200,23 @@ class EngineTest < BaseTest
   end
 
   #
+  # Only a command typed at the prompt counts, and only while it runs.
+  #
+  def test_at_prompt_while_a_typed_command_runs
+    o = Gloo::App::Engine.new( default_context )
+    o.start
+    seen = []
+    o.parser.stub :run, ->( _cmd ) { seen << o.at_prompt? } do
+      o.process_cmd 'show 1'
+      o.last_cmd = 'show 2'
+      o.run_typed_cmd
+    end
+
+    assert_equal [ false, true ], seen
+    refute o.at_prompt?
+  end
+
+  #
   # App mode's extra CLI parameter is meant for the app's own command
   # handling (a [shell] object's one-shot command) - it must not also
   # be attempted as a file load.

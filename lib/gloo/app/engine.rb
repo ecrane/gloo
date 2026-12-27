@@ -336,12 +336,30 @@ module Gloo
           # is kept too.
           save_to_history( @last_cmd )
 
-          run_interruptible { process_cmd }
+          run_interruptible { run_typed_cmd }
 
           # Work that came due while the command ran (merged ticks),
           # unless the command was quit.
           run_queued if @running
         end
+      end
+
+      #
+      # Run the command typed at the gloo > prompt.
+      #
+      def run_typed_cmd
+        @at_prompt = true
+        process_cmd
+      ensure
+        @at_prompt = false
+      end
+
+      #
+      # Is a command typed at the gloo > prompt running? Not one from a
+      # file, or from Ruby (process_cmd).
+      #
+      def at_prompt?
+        return @at_prompt == true
       end
 
       #
