@@ -8,7 +8,7 @@ Gloo operators can be used to do basic math and to compare values.
 - Grouping
 - Joining Values
 - Comparison Operators
-- No Logical Operators
+- Logical Operators
 - Example
 
 ## Math Operators
@@ -32,7 +32,7 @@ Integers can be as large as needed: `123456789012345678901234567890 * 10` is exa
 
 `-`, `*` and `/` use text as a number: `10 - '4'` is `6` and `'7.0' / 2` is `3.5`. Text that isn't a number is used as 0, with a warning (`'a' is not a number; using 0.`); blank text is 0 without one. `+` is different: with text it joins (see Joining Values).
 
-An expression is worked out strictly left to right. There's no precedence, so `2 + 3 * 4` is `20` (`2 + 3` first, then `* 4`), not `14`. To work out one part first, put it in parentheses (see Grouping).
+An expression is worked out strictly left to right. Math has no precedence, so `2 + 3 * 4` is `20` (`2 + 3` first, then `* 4`), not `14`. To work out one part first, put it in parentheses (see Grouping). The one exception is `and`, `or` and `not` (see Logical Operators).
 
 ## Grouping
 
@@ -64,7 +64,7 @@ Parentheses inside quotes are text: `show 'a (b)'` shows `a (b)`. A parenthesis 
 > put VPM_ROOT and 'Tasks/' and file_name into path
 ```
 
-`and` is exactly `+`, so it joins text and adds numbers: `'a' and 'b'` is `ab`, and `3 and 4` is `7`. It is never a logical (boolean) and (see No Logical Operators). Because it's an operator, `and` is never looked up as an object, even if one by that name exists.
+Used this way, `and` is exactly `+`, so it joins text and adds numbers: `'a' and 'b'` is `ab`, and `3 and 4` is `7`. After `true` or `false`, it asks a question instead: are both true? (See Logical Operators.) Because it's an operator, `and` is never looked up as an object, even if one by that name exists.
 
 Joining and math both work left to right, so a label in front of a sum is joined before the sum is worked out. `show 'total: ' 2 + 3 * 4` joins `'total: '` and `2` first, then `3` (giving `total: 23`), then tries to multiply that text by `4`: it warns `'total: 23' is not a number; using 0.` and shows `0`. Group the math:
 
@@ -96,24 +96,36 @@ These are the gloo comparison operators:
 <=  less than or equal to
 ```
 
-## No Logical Operators
+## Logical Operators
 
-Gloo has no logical operators: no `or`, no `not`, and `and` joins (see Joining Values). To ask whether two things are both true, work out one answer, keep it in a `[bool]`, and use it in the second:
+To ask several things at once, join the questions with these words:
 
-```gloo
-both [can] :
-  a [int] : 2
-  b [int] : 3
-  ok [bool] :
-  on_load [script] :
-    put ^.a > 1 into ^.ok
-    if ^.ok then put ^.b > 1 into ^.ok
-    if ^.ok then show 'both'
+```
+and   are both true?
+or    is either one true?
+not   turns around what follows it
 ```
 
-For either one, start from the first answer and check the second only when it's false (`unless ^.ok then put ^.b > 1 into ^.ok`). To turn an answer around, send the `[bool]` its `not` message: `tell ^.ok to not`.
+```
+> if a > 1 and b > 1 then show 'both'
+> if name = '' or name = 'none' then show 'no name'
+> if not loaded then run load
+> put count > 0 and not done into can_add
+```
 
-An `if` runs one command. To do several when a condition is true, put them in a script and run it: `if ^.ok then run ^.on_both`.
+The answer is always `true` or `false`. Each side counts as true or false by the same rule as a condition (see Language, Syntax, What Counts as True), so text such as `'abc'` is false, with a warning. `or` doesn't give a default: `name or 'none'` is `true` or `false`, never the name.
+
+**No parentheses needed.** The right side of `and` or `or` is everything up to the next `and` or `or`, and `not` turns around everything up to there too. So `a > 1 and b > 1` asks what it seems to, and `not a = b` is `not ( a = b )`. This is the one exception to working strictly left to right.
+
+**`and` and `or` are equal**, and work left to right: `a or b and c` is `( a or b ) and c`. (In many languages `and` goes first.) To group them another way, use parentheses: `a or ( b and c )`.
+
+**They stop once the answer is known.** If the left side of `and` is false, or of `or` is true, the right side isn't worked out. So `n != 0 and 10 / n > 2` never divides by zero, and a mistake on the right side isn't reported until that side is needed.
+
+**`and` has two jobs.** After `true` or `false` (a comparison, a `[bool]`, or `it` after a question) it's the logical one. After anything else, it joins (see Joining Values). To join text onto true or false, use `+` or no operator: `show done ' <- done?'`.
+
+As parameters of a function or message, put them in a group, like any operator: `~>( f ( a or b ) )`. These words are never looked up as objects, even if one by that name exists.
+
+An `if` runs one command. To do several when a condition is true, put them in a script and run it: `if ok then run on_both`.
 
 ## Example
 

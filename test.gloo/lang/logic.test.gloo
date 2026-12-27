@@ -1,0 +1,152 @@
+#
+# Gloo System tests: the logical words (and, or, not).
+#
+
+tests.lang.logic [can] :
+
+  yes [bool] : true
+  no [bool] : false
+  n [int] : 5
+  zero [int] : 0
+  name [string] : Ann
+  out [string] :
+
+  # Counts how often it's asked, and says yes.
+  asked [int] : 0
+  ask [ƒ] :
+    on_invoke [script] :
+      tell tests.lang.logic.asked to inc
+      return true
+    result [bool] :
+
+  # Answers with a logical expression.
+  between [ƒ] :
+    params [can] :
+      x [int] :
+    on_invoke [script] :
+      return ^.params.x > 1 and ^.params.x < 9
+    result [bool] :
+
+  # Counts up to 4: done asks two things.
+  count_up [until] :
+    index [int] : 0
+    do [script] :
+      put ^.index into tests.lang.logic.out
+    done [script] :
+      eval ^.index = 4 or ^.index > 50
+
+  both [test] :
+    description [string] : and is true only when both sides are.
+    on_test [script] :
+      eval ^^.yes and ^^.yes
+      assert "yes and yes"
+      eval ^^.yes and ^^.no
+      refute "yes and no"
+
+  either [test] :
+    description [string] : or is true when either side is.
+    on_test [script] :
+      eval ^^.no or ^^.yes
+      assert "no or yes"
+      eval ^^.no or ^^.no
+      refute "no or no"
+
+  turned_around [test] :
+    description [string] : not turns around everything up to the next word.
+    on_test [script] :
+      eval not ^^.no
+      assert "not no"
+      eval not ^^.n = 5
+      refute "not n = 5"
+      eval not ^^.n = 5 or ^^.yes
+      assert "not n = 5 or yes"
+
+  comparisons [test] :
+    description [string] : Comparisons need no parentheses.
+    on_test [script] :
+      eval ^^.n > 1 and ^^.n < 9
+      assert "n > 1 and n < 9"
+      eval ^^.n > 9 or ^^.name = 'Ann'
+      assert "n > 9 or name = 'Ann'"
+
+  left_to_right [test] :
+    description [string] : and and or are equal, unless grouped.
+    on_test [script] :
+      eval ^^.yes or ^^.yes and ^^.no
+      refute "yes or yes and no is ( yes or yes ) and no"
+      eval ^^.yes or ( ^^.yes and ^^.no )
+      assert "yes or ( yes and no )"
+
+  conditions [test] :
+    description [string] : if and unless take them, with else.
+    on_test [script] :
+      put '' into ^^.out
+      if ^^.n > 1 and ^^.no then put 'then' into ^^.out else put 'else' into ^^.out
+      eval ^^.out = 'else'
+      assert "if with and ran its else"
+      unless ^^.no or ^^.n = 9 do put 'done' into ^^.out
+      eval ^^.out = 'done'
+      assert "unless with or ran its command"
+
+  after_a_question [test] :
+    description [string] : it, after a question, can be on either side.
+    on_test [script] :
+      check ^^.name for blank?
+      eval not it and ^^.n > 1
+      assert "not it and n > 1"
+      check ^^.name for starts_with? 'A'
+      eval ^^.n > 1 and it
+      assert "n > 1 and it"
+
+  stops_early [test] :
+    description [string] : The right side isn't worked out once the answer is known.
+    on_test [script] :
+      put 0 into ^^.asked
+      eval ^^.no and ~>( tests.lang.logic.ask )
+      eval ^^.yes or ~>( tests.lang.logic.ask )
+      eval ^^.asked = 0
+      assert "the function wasn't asked"
+      eval ^^.yes and ~>( tests.lang.logic.ask )
+      eval ^^.asked = 1
+      assert "the function was asked once"
+      eval ^^.zero != 0 and 10 / ^^.zero > 2
+      refute "no division by zero"
+
+  in_a_function [test] :
+    description [string] : A function can return one, and take one in a group.
+    on_test [script] :
+      eval ~>( tests.lang.logic.between 5 )
+      assert "5 is between"
+      eval ~>( tests.lang.logic.between 12 )
+      refute "12 is not"
+
+  in_until [test] :
+    description [string] : An until loop's done can ask two things.
+    on_test [script] :
+      tell ^^.count_up to run
+      eval ^^.out = '3' or ^^.out = '4'
+      assert "stopped at 4"
+
+  and_still_joins [test] :
+    description [string] : After anything but true or false, and joins.
+    on_test [script] :
+      put ^^.name and ' is ' and ^^.yes into ^^.out
+      eval ^^.out = 'Ann is true'
+      assert "joined text, then true"
+      put ^^.yes + ' it is' into ^^.out
+      eval ^^.out = 'true it is'
+      assert "+ joins text onto true"
+
+  not_a_bool [test] :
+    description [string] : Text that's neither true nor false is false, with a warning.
+    expect_errors [bool] : true
+    on_test [script] :
+      eval ^^.yes and ^^.name
+      refute "yes and 'Ann'"
+
+  number_and_bool [test] :
+    description [string] : A number and true is an error, not a Ruby one.
+    expect_errors [bool] : true
+    on_test [script] :
+      eval ^^.n and ^^.yes
+      refute "5 and true"

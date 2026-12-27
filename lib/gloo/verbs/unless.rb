@@ -144,9 +144,9 @@ module Gloo
             'doc language_syntax, What Counts as True. A condition that ' \
             'reports an error abandons the line: neither command runs. ' \
             'The command is one command; to do several, put them in a ' \
-            'script and run it (if x then run ^.steps). There are no ' \
-            'logical operators (and joins, like +); see doc operators, ' \
-            'No Logical Operators.',
+            'script and run it (if x then run ^.steps). To ask several ' \
+            'things at once, use and, or and not (if a > 1 and b > 1 ' \
+            'then …); see doc operators, Logical Operators.',
           :examples => <<~EXAMPLES.strip
             #
             # Unless statement example

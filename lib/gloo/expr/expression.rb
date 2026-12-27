@@ -13,6 +13,9 @@ module Gloo
       OPEN_PAREN = '('.freeze
       CLOSE_PAREN = ')'.freeze
 
+      # A side that's been worked out, so it isn't worked out again.
+      Known = Struct.new( :value )
+
       # ---------------------------------------------------------------------
       #    Constructor
       # ---------------------------------------------------------------------
@@ -38,18 +41,30 @@ module Gloo
       #
       def evaluate
         identify_tokens
+        return work_out( @symbols )
+      end
 
-        @symbols.each do |sym|
-          if sym.is_a? Gloo::Core::Op
-            missing_value( @op ) if @op
-            @op = sym
-          elsif @left.nil?
-            @left = sym
+      #
+      # Work out the symbols, left to right. The logical words are the
+      # exception: the right side of and / or, and what not turns
+      # around, runs to the next and / or.
+      #
+      def work_out( symbols )
+        errors_before = error_count
+        i = 0
+        while i < symbols.length
+          sym = symbols[ i ]
+          if logical?( sym )
+            # A left side with an error has no answer to go on with.
+            return nil if error_count > errors_before
+
+            i = perform_logical( symbols, i )
+          elsif sym.is_a? OpNot
+            i = perform_not( symbols, i )
           else
-            @right = sym
+            take_symbol( sym )
+            i += 1
           end
-
-          perform_op if @left && @right
         end
         missing_value( @op ) if @op
 
@@ -129,13 +144,120 @@ module Gloo
       private
 
       #
+      # The number of errors reported so far.
+      #
+      def error_count
+        return @engine.heap.error.error_count
+      end
+
+      #
+      # Take the next symbol, an operator or a value, and perform the
+      # operation once it has both sides.
+      #
+      def take_symbol( sym )
+        if sym.is_a? Gloo::Core::Op
+          missing_value( @op ) if @op
+          @op = sym
+        elsif @left.nil?
+          @left = sym
+        else
+          @right = sym
+        end
+
+        perform_op if @left && @right
+      end
+
+      #
+      # Is the symbol a logical or, or an and that's logical here: one
+      # with true or false on its left? Any other and joins.
+      #
+      def logical?( sym )
+        return true if sym.is_a? OpOr
+        return false unless sym.is_a?( OpAnd ) && @left && @op.nil?
+
+        # Work the left side out now, once, and keep it.
+        value = evaluate_sym( @left )
+        @left = Known.new( value )
+        return [ true, false ].include?( value )
+      end
+
+      #
+      # Work out an and / or at the index: its left side is all that's
+      # been worked out so far. The right side is skipped if the left
+      # settles it. Returns the index to carry on from.
+      #
+      def perform_logical( symbols, index )
+        op = symbols[ index ]
+        last = side_end( symbols, index + 1 )
+        if @op || @left.nil? || last == index + 1
+          missing_value( @op || op )
+          @op = nil
+          return index + 1
+        end
+
+        answer = truth( evaluate_sym( @left ) )
+        unless op.settled_by?( answer )
+          answer = side_truth( symbols[ index + 1...last ] )
+        end
+        @left = Known.new( answer )
+        return last
+      end
+
+      #
+      # Work out a not at the index: turn around everything up to the
+      # next and / or. Returns the index to carry on from.
+      #
+      def perform_not( symbols, index )
+        last = side_end( symbols, index + 1 )
+        if last == index + 1
+          missing_value( symbols[ index ] )
+          return last
+        end
+
+        answer = side_truth( symbols[ index + 1...last ] )
+        take_symbol( Known.new( answer.nil? ? nil : !answer ) )
+        return last
+      end
+
+      #
+      # The index of the next and / or, where a side that starts at the
+      # index ends; or the end of the symbols.
+      #
+      def side_end( symbols, index )
+        index += 1 until index >= symbols.length ||
+          symbols[ index ].is_a?( OpAnd ) || symbols[ index ].is_a?( OpOr )
+        return index
+      end
+
+      #
+      # Work out one side of a logical word, as true or false; nil if it
+      # had an error, which has been reported.
+      #
+      def side_truth( symbols )
+        errors_before = error_count
+        value = Expression.new( @engine, [] ).work_out( symbols )
+        return nil if error_count > errors_before
+
+        return truth( value )
+      end
+
+      #
+      # The value as true or false, by the rule for conditions (with a
+      # warning for text that's neither).
+      #
+      def truth( value )
+        return Gloo::Objs::Boolean.to_bool( @engine, value )
+      end
+
+      #
       # Perform the operation.
       #
       def perform_op
         @op ||= Gloo::Core::Op.default_op
         l = evaluate_sym @left
         r = evaluate_sym @right
-        @left = apply_op( @op, l, r )
+        # Known, even with no value: its problem was reported.
+        @left = Known.new( apply_op( @op, l, r ) )
         @right = nil
         @op = nil
       end
@@ -147,6 +269,12 @@ module Gloo
       #
       def apply_op( op, left, right )
         op.engine = @engine
+        # A number with true or false (5 + true).
+        if op.math? && left.is_a?( Numeric ) && [ true, false ].include?( right )
+          cant_be_used( op, right )
+          return nil
+        end
+
         result = op.perform( left, right )
         if op.is_a?( Gloo::Expr::OpDiv ) && result.is_a?( Float ) &&
            ( result.nan? || result.infinite? )
@@ -154,11 +282,18 @@ module Gloo
         end
         return result unless result.nil? && !left.nil?
 
-        @engine.err "Operator '#{op.class::SYMBOL}' can't be used with '#{left}'."
+        cant_be_used( op, left )
         return nil
       rescue ZeroDivisionError
         @engine.err DIVIDE_BY_ZERO_ERR
         return nil
+      end
+
+      #
+      # Report an operator that can't be used with the value.
+      #
+      def cant_be_used( op, value )
+        @engine.err "Operator '#{op.class::SYMBOL}' can't be used with '#{value}'."
       end
 
       #
@@ -175,6 +310,7 @@ module Gloo
       def evaluate_sym( sym )
         return sym.value if sym.is_a? Gloo::Core::Literal
         return sym.value if sym.is_a? Gloo::Expr::Call
+        return sym.value if sym.is_a? Known
         return resolve_ref sym if sym.is_a? Gloo::Core::Pn
         # A group: worked out when it's reached, left to right.
         return sym.evaluate if sym.is_a? Gloo::Expr::Expression

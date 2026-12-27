@@ -21,7 +21,9 @@ module Gloo
       def self.op?( token )
         return [ 
           Gloo::Expr::OpPlus::SYMBOL,
-          Gloo::Expr::OpPlus::ALT_SYMBOL,
+          Gloo::Expr::OpAnd::SYMBOL,
+          Gloo::Expr::OpOr::SYMBOL,
+          Gloo::Expr::OpNot::SYMBOL,
           Gloo::Expr::OpMinus::SYMBOL,
           Gloo::Expr::OpMult::SYMBOL,
           Gloo::Expr::OpDiv::SYMBOL,
@@ -41,7 +43,9 @@ module Gloo
       def self.create_op( token )
         case token
           when Gloo::Expr::OpPlus::SYMBOL then Gloo::Expr::OpPlus.new
-          when Gloo::Expr::OpPlus::ALT_SYMBOL then Gloo::Expr::OpPlus.new
+          when Gloo::Expr::OpAnd::SYMBOL then Gloo::Expr::OpAnd.new
+          when Gloo::Expr::OpOr::SYMBOL then Gloo::Expr::OpOr.new
+          when Gloo::Expr::OpNot::SYMBOL then Gloo::Expr::OpNot.new
           when Gloo::Expr::OpMinus::SYMBOL then Gloo::Expr::OpMinus.new
           when Gloo::Expr::OpMult::SYMBOL then Gloo::Expr::OpMult.new
           when Gloo::Expr::OpDiv::SYMBOL then Gloo::Expr::OpDiv.new
@@ -54,6 +58,14 @@ module Gloo
           when Gloo::Expr::OpLteq::SYMBOL then return Gloo::Expr::OpLteq.new
         else return default_op
         end
+      end
+
+      #
+      # Does the operator do math (+ - * /)?
+      #
+      def math?
+        return [ Gloo::Expr::OpPlus, Gloo::Expr::OpMinus,
+          Gloo::Expr::OpMult, Gloo::Expr::OpDiv ].any? { |c| is_a?( c ) }
       end
 
       #

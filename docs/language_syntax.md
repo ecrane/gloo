@@ -583,7 +583,7 @@ See also: Context, Object Naming.
 
 ## What Counts as True
 
-A condition — the value after `if` or `unless`, or the result of an `until` loop's `done` script — is true or false by one rule, the same one a `[bool]` uses when a value is put into it:
+A condition — the value after `if` or `unless`, or the result of an `until` loop's `done` script — is true or false by one rule (each side of `and`, `or` and `not` is too; see Operators, Logical Operators), the same one a `[bool]` uses when a value is put into it:
 
 | Value | Counts as |
 |---|---|
