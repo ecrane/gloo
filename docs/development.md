@@ -5,6 +5,7 @@ How the interpreter's source is laid out, how to run its tests, the conventions 
 **Contents**
 
 - Source Layout
+- The goo Command
 - Tests
 - Documentation
 - Reporting Errors
@@ -32,13 +33,30 @@ lib/gloo/
 ├── persist/     File loading and saving
 ├── convert/     Type conversion
 └── plugin/      Plugin system
+lib/goo/         The goo command (see The goo Command)
 test/            Ruby unit tests (minitest)
 test.gloo/       Gloo-language integration tests
 ```
 
+## The goo Command
+
+`goo` is the developer tool: a second command in the gloo gem, for setting up, building, testing and running gloo from source. Using it is covered in goo; this is how it's put together.
+
+- It has to work on a fresh copy of the source, before gloo or any gem is installed. So the code in `lib/goo/` uses only Ruby's standard library: none of gloo's own classes, and no gems.
+- It isn't in `lib/gloo/`, because `lib/dependencies.rb` loads everything there, and every gloo program would load goo.
+- Each command is a class in `lib/goo/commands/`, listed in `COMMANDS` in `lib/goo/runner.rb`. Its constants (`SUMMARY`, `USAGE`, `OPTIONS`, `EQUIVALENT`) are its help, and `NEEDS` is what must be there before it runs. See `lib/goo/command.rb`.
+- `goo install all` works without the libraries' source, from the list `PUBLISHED` in `lib/goo/libraries.rb`. When a new core library is published, add it there.
+- Something it can't do raises `Goo::Error` with a message that says why.
+
 ## Tests
 
 There are two automated suites. Run both when making a change, and add to both: a change to the interpreter gets a unit test and a gloo test.
+
+```
+goo test
+```
+
+That runs both, for the project you're in, from source (see goo, Running the Tests). `ruby exe/goo test` does the same without gloo installed. The commands below are what it runs, to use directly.
 
 ### Unit tests — `test/`
 
@@ -50,11 +68,14 @@ rake test
 
 ### Gloo tests — `test.gloo/`
 
-Integration tests written in gloo itself, using the `[test]` object from the `gloo-test` core library. The suite also loads the `gloo-yaml` and `gloo-md` core libraries, so install all three first:
+Integration tests written in gloo itself, using the `[test]` object from the `gloo-test` core library. Tests of loading a library need a real one to load, and use `gloo-yaml`, which depends on nothing but gloo. Install both first, from RubyGems or from source:
 
 ```
-gem install gloo-test gloo-yaml gloo-md
+gem install gloo-test gloo-yaml
+goo build required
 ```
+
+Keep it to those two. If a test needs another library, it probably belongs in that library's own tests; or, for how gloo handles libraries, in a unit test with a made-up one (as in `test/plugin/presenter_test.rb`).
 
 Each `*.test.gloo` file holds `[test]` objects whose `on_test` script uses `assert` and `refute`. How to write them (assertions, shuffled order, `expect_errors`, `expect_fail`, scratch files and fixtures) is in Testing; this section covers only what's particular to the interpreter's own suite. A test looks like this:
 

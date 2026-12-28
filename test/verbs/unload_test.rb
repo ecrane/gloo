@@ -54,50 +54,50 @@ class UnloadTest < BaseEngineTest
 
   def test_unload_lib_removes_its_types
     keeping_the_dictionary_as_it_was do
-      @engine.parser.run 'load lib md'
-      assert @dic.obj?( 'markdown' )
+      @engine.parser.run 'load lib yaml'
+      assert @dic.obj?( 'yaml' )
 
-      @engine.parser.run 'unload lib md'
+      @engine.parser.run 'unload lib yaml'
       refute @engine.error?
-      refute @dic.obj?( 'markdown' )
-      refute @engine.lib_manager.loaded_libraries.key?( 'md' )
+      refute @dic.obj?( 'yaml' )
+      refute @engine.lib_manager.loaded_libraries.key?( 'yaml' )
     end
   end
 
   def test_load_lib_after_unload_brings_it_back
     keeping_the_dictionary_as_it_was do
-      @engine.parser.run 'load lib md'
-      @engine.parser.run 'unload lib md'
-      @engine.parser.run 'load lib md'
-      assert @dic.obj?( 'markdown' )
-      assert @engine.lib_manager.loaded_libraries.key?( 'md' )
+      @engine.parser.run 'load lib yaml'
+      @engine.parser.run 'unload lib yaml'
+      @engine.parser.run 'load lib yaml'
+      assert @dic.obj?( 'yaml' )
+      assert @engine.lib_manager.loaded_libraries.key?( 'yaml' )
     end
   end
 
   def test_unload_lib_with_a_computed_name
     keeping_the_dictionary_as_it_was do
-      @engine.parser.run 'load lib md'
-      @engine.parser.run 'create n as string : md'
+      @engine.parser.run 'load lib yaml'
+      @engine.parser.run 'create n as string : yaml'
       @engine.parser.run 'unload lib ( n )'
-      refute @dic.obj?( 'markdown' )
+      refute @dic.obj?( 'yaml' )
     end
   end
 
   def test_unload_lib_with_its_objects_on_the_heap_is_an_error
     keeping_the_dictionary_as_it_was do
-      @engine.parser.run 'load lib md'
-      @engine.parser.run 'create m as markdown'
+      @engine.parser.run 'load lib yaml'
+      @engine.parser.run 'create m as yaml'
       @engine.parser.run 'create c as can'
-      @engine.parser.run 'create c.inner as markdown'
-      @engine.parser.run 'unload lib md'
+      @engine.parser.run 'create c.inner as yaml'
+      @engine.parser.run 'unload lib yaml'
 
       assert_equal Gloo::Core::Error::RUNTIME, @engine.heap.error.kind
-      assert_equal format( Gloo::Plugin::LibManager::IN_USE_ERR, 'md', 'm, c.inner' ),
+      assert_equal format( Gloo::Plugin::LibManager::IN_USE_ERR, 'yaml', 'm, c.inner' ),
                    @engine.heap.error.value
       assert_equal false, @engine.heap.it.value
       # Nothing was unloaded.
-      assert @dic.obj?( 'markdown' )
-      assert @engine.lib_manager.loaded_libraries.key?( 'md' )
+      assert @dic.obj?( 'yaml' )
+      assert @engine.lib_manager.loaded_libraries.key?( 'yaml' )
     end
   end
 
@@ -139,7 +139,7 @@ class UnloadTest < BaseEngineTest
   end
 
   def test_unload_with_other_words_is_an_error
-    [ 'unload file x', 'unload lib md extra' ].each do |cmd|
+    [ 'unload file x', 'unload lib yaml extra' ].each do |cmd|
       @engine.heap.error.clear
       @engine.parser.run cmd
       assert_equal Gloo::Verbs::Unload::WRONG_ARGS_ERR, @engine.heap.error.value, cmd

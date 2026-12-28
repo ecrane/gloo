@@ -31,24 +31,24 @@ class VerbTest < BaseEngineTest
   # ---------------------------------------------------------------------
 
   def test_take_evaluated_arg_without_params_changes_nothing
-    v = @engine.parser.parse_immediate 'load lib md'
+    v = @engine.parser.parse_immediate 'load lib yaml'
     assert v.take_evaluated_arg
     assert_equal 3, v.tokens.token_count
-    assert_equal 'md', v.tokens.last
+    assert_equal 'yaml', v.tokens.last
   end
 
   def test_take_evaluated_arg_adds_the_value_as_the_last_token
-    v = @engine.parser.parse_immediate "load lib ( 'm' 'd' )"
+    v = @engine.parser.parse_immediate "load lib ( 'ya' 'ml' )"
     assert v.take_evaluated_arg
     assert_equal 3, v.tokens.token_count
-    assert_equal 'md', v.tokens.last
+    assert_equal 'yaml', v.tokens.last
   end
 
   def test_take_evaluated_arg_works_without_spaces_in_the_parens
-    @engine.parser.run 'create n as string : md'
+    @engine.parser.run 'create n as string : yaml'
     v = @engine.parser.parse_immediate 'load lib (n)'
     assert v.take_evaluated_arg
-    assert_equal 'md', v.tokens.last
+    assert_equal 'yaml', v.tokens.last
   end
 
   def test_take_evaluated_arg_keeps_a_value_with_spaces_as_one_token

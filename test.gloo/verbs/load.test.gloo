@@ -5,6 +5,10 @@
 # its effect is observable through 'exists?'. The no-objects and
 # computed-path tests write scratch files to $.gloo_tmp.
 #
+# The library is yaml, as it needs nothing but gloo. Any would do. (That
+# an app can load only one of cli, web and desktop is tested with made-up
+# libraries, in test/plugin/presenter_test.rb.)
+#
 
 tests.verbs.load [can] :
 
@@ -23,12 +27,12 @@ tests.verbs.load [can] :
 # but no objects.
 END
   load_lib_only [text] : BEGIN
-load lib md
+load lib yaml
 # and nothing else
 END
 
   computed_name [string] : /gloo_load_computed_test.gloo
-  lib_name [string] : md
+  lib_name [string] : yaml
   wild_name [string] : /gloo_load_wild_test
   wild_dir [file] :
   wild_a [file] :
@@ -46,14 +50,14 @@ END
   load_lib_registers_type [test] :
     description [string] : load lib registers that library's object types.
     on_test [script] :
-      # Start without md, whatever an earlier test or file loaded.
-      unload lib md
-      exists? object markdown
-      refute "markdown type should not be registered after unload"
+      # Start without yaml, whatever an earlier test or file loaded.
+      unload lib yaml
+      exists? object yaml
+      refute "yaml type should not be registered after unload"
 
-      load lib md
-      exists? object markdown
-      assert "expected the markdown type to be registered after 'load lib md'"
+      load lib yaml
+      exists? object yaml
+      assert "expected the yaml type to be registered after 'load lib yaml'"
 
   load_no_args_errors [test] :
     description [string] : load with no arguments fires on_error.
@@ -144,8 +148,8 @@ END
       load lib ( ^^.lib_name )
       eval ^^.err_fired = false
       assert "expected load lib ( expr ) not to fire on_error"
-      exists? object markdown
-      assert "expected the markdown type to be registered"
+      exists? object yaml
+      assert "expected the yaml type to be registered"
 
   load_an_absolute_wildcard_path [test] :
     description [string] : load {absolute folder}/* loads every .gloo file in the folder.
@@ -191,58 +195,3 @@ END
       eval load_beside_demo.s = 'beside'
       assert "expected fixtures/load_beside*.gloo to load from beside this file"
       tell load_beside_demo to unload
-
-  #
-  # One presenter per app: cli, web and desktop can't be loaded together.
-  # Each test starts with neither cli nor web loaded, and unloads both.
-  #
-  a_second_presenter_is_refused [test] :
-    description [string] : load lib web while cli is loaded is an error, and web registers nothing.
-    expect_errors [bool] : true
-    on_test [script] :
-      unload lib web
-      unload lib cli
-      load lib cli
-      put false into ^^.err_fired
-      load lib web
-      eval ^^.err_fired = true
-      assert "expected loading a second presenter to fire on_error"
-      exists? object svr
-      refute "expected web's svr type not to be registered"
-      exists? object shell
-      assert "expected cli's shell type to stay registered"
-      unload lib cli
-
-  the_refusal_leaves_it_false [test] :
-    description [string] : a refused presenter leaves it false.
-    expect_errors [bool] : true
-    on_test [script] :
-      unload lib web
-      unload lib cli
-      load lib cli
-      load lib web
-      refute "expected it to be false after a refused load lib"
-      unload lib cli
-
-  a_presenter_can_follow_an_unloaded_one [test] :
-    description [string] : after unload lib cli, web can be loaded.
-    on_test [script] :
-      unload lib web
-      unload lib cli
-      load lib cli
-      unload lib cli
-      load lib web
-      exists? object svr
-      assert "expected web to load once cli was unloaded"
-      unload lib web
-
-  a_presenter_with_other_libraries [test] :
-    description [string] : a presenter loads alongside libraries that aren't presenters.
-    on_test [script] :
-      unload lib web
-      unload lib cli
-      load lib md
-      load lib cli
-      exists? object shell
-      assert "expected cli to load alongside md"
-      unload lib cli

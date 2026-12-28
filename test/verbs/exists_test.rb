@@ -107,13 +107,19 @@ class ExistsTest < BaseEngineTest
   end
 
   def test_library_check_still_changes_on_load
-    @engine.parser.run 'exists? md'
-    assert_equal false, @engine.heap.it.value
-    @engine.parser.run 'load lib md'
-    @engine.parser.run 'exists? md'
-    assert_equal true, @engine.heap.it.value
-    @engine.parser.run 'exists? object md'
-    assert_equal true, @engine.heap.it.value
+    keeping_the_dictionary_as_it_was do
+      # Other tests may have left its types registered: start without them.
+      @engine.parser.run 'load lib yaml'
+      @engine.parser.run 'unload lib yaml'
+      @engine.parser.run 'exists? yaml'
+      assert_equal false, @engine.heap.it.value
+
+      @engine.parser.run 'load lib yaml'
+      @engine.parser.run 'exists? yaml'
+      assert_equal true, @engine.heap.it.value
+      @engine.parser.run 'exists? object yaml'
+      assert_equal true, @engine.heap.it.value
+    end
   end
 
   def test_exists_with_a_computed_name

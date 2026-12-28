@@ -1,0 +1,6 @@
+#!/usr/bin/env ruby
+
+# Not require 'goo': that would need the gem, and goo also runs from a
+# fresh copy of the source (ruby exe/goo) with nothing installed.
+require_relative '../lib/goo'
+exit Goo.run

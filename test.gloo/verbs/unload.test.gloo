@@ -55,49 +55,49 @@ tests.verbs.unload_no_object [can] :
 
 #
 # unload lib: a library's verbs and object types are removed, and
-# load lib brings them back. Each test loads md again before it ends,
+# load lib brings them back. Each test loads yaml again before it ends,
 # so the other tests (and files) find it as they expect.
 #
 
 tests.verbs.unload_lib [can] :
 
-  name [string] : md
+  name [string] : yaml
 
   unload_lib_removes_its_types [test] :
-    description [string] : unload lib md removes the markdown type; load lib md brings it back.
+    description [string] : unload lib yaml removes the yaml type; load lib yaml brings it back.
     on_test [script] :
-      load lib md
-      exists? object markdown
-      assert "expected markdown to be registered after load lib md"
+      load lib yaml
+      exists? object yaml
+      assert "expected yaml to be registered after load lib yaml"
 
-      unload lib md
-      exists? object markdown
-      refute "expected markdown to be gone after unload lib md"
+      unload lib yaml
+      exists? object yaml
+      refute "expected yaml to be gone after unload lib yaml"
 
-      load lib md
-      exists? object markdown
-      assert "expected markdown to be back after load lib md"
+      load lib yaml
+      exists? object yaml
+      assert "expected yaml to be back after load lib yaml"
 
   unload_lib_computed_name [test] :
     description [string] : the library name can be worked out, as with load.
     on_test [script] :
-      load lib md
+      load lib yaml
       unload lib ( ^^.name )
-      exists? object markdown
-      refute "expected unload lib ( name ) to unload md"
-      load lib md
+      exists? object yaml
+      refute "expected unload lib ( name ) to unload yaml"
+      load lib yaml
 
   unload_lib_in_use [test] :
     description [string] : a library can't be unloaded while objects of its types are on the heap.
     expect_errors [bool] : true
     on_test [script] :
-      load lib md
-      create tests.verbs.unload_lib.doc as markdown
-      unload lib md
+      load lib yaml
+      create tests.verbs.unload_lib.doc as yaml
+      unload lib yaml
       refute "expected it to be false when the library is in use"
 
-      exists? object markdown
-      assert "expected markdown to still be registered"
+      exists? object yaml
+      assert "expected yaml to still be registered"
 
       tell tests.verbs.unload_lib.doc to unload
 
