@@ -257,6 +257,30 @@ class EngineTest < BaseTest
     end
   end
 
+  def test_a_command_with_no_app_to_run_it_warns
+    warnings = warnings_running_app( %w[hello world] )
+    assert_equal [ "The command 'hello world' wasn't run: no shell was started to run it." ], warnings
+  end
+
+  def test_no_command_no_warning
+    assert_empty warnings_running_app( [] )
+  end
+
+  def test_a_shell_takes_the_command_so_no_warning
+    assert_empty warnings_running_app( [ 'status' ], 'cli' )
+  end
+
+  #
+  # An app that takes no command: warned once, before the app starts,
+  # as its start can last as long as the app does.
+  #
+  def test_a_desktop_app_warns_before_it_starts
+    events = warnings_running_app( [ 'status' ], 'desktop' )
+    assert_equal 2, events.count
+    assert_match( /'status' wasn't run/, events.first )
+    assert_equal 'started', events.last
+  end
+
   #
   # A start_with setting with no path (a bare filename) is resolved
   # against the config directory rather than the project path.
@@ -605,6 +629,35 @@ class EngineTest < BaseTest
     rescue SystemExit => e
       return e.status
     end
+  end
+
+  #
+  # Run an app folder in App mode with the given command words, and give
+  # back the warnings, in order. With a kind, an app object of that kind
+  # starts while start.gloo loads; one other than cli adds 'started'.
+  #
+  def warnings_running_app( words, kind = nil )
+    events = []
+    Dir.mktmpdir do |root|
+      File.write( File.join( root, 'start.gloo' ), "greeting [container] :\n\tmsg [string] : hi\n" )
+      o = Gloo::App::Engine.new(
+        Gloo::App::EngineContext.new(
+          [ '--app', root, '--quiet', *words ], nil, nil, default_user_root ) )
+      o.define_singleton_method( :warn ) { |msg| events << msg }
+      if kind
+        o.define_singleton_method( :open_start_file ) do
+          super()
+          app = factory.create_can( 'app', heap.root )
+          app.extend( Gloo::Core::AppObj )
+          app.define_singleton_method( :app_kind ) { kind }
+          app.define_singleton_method( :start ) { events << 'started' unless kind == 'cli' }
+          app.define_singleton_method( :stop ) {}
+          start_running_app( app )
+        end
+      end
+      o.start
+    end
+    return events
   end
 
   #

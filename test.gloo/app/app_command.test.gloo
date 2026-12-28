@@ -1,0 +1,61 @@
+#
+# A command given to an app: gloo --app folder {command}.
+# Only a shell runs one. When none was started, gloo says the command
+# wasn't run. The engine running these tests was started in Test mode,
+# so the check runs gloo again with [system], on a fixture app beside
+# this file.
+#
+
+tests.app.app_command [can] :
+
+  # The interpreter and the fixture, both found from source_dir.
+  run_rb [string] : /../../lib/run.rb
+  fixture [string] : /fixtures/no_shell_app
+  # Warnings are read along with the output.
+  with_errors [string] : 2>&1 < /dev/null
+  # Part of the warning (no quotes in it).
+  not_run [string] : no shell was started to run it
+  where [string] :
+  output [string] :
+
+  run_gloo [system] :
+    command [string] :
+    get_output [bool] : true
+    result [string] :
+
+  # Run the fixture app with the given command words.
+  run_app [ƒ] :
+    params [can] :
+      words [string] :
+    on_invoke [script] :
+      check ^^ for source_dir
+      put it into ^^.where
+      # Paths are quoted in case the folder has spaces.
+      put "ruby '" ^^.where ^^.run_rb "' --app '" ^^.where ^^.fixture "' " ^.params.words " " ^^.with_errors into ^^.run_gloo.command
+      tell ^^.run_gloo to run
+      put ^^.run_gloo.result into ^^.output
+
+  unused_command_warns [test] :
+    description [string] : A command given to an app with no shell is reported as not run, and the app still loads.
+    on_test [script] :
+      ~> ^^.run_app ( 'hello world' )
+      check ^^.output for index_of 'loaded'
+      eval it >= 0
+      assert "expected the app to load"
+      check ^^.output for index_of 'hello world'
+      eval it >= 0
+      assert "expected the warning to name the command"
+      check ^^.output for index_of ^^.not_run
+      eval it >= 0
+      assert "expected the warning to say it wasn't run"
+
+  no_command_no_warning [test] :
+    description [string] : An app run with no command has nothing to report.
+    on_test [script] :
+      ~> ^^.run_app ( '' )
+      check ^^.output for index_of 'loaded'
+      eval it >= 0
+      assert "expected the app to load"
+      check ^^.output for index_of ^^.not_run
+      eval it >= 0
+      refute "expected no warning"

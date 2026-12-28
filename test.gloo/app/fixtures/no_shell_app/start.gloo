@@ -1,0 +1,8 @@
+#
+# An app with no shell, for app_command.test.gloo: nothing in it runs a
+# command given after the app folder.
+#
+
+no_shell [can] :
+  on_load [script] :
+    show 'loaded'

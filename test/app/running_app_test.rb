@@ -44,9 +44,21 @@ class RunningAppTest < BaseEngineTest
     assert_nil @engine.running_app.create_table_renderer
   end
 
+  def test_the_interpreter_takes_no_command
+    refute @engine.running_app.takes_command?
+  end
+
   # ---------------------------------------------------------------------
   #    An app object
   # ---------------------------------------------------------------------
+
+  def test_only_a_cli_app_takes_a_command
+    app = make_app
+    assert Gloo::App::RunningApp.new( app, @engine ).takes_command?
+
+    app.define_singleton_method( :app_kind ) { 'desktop' }
+    refute Gloo::App::RunningApp.new( app, @engine ).takes_command?
+  end
 
   def test_an_app_object_becomes_the_running_app
     app = make_app

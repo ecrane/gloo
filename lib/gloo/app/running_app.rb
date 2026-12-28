@@ -19,6 +19,10 @@ module Gloo
       # doesn't include Gloo::Core::AppObj yet, like gloo-web's [svr]).
       APP = 'app'.freeze
 
+      # The kind of app that runs a command given on the command line:
+      # gloo-cli's [shell].
+      CLI = 'cli'.freeze
+
       attr_reader :obj, :db_time
 
       #
@@ -71,6 +75,14 @@ module Gloo
         return @obj.app_kind if @obj.respond_to?( :app_kind )
 
         return APP
+      end
+
+      #
+      # Does the app run a command given on the command line, after the
+      # app folder (gloo --app folder status)? Only a shell does.
+      #
+      def takes_command?
+        return kind == CLI
       end
 
       #

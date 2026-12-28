@@ -24,6 +24,9 @@ module Gloo
       QUIT_HINT = "Use 'quit' to stop running gloo.".freeze
       INTERRUPTED_EXIT = 130
 
+      # App mode: a command was given, and nothing in the app takes one.
+      UNUSED_COMMAND_WARN = "The command '%s' wasn't run: no shell was started to run it.".freeze
+
       # How often script mode looks for timer ticks, in seconds.
       TIMER_WAIT = 0.05
 
@@ -262,6 +265,7 @@ module Gloo
       # Run in interactive mode.
       #
       def run
+        @app_has_started = false
         started = run_interruptible do
           # Open default file(s)
           self.open_start_file
@@ -269,6 +273,7 @@ module Gloo
           # Open any files specifed in args
           load_files
         end
+        warn_unused_command if started && !@app_has_started
 
         unless @mode == Mode::SCRIPT || @args.quiet? || @args.single_command?
           # Stopped by Ctrl-C with no one at a terminal: don't wait for input.
@@ -277,6 +282,16 @@ module Gloo
 
         quit
         exit( INTERRUPTED_EXIT ) if interrupted?
+      end
+
+      #
+      # App mode: the words after the app folder are a command for the
+      # app, and nothing in it runs them. Say so, rather than drop them.
+      #
+      def warn_unused_command
+        return unless @mode == Mode::APP && @args.single_command?
+
+        warn format( UNUSED_COMMAND_WARN, @args.command_tokens.join( ' ' ) )
       end
 
       #
@@ -515,6 +530,11 @@ module Gloo
       #
       def start_running_app( obj )
         @running_app = Gloo::App::RunningApp.new( obj, self )
+
+        # Said before it starts: a desktop app's start lasts as long as
+        # the app does.
+        warn_unused_command unless @app_has_started || @running_app.takes_command?
+        @app_has_started = true
 
         # Your settings for the app override its defaults before it runs.
         # Quietly: there's nothing on screen to update yet, and the app
