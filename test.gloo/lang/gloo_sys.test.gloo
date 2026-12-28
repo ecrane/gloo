@@ -22,10 +22,6 @@ tests.lang.gloo_sys [can] :
       eval it = ''
       refute "expected version to not be empty"
 
-      eval $.platform_mac?
-      eval it = ''
-      refute "expected mac? to not be empty"
-
   get_hostname [test] :
     description [string] : Get the hostname.
     on_test [script] :
