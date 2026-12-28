@@ -105,7 +105,7 @@ module Gloo
         Net::HTTP.start( uri.host, uri.port, params ) do |http|
           request = Net::HTTP::Get.new uri
           response = http.request request # Net::HTTPResponse object
-          return response.body
+          return HttpText.of( response )
         end
       end
 
@@ -145,8 +145,10 @@ module Gloo
       # Get the URL for the service including all URL params.
       #
       def full_url_value
-        p = +''  # +'' : a string that can be added to
         params = find_child_resolve_alias PARAMS
+        return uri_value.to_s unless params
+
+        p = +''  # +'' : a string that can be added to
         params.children.each do |child|
           p << ( p.empty? ? '?' : '&' )
 
@@ -172,8 +174,8 @@ module Gloo
           :description => 'Perform an HTTP Get.',
           :children => [
             "uri (string) — Example: 'https://web.site/'. The URI for the HTTP Get request.",
-            'params (container) — Collection of parameters for the HTTP Get.',
-            'result (string) — The result of the request. Whatever was returned from the HTTP Get call.',
+            'params (container) — Optional. Collection of parameters for the HTTP Get.',
+            'result (string) — The result of the request. Whatever was returned from the HTTP Get call. Text is converted to UTF-8 if it is in another encoding.',
             'skip_ssl_verify (boolean) — Optional. Skip the SSL verification as part of the request.'
           ],
           :messages => [

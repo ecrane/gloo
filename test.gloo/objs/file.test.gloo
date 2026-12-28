@@ -41,6 +41,17 @@ tests.objs.file [can] :
 
       tell ^^.f to delete
 
+  accents_and_symbols_are_kept [test] :
+    description [string] : text with accents and symbols is written and read back as it was.
+    on_test [script] :
+      tell ^^.f to write 'café ☑'
+      tell ^^.f to read ^^.back
+      eval ^^.back = 'café ☑'
+      assert "expected the same text back"
+      eval ^^.back and ' ü' = 'café ☑ ü'
+      assert "expected it to join with other text"
+      tell ^^.f to delete
+
   read_without_a_destination_puts_the_data_in_it [test] :
     description [string] : read with no destination puts the file's contents in it.
     on_test [script] :

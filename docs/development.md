@@ -170,6 +170,8 @@ engine.process_cmd "create greeting as string : 'hello'"
 engine.process_cmd 'show greeting'
 ```
 
+The `gloo` command reads everything as UTF-8 whatever `LANG` says. That's a setting for the whole Ruby process, so starting an engine yourself leaves it alone: set `Encoding.default_external = 'UTF-8'` in your program if it can run with no `LANG`.
+
 Only those params are used. The Ruby program's own command line (`ARGV`) is never read, so running `ruby harness.rb some_file.gloo` doesn't make gloo load `some_file.gloo`. Pass anything gloo should see explicitly. Only the `gloo` command itself (`Gloo.run`) reads the command line.
 
 With no file and no mode switch, the engine runs in Embedded mode (`--embed`): `start` sets the engine up and returns without loading or running anything, and your code drives it from there, for example with `process_cmd`.

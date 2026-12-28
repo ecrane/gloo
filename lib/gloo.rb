@@ -16,6 +16,7 @@ module Gloo
   # in code uses only the params it's given.
   #
   def self.run( argv = ARGV )
+    use_utf8
     platform = Gloo::App::Platform.new
     context = Gloo::App::EngineContext.new(
       params_for( argv ), platform, Gloo::App::Log, nil )
@@ -23,11 +24,25 @@ module Gloo
   end
 
   #
-  # Get the engine params for the given command line arguments.
+  # Take everything gloo reads (files, what commands show, what's typed)
+  # as UTF-8, as gloo's own files are, whatever LANG says. Only for the
+  # gloo command: this is for the whole process, so a Ruby program that
+  # creates an engine keeps its own setting.
+  #
+  def self.use_utf8
+    verbose = $VERBOSE
+    $VERBOSE = nil # Ruby warns about a change to it with -w.
+    Encoding.default_external = Encoding::UTF_8
+  ensure
+    $VERBOSE = verbose
+  end
+
+  #
+  # Get the engine params for the given command line arguments, as UTF-8.
   # With no arguments, gloo runs in CLI mode.
   #
   def self.params_for( argv )
-    params = argv.dup
+    params = argv.map { |arg| arg.dup.force_encoding( Encoding::UTF_8 ) }
     ( params << '--cli' ) if params.empty?
     return params
   end

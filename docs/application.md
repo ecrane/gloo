@@ -34,6 +34,8 @@ gloo [global option] [file]
 
 Running gloo with a file specified will run that file. Once that file is done, gloo will quit. However, by specifying `--cli`, once the file has finished, gloo will remain open in CLI mode.
 
+Everything the `gloo` command reads is taken as UTF-8 text (files, what a system command shows, what you type), whatever the terminal's `LANG` setting is.
+
 Gloo can also be started from another Ruby program; see Development, Running Gloo from Ruby.
 
 If a file named on the command line can't be found (a typo, the wrong folder, a missing `.gloo` extension on a full path), gloo prints `File '{name}' was not found.` to stderr and exits with a non-zero status. Any other load or run error also exits non-zero — including syntax errors in a file that otherwise loaded (gloo keeps loading past them, reporting each with its file and line) — so a shell script calling gloo can tell a failed run from a clean one.

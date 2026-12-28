@@ -1,5 +1,6 @@
 require 'test_helper'
 require 'tempfile'
+require 'digest'
 
 class FileHandleTest < BaseEngineTest
 
@@ -304,4 +305,66 @@ class FileHandleTest < BaseEngineTest
   ensure
     tmp.unlink
   end
+
+  #
+  # Run the block as if the terminal's settings weren't UTF-8 (no LANG),
+  # with a file object, f, for a scratch file holding the bytes.
+  #
+  def with_no_locale( bytes )
+    was = Encoding.default_external
+    verbose = $VERBOSE
+    $VERBOSE = nil
+    tmp = Tempfile.new( [ 'gloo_test', '.txt' ] )
+    File.binwrite( tmp.path, bytes )
+    @engine.parser.run "create f as file : '#{tmp.path}'"
+    Encoding.default_external = Encoding::US_ASCII
+    yield tmp.path
+  ensure
+    Encoding.default_external = was
+    $VERBOSE = verbose
+    tmp&.close!
+  end
+
+  def test_text_is_utf8_whatever_the_locale
+    with_no_locale( 'café 🎉' ) do
+      @engine.parser.run 'tell f to read'
+      assert_equal 'café 🎉', @engine.heap.it.value
+      assert_equal 6, @engine.heap.it.value.size
+
+      @engine.parser.run "create s as string"
+      @engine.parser.run 'tell f to read s'
+      @engine.parser.run "put s and ' — ok' into s"
+      refute @engine.error?
+      assert_equal 'café 🎉 — ok', @engine.heap.root.find_child( 's' ).value
+    end
+  end
+
+  def test_write_and_append_keep_the_text_whatever_the_locale
+    with_no_locale( "é\n" ) do |path|
+      @engine.parser.run "tell f to append 'ü'"
+      assert_equal "é\nü\n".b, File.binread( path )
+      @engine.parser.run "tell f to write 'naïve'"
+      assert_equal 'naïve'.b, File.binread( path )
+    end
+  end
+
+  def test_show_is_utf8_whatever_the_locale
+    with_no_locale( 'café' ) do
+      out, = capture_io { @engine.parser.run 'tell f to show' }
+      assert_equal "café\n", out
+    end
+  end
+
+  def test_bytes_that_arent_utf8_are_replaced_with_a_warning
+    with_no_locale( "caf\xE9 ok".b ) do |path|
+      warnings = capture_warnings { @engine.parser.run 'tell f to read' }
+      assert_equal "caf\uFFFD ok", @engine.heap.it.value
+      assert_equal 1, warnings.size
+      assert_includes warnings.first, path
+      assert_includes warnings.first, 'not valid UTF-8'
+      # Its hash is of the bytes as they are.
+      assert_equal Digest::SHA256.hexdigest( "caf\xE9 ok".b ), Gloo::Objs::FileHandle.hash_for_file( path )
+    end
+  end
+
 end

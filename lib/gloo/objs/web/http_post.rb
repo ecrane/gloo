@@ -119,7 +119,7 @@ module Gloo
         @engine.log.debug result.code
         @engine.log.debug result.message
 
-        self.update_result result.body
+        self.update_result HttpText.of( result )
       end
 
       # ---------------------------------------------------------------------
@@ -171,7 +171,7 @@ module Gloo
           :children => [
             "uri (string) — Example: 'https://web.site/'. The URI for the HTTP Post.",
             'body (container) — Collection of parameters for the HTTP Post.',
-            'result (string) — The result of the request. Whatever was returned in the body of the HTTP POST.',
+            'result (string) — The result of the request. Whatever was returned in the body of the HTTP POST. Text is converted to UTF-8 if it is in another encoding.',
             'skip_ssl_verify (boolean) — Optional. Skip the SSL verification as part of the request.'
           ],
           :messages => [

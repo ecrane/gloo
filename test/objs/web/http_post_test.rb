@@ -67,11 +67,11 @@ class HttpPostTest < BaseEngineTest
   def test_run_sets_it
     @engine.parser.run 'create p as post'
     @engine.parser.run 'put "https://example.com" into p.uri'
-    response = Struct.new( :code, :message, :body ).new( '200', 'OK', 'posted' )
+    response = Struct.new( :code, :message, :body, :type_params ).new( '200', 'OK', 'posté'.b, {} )
     Gloo::Objs::HttpPost.stub( :post_json, response ) do
       @engine.parser.run 'run p'
     end
-    assert_equal 'posted', @engine.heap.it.value
+    assert_equal 'posté', @engine.heap.it.value
   end
 
   def test_run_with_a_network_failure_is_an_error

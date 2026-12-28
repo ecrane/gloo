@@ -12,6 +12,8 @@ module Gloo
       KEYWORD_SHORT = 'dir'.freeze
 
       FILE_NAME_ERR = 'file and path name expected'.freeze
+      NOT_UTF8_WARNING = "'%s' is not valid UTF-8 text; using U+FFFD for " \
+        'the bytes that are not.'.freeze
 
 
       #
@@ -69,7 +71,7 @@ module Gloo
       def msg_show
         return unless check_is_file?
 
-        data = file_op( 'read' ) { File.read( value ) }
+        data = read_text
         puts data if data
       end
 
@@ -81,7 +83,7 @@ module Gloo
       def msg_read
         return @engine.heap.it.set_to( false ) unless check_file_exists?
 
-        data = file_op( 'read' ) { File.read( value ) }
+        data = read_text
         return @engine.heap.it.set_to( false ) unless data
 
         if @params&.token_count&.positive?
@@ -113,7 +115,7 @@ module Gloo
           return false unless ok
         end
         file_op( 'append to' ) do
-          existing = File.exist?( value ) ? File.read( value ) : ''
+          existing = File.exist?( value ) ? File.binread( value ) : ''
           prefix = existing.empty? || existing.end_with?( "\n" ) ? '' : "\n"
           File.open( value, 'a' ) { |f| f.puts "#{prefix}#{data}" }
         end
@@ -230,9 +232,23 @@ module Gloo
       #
       def self.hash_for_file( file_path )
         require 'digest'
-        file_data = File.read( file_path )
+        file_data = File.binread( file_path )
         file_hash = Digest::SHA256.hexdigest( file_data )
         return file_hash
+      end
+
+      #
+      # Read the file's text, as UTF-8 whatever the locale (with no LANG
+      # set, a plain read takes every accent or symbol as invalid). Bytes
+      # that aren't valid UTF-8 become U+FFFD, with a warning, as in a
+      # .gloo file. Nil, with an error, if it can't be read.
+      #
+      def read_text
+        text = file_op( 'read' ) { File.read( value, encoding: Encoding::UTF_8 ) }
+        return text if text.nil? || text.valid_encoding?
+
+        @engine.warn format( NOT_UTF8_WARNING, value )
+        return text.scrub( "\uFFFD" )
       end
 
       #
@@ -293,7 +309,9 @@ module Gloo
           :shortcut => KEYWORD_SHORT,
           :description => 'Reference to a file or folder (directory) ' \
             'on disk. The string value of the file object is the path ' \
-            'and name of the file.',
+            'and name of the file. Files are read as UTF-8 text, whatever ' \
+            'the terminal\'s settings. Anything in one that isn\'t valid ' \
+            'UTF-8 is read as U+FFFD (a replacement character), with a warning.',
           :messages => [
             'read {into.obj} — Read the file and put the data in the specified object; it will be true. If {into.obj} is not specified, the data will be in it. If {into.obj} does not exist, or the file can\'t be read, that is an error and it will be false.',
             'write {from.obj} — Write the data in {from.obj} into the file.',
