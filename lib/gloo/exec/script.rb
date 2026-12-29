@@ -9,6 +9,11 @@ module Gloo
     class Script
 
       attr_accessor :obj
+
+      # Where @. paths in this script start (a Pn). Given its caller's
+      # when it's pushed; setting it doesn't change the caller's.
+      attr_accessor :context
+
       #
       # Set up the script.
       #

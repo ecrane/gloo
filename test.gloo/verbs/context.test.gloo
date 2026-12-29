@@ -5,6 +5,49 @@
 tests.verbs.context [can] :
 
   target [string] : tests.verbs.context
+  seen [string] :
+
+  # Places for the context to be.
+  library [can] :
+    emma [can] :
+      title [string] : Emma
+      author [can] :
+        name [string] : Jane Austen
+    dune [can] :
+      title [string] : Dune
+
+  # Shows where @. is for a script that doesn't set the context.
+  reads [script] : put @.title into tests.verbs.context.seen
+
+  # Sets its own context.
+  moves [script] : context tests.verbs.context.library.dune
+
+  # Sets its own context, then ends early.
+  stops [script] :
+    context tests.verbs.context.library.dune
+    break
+
+  # Sets its own context, to work out its result.
+  title_of_dune [ƒ] :
+    on_invoke [script] :
+      context tests.verbs.context.library.dune
+      put @.title into ^.result
+    result [string] :
+
+  # Sets its own context when it's unloaded.
+  leaving [can] :
+    on_unload [script] :
+      context tests.verbs.context.library.dune
+      put @.title into tests.verbs.context.event_saw
+
+  event_saw [string] :
+
+  # Uses the context from a loop.
+  loop [repeat] :
+    times [int] : 2
+    index [int] : 0
+    do [script] :
+      put tests.verbs.context.seen @.title into tests.verbs.context.seen
 
   set_context [test] :
     description [string] : context {path} sets the context and puts the path in it.
@@ -12,11 +55,9 @@ tests.verbs.context [can] :
       context tests.verbs.context
       eval it = 'tests.verbs.context'
       assert "expected it to be the new context path"
-
-      # restore, so later tests run at root
       context root
       eval it = 'root'
-      assert "expected context to be restored to root"
+      assert "expected the context to be root"
 
   set_context_to_a_computed_path [test] :
     description [string] : context ( expr ) sets the context to the path the expression works out to.
@@ -25,5 +66,81 @@ tests.verbs.context [can] :
       eval it = 'tests.verbs.context'
       assert "expected it to be the computed context path"
 
-      # restore, so later tests run at root
+  carries_forward [test] :
+    description [string] : A script starts with its caller's context.
+    on_test [script] :
+      context ^^.library.emma
+      put '' into ^^.seen
+      run ^^.reads
+      eval ^^.seen = 'Emma'
+      assert "expected the called script to start with this context"
+
+  not_back_from_a_script [test] :
+    description [string] : A script that sets the context doesn't change its caller's.
+    on_test [script] :
+      context ^^.library.emma
+      run ^^.moves
+      eval @.title = 'Emma'
+      assert "expected this script's context back"
+      run ^^.stops
+      eval @.title = 'Emma'
+      assert "expected this script's context back after a break"
+
+  not_back_from_a_function [test] :
+    description [string] : A function that sets the context doesn't change its caller's.
+    on_test [script] :
+      context ^^.library.emma
+      eval ~>( ^^.title_of_dune ) = 'Dune'
+      assert "expected the function to use its own context"
+      eval @.title = 'Emma'
+      assert "expected this script's context back"
+
+  not_back_from_an_event [test] :
+    description [string] : An on_unload that sets the context doesn't change it for the script that did the unloading.
+    on_test [script] :
+      context ^^.library.emma
+      tell ^^.leaving to unload
+      eval ^^.event_saw = 'Dune'
+      assert "expected on_unload to have run, in its own context"
+      eval @.title = 'Emma'
+      assert "expected this script's context back"
+
+  in_a_loop [test] :
+    description [string] : A loop's do script uses the context of the script running the loop.
+    on_test [script] :
+      context ^^.library.emma
+      put '' into ^^.seen
+      run ^^.loop
+      eval ^^.seen = 'EmmaEmma'
+      assert "expected the loop to use this context each time"
+
+  moves_down [test] :
+    description [string] : The new context can be given from the old one.
+    on_test [script] :
+      context ^^.library.emma
+      context @.author
+      eval @.name = 'Jane Austen'
+      assert "expected the context to be the author"
+
+  relative_path [test] :
+    description [string] : A ^ path is worked out when the context is set.
+    on_test [script] :
+      context ^^.library.emma
+      eval it = 'tests.verbs.context.library.emma'
+      assert "expected the full path"
+
+  from_root [test] :
+    description [string] : With the context at root, @. paths start from the top.
+    on_test [script] :
       context root
+      eval @.tests.verbs.context.library.dune.title = 'Dune'
+      assert "expected a path from the top"
+
+  bare_names [test] :
+    description [string] : Only @. uses the context; a bare name doesn't.
+    on_test [script] :
+      context ^^.library.emma
+      exists? title
+      refute "expected title not to be found from the context"
+      exists? @.title
+      assert "expected @.title to be found"

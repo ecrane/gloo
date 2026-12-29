@@ -79,7 +79,7 @@ This works for `tell` and `check` (the object), `put … into`, `create` (the na
 Without parentheses you get the object; with them, the path its value holds. If `target` is a string holding `app.jobs.nightly`, `tell target to run` sends `run` to the string itself, while `tell ( target ) to run` runs `app.jobs.nightly`. Think of `( target )` as an inline alias: for one line, it does what an alias holding `target`'s value would, and nothing is stored.
 
 - The fixed part of a path is text, so quote it: `( 'quotes.' ^.i )`. Without the quotes, `( quotes. ^.i )` would read `quotes.` as an object.
-- A built path can be relative, and it's resolved the same way as when typed: `( '^.quotes.' ^.i )` starts from the running script's parent, `( '@.' name )` from the context.
+- A built path can be relative, and it's resolved the same way as when typed: `( '^.quotes.' ^.i )` starts from the running script's parent, `( '@.' name )` from the running script's context (see Root & Context).
 - A value that isn't text is turned into text first, so `( i )` with `i` = 3 means the object named `3`.
 - A computed path that names nothing is handled exactly as the same typed path would be: `create` creates it, `put` and `tell` report it isn't there, and the message names the worked-out path (`Object 'quotes.3' was not found.`), not the expression.
 - A path that works out to blank is an error, `Object path '( p )' is blank.`, and the verb doesn't run.
@@ -542,21 +542,65 @@ In an array, an item is reached by its position instead of a name: `book.color.0
 
 ### Root & Context
 
-The word "root" is not needed when referring to objects. In some special cases, "root" can be used to point to the first level of the object heap. One such use would be with the "context" verb.
+A pathname starts from the root, the top level of the object heap. The word "root" isn't needed in a path, but it's how you name the top level itself, as in `list root` or `context root`.
 
-The pathname will start from the root container. When context has been set, the pathname can start from the context container by use of the `@.` prefix. For example:
+The context is a place to work from. Set it with the `context` verb (or its shortcut, `@`), and a path that starts with `@.` starts there:
 
 ```gloo
-context [container] :
-  sub [container] :
-    msg [string] : Hello Gloo World!
-    on_load [script] :
-        @ context.sub
-        show @.msg
-        @ root
+app [can] :
+  on_load [script] :
+    context library.emma
+    show @.title                  # Emma
+    put 'read' into @.status      # changes library.emma.status
+
+library [can] :
+  emma [can] :
+    title [string] : Emma
+    status [string] :
 ```
 
-Full pathnames can be used when context has been set.
+- Only `@.` uses the context. A name without it still starts from the root: after `context library.emma`, `title` isn't Emma's title, and `library.emma.title` works as it always does.
+- The path can be worked out: `context ( 'library.' name )`. It can also be relative, and it's worked out when the context is set: `context ^.data`, or `context @.author` to move down from where the context is now.
+- `context root` goes back to the top level, where the context starts out. There, `@.x` is the same as `x`.
+- `context` on its own shows the context. Setting it at the prompt shows it too, to confirm; setting it in a script shows nothing.
+- `list` on its own lists the context.
+
+#### Context in Scripts That Run Other Scripts
+
+**The context carries forward into what a script runs, but not back.** A script starts with the context of the script that ran it. If it sets the context, that lasts until it ends, and the script that ran it still has its own.
+
+```gloo
+app [can] :
+  on_load [script] :
+    context library.emma
+    show @.title              # Emma
+    run app.helper
+    show @.title              # Emma: helper didn't change it
+
+  helper [script] :
+    show @.title              # Emma: from on_load
+    context library.dune
+    show @.title              # Dune
+
+library [can] :
+  emma [can] :
+    title [string] : Emma
+  dune [can] :
+    title [string] : Dune
+```
+
+So once a script has set its context, `@.` means the same place until that script sets it again, whatever it runs in between. This is true however the other script is run, and however it ends (at its last line, with `break` or `return`, or in an error):
+
+- **Functions.** A function can use `context` to do its work, and whatever invoked it won't notice.
+- **Events.** A line can run a script it doesn't mention: unloading an object runs its `on_unload`, and an error runs `on_error`. If that script sets the context, the script with the line keeps its own.
+- **Loops.** The `do` of a `[repeat]`, `[each]` or `[until]` is a script of its own, so `@.` in it starts from the context of the script that ran the loop. A context set inside `do` lasts for that time round only.
+- **The prompt.** A context set at the prompt stays until you change it there. A script you run from the prompt starts with it, but can't change it.
+
+This also means a script can't set the context for the script that ran it, or for the prompt. Set it where it's used.
+
+#### Context or Alias?
+
+Both save repeating a long path. Use an alias for a place that has a name of its own in your program: it's declared once, saved with the file, and any script can use it. Use context for a place that one script works in for a few lines, particularly when the path is worked out as it runs: there's nothing to declare, and it's gone when the script ends.
 
 ### Exceptional Cases
 

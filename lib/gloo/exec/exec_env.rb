@@ -60,9 +60,11 @@ module Gloo
       end
 
       #
-      # Push a script onto the stack.
+      # Push a script onto the stack. It starts with the context of
+      # whatever is running it: another script, or the prompt.
       #
       def push_script( script )
+        script.context = @engine.heap.context
         @scripts.push script
         @running_script = script
         @here.push script.obj

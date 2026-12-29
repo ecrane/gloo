@@ -10,10 +10,6 @@ module Gloo
   module Core
     class Heap
 
-      # The context is a reference to an object, usually a container.
-      # The context will be the root by default.
-      attr_reader :context
-
       attr_reader :it, :root, :error
 
       # The last number given to a copy, by where the copies are (Copies).
@@ -36,6 +32,26 @@ module Gloo
       end
 
       #
+      # The context: a reference to an object, usually a container, that
+      # @. paths start from. Each running script has its own, which
+      # starts as its caller's and goes when it ends (ExecEnv#push_script).
+      # With no script running it's the prompt's, root by default.
+      #
+      def context
+        return running_script&.context || @context
+      end
+
+      #
+      # Set the context, for the running script or, if there's none, the
+      # prompt. Takes a new Pn each time: the old one may be shared with
+      # a script's caller, so it's never changed in place.
+      #
+      def context=( pn )
+        script = running_script
+        script ? script.context = pn : @context = pn
+      end
+
+      #
       # Unload the given obj--remove it from the heap. It and what's in
       # it are told they're leaving (see Obj#leaving_heap). The container
       # copies are in (Copies) goes with the last of them.
@@ -54,6 +70,16 @@ module Gloo
       #
       def error?
         return @error.error_count.positive?
+      end
+
+      private
+
+      #
+      # The script now running, or nil. The heap is made before the
+      # execution environment.
+      #
+      def running_script
+        return @engine.exec_env&.running_script
       end
 
     end

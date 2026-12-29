@@ -155,11 +155,13 @@ module Gloo
       end
 
       # 
-      # Expand the context so we have the full path.
+      # Expand the context so we have the full path. A context of root
+      # adds nothing: full paths already start there.
       # 
       def expand_context
-        # return unless @engine.heap.context
-        self.set_to( "#{@engine.heap.context}#{@src[1..-1]}" )
+        context = @engine.heap.context
+        path = @src[ ( CONTEXT.length + 1 )..-1 ]
+        self.set_to( context.root? ? path : "#{context}.#{path}" )
       end
 
       #

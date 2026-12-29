@@ -19,7 +19,7 @@ A statement starts with a verb (see Verbs for a tour of the common ones).
 | `break` | `stop` | Stop the running script; in a loop, skip the rest of the pass (`break loop` ends the loop) |
 | `check` | `<-` | Send an object a message that asks about its state (`check name for blank?`); the answer goes into `it` |
 | `clear` | `cls` | Clear the console screen |
-| `context` | `@` | Show or set the context, the container that `@.` paths start from |
+| `context` | `@` | Show or set the context, the container that `@.` paths start from, for this script or the prompt |
 | `create` | `` ` `` | Create an object, optionally with a type and a value |
 | `eval` | `noop` | Work out an expression and put the result into `it`, without storing or showing it |
 | `execute` | `exec` | Run a shell command |
