@@ -10,23 +10,28 @@
 # load it.)
 #
 
-require_relative 'goo/error'
-require_relative 'goo/output'
-require_relative 'goo/terminal'
-require_relative 'goo/launcher'
-require_relative 'goo/config'
-require_relative 'goo/source'
-require_relative 'goo/gems'
-require_relative 'goo/published'
-require_relative 'goo/libraries'
-require_relative 'goo/project'
-require_relative 'goo/projects'
-require_relative 'goo/tester'
-require_relative 'goo/gem_command'
-require_relative 'goo/builder'
-require_relative 'goo/installer'
-require_relative 'goo/env_report'
-require_relative 'goo/command'
+require_relative 'goo/app/error'
+require_relative 'goo/app/output'
+require_relative 'goo/app/launcher'
+require_relative 'goo/app/command'
+
+require_relative 'goo/gems/gems'
+require_relative 'goo/gems/published'
+require_relative 'goo/gems/gem_command'
+require_relative 'goo/gems/builder'
+require_relative 'goo/gems/installer'
+
+require_relative 'goo/projects/libraries'
+require_relative 'goo/projects/project'
+require_relative 'goo/projects/projects'
+require_relative 'goo/projects/tester'
+
+# After gems and projects: the env report's lists come from them.
+require_relative 'goo/env/config'
+require_relative 'goo/env/source'
+require_relative 'goo/env/terminal'
+require_relative 'goo/env/env_report'
+
 require_relative 'goo/commands/help'
 require_relative 'goo/commands/version'
 require_relative 'goo/commands/show'
@@ -35,7 +40,9 @@ require_relative 'goo/commands/test'
 require_relative 'goo/commands/run'
 require_relative 'goo/commands/install'
 require_relative 'goo/commands/update'
-require_relative 'goo/runner'
+
+# Last: it lists the commands.
+require_relative 'goo/app/runner'
 
 module Goo
 

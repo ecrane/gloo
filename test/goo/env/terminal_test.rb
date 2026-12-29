@@ -1,4 +1,4 @@
-require_relative 'goo_test_helper'
+require_relative '../goo_test_helper'
 
 class GooTerminalTest < GooTest
 

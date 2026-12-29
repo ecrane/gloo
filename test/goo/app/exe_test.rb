@@ -1,4 +1,4 @@
-require_relative 'goo_test_helper'
+require_relative '../goo_test_helper'
 require 'open3'
 require 'rbconfig'
 
@@ -12,7 +12,7 @@ class GooExeTest < GooTest
   # there in a new Ruby that has no gems but Ruby's own.
   #
   def goo_with_no_gems( *words )
-    root = File.expand_path( '../..', __dir__ )
+    root = File.expand_path( '../../..', __dir__ )
     copy = make_gloo( 'src/gloo' )
     write_gemspec( 'src/gloo/gloo.gemspec', '9.8' )
     FileUtils.cp_r( [ File.join( root, 'exe' ), File.join( root, 'lib' ) ], copy )
@@ -54,7 +54,7 @@ class GooExeTest < GooTest
 
   # gloo's own programs shouldn't load goo.
   def test_gloo_does_not_load_goo
-    lib = File.expand_path( '../../lib/dependencies.rb', __dir__ )
+    lib = File.expand_path( '../../../lib/dependencies.rb', __dir__ )
     out, = Open3.capture2e( RbConfig.ruby, '-e', "require '#{lib}'; print defined?( Goo ).inspect" )
     assert_equal 'nil', out
   end

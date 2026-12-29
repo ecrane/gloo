@@ -44,8 +44,15 @@ test.gloo/       Gloo-language integration tests
 
 - It has to work on a fresh copy of the source, before gloo or any gem is installed. So the code in `lib/goo/` uses only Ruby's standard library: none of gloo's own classes, and no gems.
 - It isn't in `lib/gloo/`, because `lib/dependencies.rb` loads everything there, and every gloo program would load goo.
-- Each command is a class in `lib/goo/commands/`, listed in `COMMANDS` in `lib/goo/runner.rb`. Its constants (`SUMMARY`, `USAGE`, `OPTIONS`, `EQUIVALENT`) are its help, and `NEEDS` is what must be there before it runs. See `lib/goo/command.rb`.
-- `goo install all` works without the libraries' source, from the list `PUBLISHED` in `lib/goo/libraries.rb`. When a new core library is published, add it there.
+- Its folders:
+    - `app/` — how goo itself runs: finding and running the command, what it shows, its errors
+    - `commands/` — one file per command
+    - `env/` — this machine: `goo.yml`, where the source is, the terminal's settings, the checks in `goo show env`
+    - `gems/` — finding, building and installing gems
+    - `projects/` — what goo works on (gloo, the libraries, the extensions) and running their tests
+- The folders only group the files; classes are `Goo::Builder`, not `Goo::Gems::Builder`. A new file goes in `lib/goo.rb` too, which loads them all.
+- Each command is a class in `lib/goo/commands/`, listed in `COMMANDS` in `lib/goo/app/runner.rb`. Its constants (`SUMMARY`, `USAGE`, `OPTIONS`, `EQUIVALENT`) are its help, and `NEEDS` is what must be there before it runs. See `lib/goo/app/command.rb`.
+- `goo install all` works without the libraries' source, from the list `PUBLISHED` in `lib/goo/projects/libraries.rb`. When a new core library is published, add it there.
 - Something it can't do raises `Goo::Error` with a message that says why.
 
 ## Tests

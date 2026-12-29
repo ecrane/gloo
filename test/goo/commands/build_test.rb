@@ -1,4 +1,4 @@
-require_relative 'goo_test_helper'
+require_relative '../goo_test_helper'
 
 class GooBuildTest < GooTest
 
@@ -85,7 +85,7 @@ class GooBuildTest < GooTest
   # others. (A made-up one, for a test of how libraries load, has 'fake'
   # or 'nosuch' in its name.)
   def test_required_matches_what_the_tests_load
-    root = File.expand_path( '../..', __dir__ )
+    root = File.expand_path( '../../..', __dir__ )
     files = Dir.glob( [ 'test.gloo/**/*.gloo', 'test/**/*.{gloo,rb}' ], base: root ).reject { |f| f.start_with?( 'test/goo/' ) }
     text = files.map { |f| File.read( File.join( root, f ), encoding: 'UTF-8' ) }.join( "\n" )
     loaded = text.scan( /^\s*load lib (\w+)\s*$|run\(? ?'load lib (\w+)|load_lib\(? ?'(\w+)'/ ).flatten.compact.uniq

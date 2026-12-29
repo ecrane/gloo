@@ -1,4 +1,4 @@
-require_relative 'goo_test_helper'
+require_relative '../goo_test_helper'
 
 #
 # goo test and goo run, with what starts other programs replaced: every
