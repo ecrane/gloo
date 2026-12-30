@@ -14,6 +14,9 @@ module Gloo
     module Source
       class ObjNode
 
+        # A snapshot no value is equal to.
+        UNLIKE_FILE = Object.new.freeze
+
         # block_style is one of:
         #  :inline    -- name [type] : value, all on one line
         #  :begin_end -- name [type] : BEGIN ... END
@@ -108,6 +111,32 @@ module Gloo
 
           @home = @obj.parent
           @snapshot = copy_of( @obj.value )
+        end
+
+        #
+        # The lines of a body (a script's, say) as the object is given
+        # them: without comments, blank lines or indentation.
+        #
+        def body_lines
+          lines = @raw_value.to_s.lines.map( &:strip )
+          return lines.reject { |line| line.empty? || line.start_with?( '#' ) }
+        end
+
+        #
+        # The lines the object holds now, to compare with body_lines.
+        #
+        def lines_held
+          held = @obj.value
+          held = held.to_s.lines unless held.is_a?( ::Array )
+          return held.map { |line| line.to_s.strip }.reject( &:empty? )
+        end
+
+        #
+        # The file doesn't say what the object holds, so its value counts
+        # as changed: a save writes it.
+        #
+        def unlike_file!
+          @snapshot = UNLIKE_FILE
         end
 
         #

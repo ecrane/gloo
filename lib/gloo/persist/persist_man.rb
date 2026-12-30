@@ -89,7 +89,7 @@ module Gloo
         return unless obj
 
         pn = @mech.resolve_save_path( path, save_folder )
-        mapped = @maps.find { |fs| fs.pn == pn }
+        mapped = storage_for( pn )
         return save_mapped( obj, mapped, pn ) if mapped
         return @engine.err( "#{PATH_EXISTS_ERR}#{pn}" ) if @mech.exist?( pn )
 
@@ -120,10 +120,10 @@ module Gloo
           @engine.log.debug "Load file(s) at: #{pn}"
           begin
             fs = Gloo::Persist::FileStorage.new( @engine, pn )
-            fs.load
+            fs.load( storage_for( pn )&.source_doc )
             next unless fs.obj # a failed load -- don't map it
 
-            @maps << fs
+            map_file( fs )
             @engine.event_manager.on_load fs.obj
             loaded = true
           rescue => ex
@@ -153,9 +153,10 @@ module Gloo
         @engine.event_manager.on_unload obj
         @engine.heap.unload obj
         # Drop every mapping for this object -- more than one when the
-        # root came from several files (the namespace pattern) -- and
-        # sweep out any mapping whose object is already gone.
-        @maps.reject! { |o| o.obj.nil? || ( o.obj.pn === obj.pn ) }
+        # root came from several files (the namespace pattern) -- or for
+        # an object in it (saved to a file of its own), and sweep out any
+        # mapping whose object is already gone.
+        @maps.reject! { |fs| fs.obj.nil? || within?( fs.obj, obj ) }
       end
 
       #
@@ -315,6 +316,30 @@ module Gloo
       end
 
       private
+
+      #
+      # Add a file just loaded to the list. A file has one entry: loaded
+      # again, the new one takes the old one's place. With two, a save
+      # would write the file twice, the second time with old text.
+      #
+      def map_file( file )
+        earlier = storage_for( file.pn )
+        earlier ? @maps[ @maps.index( earlier ) ] = file : @maps << file
+      end
+
+      #
+      # The storage for a file that's loaded already, or nil.
+      #
+      def storage_for( path )
+        return @maps.find { |fs| fs.for_file?( path ) }
+      end
+
+      #
+      # Is the object the container, or somewhere in it?
+      #
+      def within?( obj, container )
+        return obj.pn == container.pn || obj.pn.start_with?( "#{container.pn}." )
+      end
 
       #
       # Resolve a name to an object for saving, reporting an error and

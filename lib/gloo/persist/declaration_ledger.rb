@@ -45,15 +45,42 @@ module Gloo
       # declaration was in another file or earlier in this one. The
       # warning's location (this file and line) comes from the load.
       #
-      def clash( prior, name, value )
+      # again is true when it was this file that declared it, the last
+      # time it was loaded.
+      #
+      def clash( prior, name, value, again: false )
         return if value.nil? || value.to_s.strip.empty?
         return if prior.value.to_s == value.to_s
 
-        where = @mine.key?( prior ) ? 'above' : 'in another loaded file'
         @engine.warn(
-          "'#{name}' is already declared #{where} with a " \
+          "'#{name}' is already #{where( prior, again )} with a " \
           "different value (#{prior.value.inspect} kept, #{value.inspect} ignored)."
         )
+      end
+
+      #
+      # The same for a declaration with a body (a script's lines, say)
+      # whose object had lines already: those are kept, and the body is
+      # ignored. No warning if it's the same.
+      #
+      def body_clash( node, again: false )
+        return if node.body_lines.empty? || node.body_lines == node.lines_held
+
+        @engine.warn(
+          "'#{node.name}' is already #{where( node.obj, again )} with " \
+          'different lines (the first ones kept, these ignored).'
+        )
+      end
+
+      private
+
+      #
+      # Where an object was declared before, for a warning.
+      #
+      def where( obj, again )
+        return 'loaded' if again
+
+        return @mine.key?( obj ) ? 'declared above' : 'declared in another loaded file'
       end
 
     end

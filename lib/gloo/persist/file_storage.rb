@@ -28,6 +28,27 @@ module Gloo
       end
 
       #
+      # Is this the storage for the file at the path? The same file can
+      # have several: through a link, or in other letter case on a Mac.
+      # Files on disc are only looked at when the names match.
+      #
+      def for_file?( path )
+        return true if @pn == path
+        return false unless File.basename( @pn ).casecmp?( File.basename( path ) )
+
+        return File.identical?( @pn, path )
+      end
+
+      #
+      # The full path of the object the file declares: cfg.sub for a file
+      # that starts cfg.sub [can], where the object loaded is cfg.
+      #
+      def obj_path
+        node = @source_doc&.roots&.find( &:obj )
+        return ( node ? node.obj : @obj ).pn
+      end
+
+      #
       # Save the object to the file. batch, when given, carries the
       # SaveIndex shared by a save of several files -- see
       # PersistMan#save_batch and FileSaver. Returns the source document
@@ -66,10 +87,11 @@ module Gloo
       # A file that has no objects (empty, comments only, or only
       # 'load lib' lines) isn't an error, so it's reported as a
       # warning. A file that couldn't be found was already reported
-      # by the loader.
+      # by the loader. earlier is the file's source document if it's
+      # loaded already, so what it put in the heap isn't added twice.
       #
-      def load
-        fl = FileLoader.new( @engine, @pn )
+      def load( earlier = nil )
+        fl = FileLoader.new( @engine, @pn, earlier )
         fl.load
         @obj = fl.obj
         @roots = fl.roots

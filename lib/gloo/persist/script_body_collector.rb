@@ -25,7 +25,8 @@ module Gloo
       # Start tentatively collecting a body for the object just
       # declared. node is its Source::ObjNode, heap_obj the object
       # itself, base_tabs the indentation of the declaration line
-      # (body lines must be indented deeper than this).
+      # (body lines must be indented deeper than this). heap_obj is nil
+      # for an object that has its lines already, and keeps them.
       #
       def start( node, heap_obj, base_tabs )
         @active = true
@@ -58,7 +59,7 @@ module Gloo
         # The line it starts on, before keep counts it.
         number = @number + 1
         keep( raw )
-        @obj.add_line( line, number ) unless line.strip.start_with?( '#' )
+        @obj&.add_line( line, number ) unless line.strip.start_with?( '#' )
         return true
       end
 

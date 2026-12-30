@@ -195,3 +195,77 @@ END
       eval load_beside_demo.s = 'beside'
       assert "expected fixtures/load_beside*.gloo to load from beside this file"
       tell load_beside_demo to unload
+
+  # For the tests that load a file twice.
+  twice_fixture [text] : BEGIN
+twice_demo [can] :
+  x [int] : 1
+  ran [int] : 0
+  count [script] :
+    put twice_demo.ran + 1 into twice_demo.ran
+  colors [array] :
+    red
+    blue
+END
+  twice_f [file] :
+  twice_out [string] :
+
+  loading_a_file_twice_keeps_what_is_loaded [test] :
+    description [string] : A second load doesn't add a script's lines or an array's items again.
+    on_test [script] :
+      put $.gloo_tmp '/gloo_load_twice_test.gloo' into ^^.twice_f
+      tell ^^.twice_f to write ^^.twice_fixture
+      load ( ^^.twice_f )
+      load ( ^^.twice_f )
+      run twice_demo.count
+      eval twice_demo.ran = 1
+      assert "expected the script to have its line only once"
+      exists? twice_demo.colors.2
+      refute "expected only two colors"
+      tell twice_demo to unload
+      tell ^^.twice_f to delete
+
+  saving_after_loading_a_file_twice [test] :
+    description [string] : A change is saved when the file was loaded twice.
+    on_test [script] :
+      put $.gloo_tmp '/gloo_load_twice_save_test.gloo' into ^^.twice_f
+      tell ^^.twice_f to write ^^.twice_fixture
+      load ( ^^.twice_f )
+      load ( ^^.twice_f )
+      put 5 into twice_demo.x
+      save twice_demo
+      tell ^^.twice_f to read ^^.twice_out
+      check ^^.twice_out for substring? 'x [int] : 5'
+      assert "expected the change in the file"
+      tell twice_demo to unload
+      tell ^^.twice_f to delete
+
+  # A script declared in two files.
+  first_file [text] : BEGIN
+shared_demo [can] :
+  ran [string] :
+  go [script] :
+    put shared_demo.ran 'a' into shared_demo.ran
+END
+  second_file [text] : BEGIN
+shared_demo [can] :
+  go [script] :
+    put shared_demo.ran 'b' into shared_demo.ran
+END
+
+  a_script_in_two_files [test] :
+    description [string] : A script declared in two files keeps the first one's lines, with a warning.
+    expect_errors [bool] : true
+    on_test [script] :
+      put $.gloo_tmp '/gloo_load_shared_test.gloo' into ^^.twice_f
+      tell ^^.twice_f to write ^^.first_file
+      load ( ^^.twice_f )
+      tell ^^.twice_f to delete
+      put $.gloo_tmp '/gloo_load_shared_test_2.gloo' into ^^.twice_f
+      tell ^^.twice_f to write ^^.second_file
+      load ( ^^.twice_f )
+      run shared_demo.go
+      eval shared_demo.ran = 'a'
+      assert "expected only the first file's lines"
+      tell shared_demo to unload
+      tell ^^.twice_f to delete

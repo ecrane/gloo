@@ -151,7 +151,14 @@ module Gloo
             'declare it in each file and add different children, and ' \
             'they merge in the heap. If two loaded files declare the ' \
             'same object with different values, the first one loaded ' \
-            "wins and a warning is logged.\n\n" \
+            "wins and a warning is logged. The same goes for a script's " \
+            'lines. An array gets the items from every file, in the ' \
+            "order they're loaded.\n\n" \
+            'Loading a file that is already loaded adds anything new in ' \
+            'it, and runs its on_load scripts again. What it loaded ' \
+            'before is kept as it is now (values, scripts and array ' \
+            'items), with a warning where the file has something ' \
+            "different; to go back to what's in the file, use reload.\n\n" \
             'A file with no objects in it (empty, comments only, or ' \
             "only 'load lib' lines) loads nothing and logs a warning " \
             "naming the file; it isn't an error.\n\n" \

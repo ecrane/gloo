@@ -127,6 +127,52 @@ class PersistManTest < BaseEngineTest
     refute @engine.error?
   end
 
+  def test_a_file_loaded_again_keeps_its_one_place_in_the_list
+    Dir.mktmpdir do |dir|
+      a, b = %w[a b].map do |name|
+        File.join( dir, "#{name}.gloo" ).tap { |f| File.write( f, "#{name} [can] :\n" ) }
+      end
+      [ a, b, a ].each { |f| @engine.persist_man.load( f ) }
+      assert_equal [ a, b ], @engine.persist_man.maps.map( &:pn )
+    end
+  end
+
+  def test_a_file_is_the_same_one_however_its_path_is_written
+    Dir.mktmpdir do |dir|
+      real = File.join( dir, 'real' )
+      link = File.join( dir, 'link' )
+      Dir.mkdir( real )
+      File.symlink( real, link )
+      File.write( File.join( real, 'a.gloo' ), "a [can] :\n" )
+      @engine.persist_man.load( File.join( real, 'a.gloo' ) )
+      @engine.persist_man.load( File.join( link, 'a.gloo' ) )
+      assert_equal 1, @engine.persist_man.maps.count
+    end
+  end
+
+  def test_a_failed_second_load_keeps_the_files_entry
+    Dir.mktmpdir do |dir|
+      file = File.join( dir, 'a.gloo' )
+      File.write( file, "a [can] :\n" )
+      @engine.persist_man.load( file )
+      File.write( file, "# nothing now\n" )
+      capture_warnings { @engine.persist_man.load( file ) }
+      assert_equal [ file ], @engine.persist_man.maps.map( &:pn )
+    end
+  end
+
+  def test_unloading_an_object_drops_the_files_of_objects_in_it
+    Dir.mktmpdir do |dir|
+      file = File.join( dir, 'cfg.gloo' )
+      File.write( file, "cfg [can] :\n  sub [can] :\n    x [int] : 1\n" )
+      @engine.persist_man.load( file )
+      @engine.parser.run "save cfg.sub to #{File.join( dir, 'sub.gloo' )}"
+      assert_equal 2, @engine.persist_man.maps.count
+      @engine.parser.run 'tell cfg to unload'
+      assert_equal 0, @engine.persist_man.maps.count
+    end
+  end
+
   def test_unload_removes_every_mapping_for_the_object
     @engine.parser.run 'load test'
     obj = @engine.heap.root.children.first

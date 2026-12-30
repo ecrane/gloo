@@ -124,8 +124,8 @@ class ContextTest < BaseEngineTest
       load_program 'context t.a', "run t.#{name}", 'put @.v into out'
       @engine.parser.run 'run t.go'
       assert_equal 'a', out, name
-      @engine.parser.run 'unload t'
-      @engine.parser.run 'unload out'
+      @engine.parser.run 'tell t to unload'
+      @engine.parser.run 'tell out to unload'
     end
   end
 
@@ -147,8 +147,8 @@ class ContextTest < BaseEngineTest
     @engine.parser.run 'run t.go'
     assert_equal 'c', out
 
-    @engine.parser.run 'unload t'
-    @engine.parser.run 'unload out'
+    @engine.parser.run 'tell t to unload'
+    @engine.parser.run 'tell out to unload'
     load_program 'context ^.a.c', 'put it into out'
     @engine.parser.run 'run t.go'
     assert_equal 't.a.c', out

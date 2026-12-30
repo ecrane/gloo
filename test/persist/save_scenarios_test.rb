@@ -20,6 +20,162 @@ class SaveScenariosTest < BaseEngineTest
   end
 
   # ---------------------------------------------------------------------
+  #    A file loaded more than once
+  # ---------------------------------------------------------------------
+
+  def test_changes_are_saved_after_loading_a_file_twice
+    2.times { load_file 'two', "two [can] :\n  x [int] : 1\n" }
+    @engine.parser.run 'put 5 into two.x'
+    @engine.parser.run 'create two.y as int : 7'
+    @engine.parser.run 'save'
+    assert_equal "two [can] :\n  x [int] : 5\n  y [int] : 7\n", read( 'two' )
+  end
+
+  def test_a_change_made_between_two_loads_is_saved
+    load_file 'two', "two [can] :\n  x [int] : 1\n"
+    @engine.parser.run 'put 5 into two.x'
+    @engine.persist_man.load( path( 'two' ) )
+    @engine.parser.run 'save two'
+    assert_equal "two [can] :\n  x [int] : 5\n", read( 'two' )
+  end
+
+  RICH = <<~GLOO.freeze
+    # top
+    rich [can] :
+      s [script] :
+        # first
+        put 1 into rich.n
+
+        put 2 into rich.n
+      inline [script] : show 'hi'
+      t [text] : BEGIN
+    line 1
+    line 2
+    END
+      n [int] : 0
+      d [decimal] : 1.50
+      blank [string] :
+      list [array] :
+        red
+        blue
+        [can] :
+          name [string] : green
+  GLOO
+
+  def test_loading_a_file_again_changes_nothing
+    warnings = capture_warnings { 3.times { load_file 'rich', RICH } }
+    assert_empty warnings
+    rich = @engine.heap.root.find_child( 'rich' )
+    assert_equal 2, rich.find_child( 's' ).value.size
+    assert_equal 3, rich.find_child( 'list' ).child_count
+    @engine.parser.run 'save'
+    assert_equal RICH, read( 'rich' )
+  end
+
+  def test_changes_to_everything_are_saved_after_loading_again
+    load_file 'rich', RICH
+    @engine.parser.run "put 'full' into rich.blank"
+    @engine.parser.run "put 'teal' into rich.list.0"
+    @engine.parser.run "put 'lime' into rich.list.2.name"
+    capture_warnings { @engine.persist_man.load( path( 'rich' ) ) }
+    @engine.parser.run 'put 2.5 into rich.d'
+    @engine.parser.run 'save'
+    expected = RICH.sub( 'blank [string] :', 'blank [string] : full' )
+                   .sub( 'red', 'teal' ).sub( 'green', 'lime' ).sub( '1.50', '2.5' )
+    assert_equal expected, read( 'rich' )
+    load_file 'rich', expected
+    @engine.parser.run 'save'
+    assert_equal expected, read( 'rich' )
+  end
+
+  def test_a_script_in_two_files_keeps_the_first_ones_lines
+    a = "w [can] :\n  s [script] :\n    show 1\n    show 2\n  l [array] :\n    red\n"
+    b = "w [can] :\n  s [script] :\n    show 3\n  l [array] :\n    blue\n"
+    load_file 'a', a
+    warnings = capture_warnings { load_file 'b', b }
+    assert_equal 1, warnings.size
+    assert_includes warnings.first,
+                    "b.gloo:2: 's' is already declared in another loaded file with different lines " \
+                    '(the first ones kept, these ignored).'
+    w = @engine.heap.root.find_child( 'w' )
+    assert_equal [ 'show 1', 'show 2' ], w.find_child( 's' ).value
+    assert_equal %w[red blue], w.find_child( 'l' ).children.map( &:value )
+
+    # Each file still has its own.
+    @engine.parser.run 'save'
+    assert_equal [ a, b ], [ read( 'a' ), read( 'b' ) ]
+  end
+
+  def test_the_same_lines_in_two_files_are_not_a_warning
+    text = "w [can] :\n  s [script] :\n    # one\n    show 1\n"
+    load_file 'a', text
+    assert_empty( capture_warnings { load_file 'b', text.sub( 'one', 'two' ) } )
+    assert_equal [ 'show 1' ], @engine.heap.root.find_child( 'w' ).find_child( 's' ).value
+  end
+
+  def test_a_script_declared_twice_in_a_file_keeps_the_first_ones_lines
+    warnings = capture_warnings { load_file 'a', "s [script] :\n  show 1\ns [script] :\n  show 2\n" }
+    assert_equal 1, warnings.size
+    assert_includes warnings.first, "a.gloo:3: 's' is already declared above with different lines"
+    assert_equal [ 'show 1' ], @engine.heap.root.find_child( 's' ).value
+  end
+
+  def test_a_script_declared_empty_gets_its_lines_from_the_next_file
+    load_file 'a', "w [can] :\n  s [script] :\n"
+    assert_empty( capture_warnings { load_file 'b', "w [can] :\n  s [script] :\n    show 1\n" } )
+    assert_equal [ 'show 1' ], @engine.heap.root.find_child( 'w' ).find_child( 's' ).value
+  end
+
+  def test_an_item_removed_before_loading_again_stays_removed
+    load_file 'a', "a [array] :\n  red\n  blue\n"
+    @engine.parser.run 'tell a.0 to unload'
+    @engine.persist_man.load( path( 'a' ) )
+    assert_equal [ 'blue' ], @engine.heap.root.find_child( 'a' ).children.map( &:value )
+    @engine.parser.run 'save'
+    assert_equal "a [array] :\n  blue\n", read( 'a' )
+  end
+
+  def test_loading_an_edited_file_again_adds_what_is_new_and_keeps_the_rest
+    load_file 'e', "e [can] :\n  x [int] : 1\n  s [script] :\n    show 1\n  l [array] :\n    red\n"
+    edited = "e [can] :\n  x [int] : 9\n  y [int] : 2\n  s [script] :\n    show 9\n  l [array] :\n    red\n    blue\n"
+    warnings = capture_warnings { load_file 'e', edited }
+    assert_equal 2, warnings.size
+    assert_includes warnings.first, "'x' is already loaded with a different value (1 kept, \"9\" ignored)."
+    assert_includes warnings.last, "e.gloo:4: 's' is already loaded with different lines"
+
+    e = @engine.heap.root.find_child( 'e' )
+    assert_equal [ 1, 2 ], %w[x y].map { |n| e.find_child( n ).value }
+    assert_equal [ 'show 1' ], e.find_child( 's' ).value.map( &:strip )
+    assert_equal %w[red blue], e.find_child( 'l' ).children.map( &:value )
+    @engine.parser.run 'save'
+    # What's new comes last, in the order it was added.
+    expected = edited.sub( ': 9', ': 1' ).sub( 'show 9', 'show 1' ).sub( "  y [int] : 2\n", '' )
+    assert_equal "#{expected}  y [int] : 2\n", read( 'e' )
+  end
+
+  def test_an_object_unloaded_from_a_loaded_file_comes_back
+    load_file 'two', "two [can] :\n  l [array] :\n    red\n  s [script] :\n    show 1\n"
+    @engine.parser.run 'tell two.l to unload'
+    @engine.parser.run 'tell two.s to unload'
+    @engine.persist_man.load( path( 'two' ) )
+    two = @engine.heap.root.find_child( 'two' )
+    assert_equal [ 'red' ], two.find_child( 'l' ).children.map( &:value )
+    assert_equal 1, two.find_child( 's' ).value.size
+  end
+
+  def test_loading_an_extracted_file_again_keeps_both_files
+    load_file 'cfg', "cfg [can] :\n  name [string] : main\n  sub [can] :\n    x [int] : 1\n"
+    @engine.parser.run "save cfg.sub to #{path( 'sub' )}"
+    @engine.persist_man.load( path( 'cfg' ) )
+    @engine.persist_man.load( path( 'sub' ) )
+    assert_equal 2, @engine.persist_man.maps.count
+    @engine.parser.run 'put 5 into cfg.sub.x'
+    @engine.parser.run 'save'
+    assert_equal "cfg [can] :\n  name [string] : main\n", read( 'cfg' )
+    assert_equal "cfg.sub [can] :\n  x [int] : 5\n", read( 'sub' )
+  end
+
+  # ---------------------------------------------------------------------
   #    Helpers
   # ---------------------------------------------------------------------
 

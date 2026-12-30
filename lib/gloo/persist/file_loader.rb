@@ -52,15 +52,18 @@ module Gloo
       attr_reader :obj, :source_doc
 
       #
-      # Set up a file storage for an object.
+      # Set up a loader for a file. For a file that's loaded already,
+      # earlier is its source document as it stands (see EarlierLoad).
       #
-      def initialize( engine, pn )
+      def initialize( engine, pn, earlier = nil )
         @engine = engine
         @mech = @engine.platform.get_file_mech( @engine )
         @pn = pn
         @obj = nil
         @found = false
         @source_doc = Gloo::Persist::Source::SourceDoc.new
+        @earlier = Gloo::Persist::Source::EarlierLoad.new( earlier )
+        @kept_bodies = []
         @trivia = Gloo::Persist::TriviaBuffer.new
         @body = Gloo::Persist::ScriptBodyCollector.new
         @shorthand = Gloo::Persist::ShorthandExpander.new( engine )
@@ -205,7 +208,9 @@ module Gloo
         # file, not to whatever declaration happened to come last.
         @trivia.flush_into( @source_doc.children )
         @source_doc.missing_final_newline! unless @data.empty? || @data.end_with?( "\n" )
+        check_kept_bodies
         @source_doc.obj_nodes.each( &:remember )
+        @earlier.carry_into( @source_doc )
       end
 
       #
@@ -364,7 +369,23 @@ module Gloo
         # A whitespace-only inline value (trailing spaces after the ':'
         # on a `script :` line) counts as no value -- start the body.
         no_value = value.nil? || value.strip.empty?
-        @body.start( node, @last, @indent_stack.tabs ) if no_value && @last&.multiline_value?
+        return unless no_value && @last&.multiline_value?
+
+        # The first declaration's lines are kept, like its value.
+        kept = !@last.value.to_s.strip.empty?
+        @kept_bodies << [ node, @engine.exec_env.load_location ] if kept
+        @body.start( node, kept ? nil : @last, @indent_stack.tabs )
+      end
+
+      #
+      # Warn about each body that was ignored, now that they've been
+      # read, giving the line it was declared on.
+      #
+      def check_kept_bodies
+        @kept_bodies.each do |node, location|
+          @engine.exec_env.load_location = location
+          @ledger.body_clash( node, again: @earlier.declared?( node.obj ) )
+        end
       end
 
       #
@@ -381,17 +402,34 @@ module Gloo
         prior = parent.find_child( leaf )
         params = { :name => leaf, :type => type, :value => value, :parent => parent }
         @last = @engine.factory.create( params )
-        @ledger.clash( prior, leaf, value ) if prior
-        @ledger.created( @last )
+        prior ? check_clash( prior, leaf, value ) : @ledger.created( @last )
         @ledger.root( @last ) if parent == @engine.heap.root
         return name
       end
 
       #
-      # Create an item at the end of an array. Returns its name (its
+      # The object was there already: warn if this file has a different
+      # value for it.
+      #
+      def check_clash( prior, name, value )
+        return if @earlier.unchanged?( prior, value )
+
+        @ledger.clash( prior, name, value, again: @earlier.declared?( prior ) )
+      end
+
+      #
+      # Create an item at the end of an array, unless it's one this file
+      # put there the last time it was loaded. Returns its name (its
       # position).
       #
       def create_item( array, type, value )
+        position = @indent_stack.node.children.grep( Source::ObjNode ).size
+        @last = @earlier.item( array, position )
+        if @last
+          check_clash( @last, @last.pn, value )
+          return position.to_s
+        end
+
         name = array.child_count.to_s
         params = { :name => name, :type => type, :value => value, :parent => array }
         @last = @engine.factory.create( params )

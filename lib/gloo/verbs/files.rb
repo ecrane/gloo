@@ -19,7 +19,7 @@ module Gloo
         return @engine.heap.it.set_to( 0 ) unless @engine.persist_man.maps
         
         @engine.persist_man.maps.each do |map|
-          @engine.log.show "#{map.obj.name} - #{map.pn}"
+          @engine.log.show "#{map.obj_path} - #{map.pn}"
         end
         @engine.heap.it.set_to @engine.persist_man.maps.count
       end
@@ -57,7 +57,8 @@ module Gloo
           :shortcut => KEYWORD_SHORT,
           :description => 'Show a list of all loaded files and their ' \
             'associated objects. Each line is an object and the file ' \
-            'it is saved to: name - path.',
+            'it is saved to: the object\'s full path, then the file. A ' \
+            'file is listed once, however many times it was loaded.',
           :syntax => [ 'files' ],
           :result => 'The list of files and associated objects is shown ' \
             'in output. It is set to the number of files that have been loaded.',
