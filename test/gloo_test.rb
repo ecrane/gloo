@@ -5,6 +5,14 @@ require File.join( File.dirname( __dir__ ), 'lib', 'gloo.rb' )
 
 class GlooEntryTest < BaseTest
 
+  #
+  # For a child Ruby with no UTF-8 locale and a scratch home. The user's
+  # own gems folder is in the real home, so say where the gems are.
+  #
+  def bare_env( home )
+    return { 'LANG' => 'C', 'LC_ALL' => 'C', 'HOME' => home, 'GEM_PATH' => Gem.path.join( File::PATH_SEPARATOR ) }
+  end
+
   def test_no_argv_runs_the_cli
     assert_equal [ '--cli' ], Gloo.params_for( [] )
   end
@@ -35,7 +43,7 @@ class GlooEntryTest < BaseTest
             run ^.c
             show ^.c.result and ' ☑'
       GLOO
-      env = { 'LANG' => 'C', 'LC_ALL' => 'C', 'HOME' => dir }
+      env = bare_env( dir )
       run_file = File.join( File.dirname( __dir__ ), 'lib', 'run.rb' )
       out, = Open3.capture2e( env, Gem.ruby, run_file, file, stdin_data: '' )
       assert_equal 'café ☑', out.force_encoding( 'UTF-8' ).strip
@@ -53,7 +61,7 @@ class GlooEntryTest < BaseTest
            'print Encoding.default_external'
     lib = File.join( File.dirname( __dir__ ), 'lib' )
     Dir.mktmpdir do |dir|
-      out, = Open3.capture2e( { 'LANG' => 'C', 'LC_ALL' => 'C', 'HOME' => dir }, Gem.ruby, '-I', lib, '-e', code )
+      out, = Open3.capture2e( bare_env( dir ), Gem.ruby, '-I', lib, '-e', code )
       assert_equal 'US-ASCII', out
     end
   end

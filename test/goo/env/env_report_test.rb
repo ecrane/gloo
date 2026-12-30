@@ -19,10 +19,12 @@ class GooEnvReportTest < GooTest
   end
 
   #
-  # The report, on a machine with nothing wrong unless given.
+  # The report, on a machine with nothing wrong unless given. gem_dir is
+  # Ruby's own gems folder: one that can be written to.
   #
-  def report( from: make_source, gems: fake_gems( ALL_GEMS ), env: { 'USER' => 'me' }, encoding: Encoding::UTF_8 )
-    return Goo::EnvReport.new( Goo::Config.new( @home ), source_from( from ), gems, env: env, encoding: encoding )
+  def report( from: make_source, gems: fake_gems( ALL_GEMS ), env: { 'USER' => 'me' }, encoding: Encoding::UTF_8, gem_dir: @dir )
+    return Goo::EnvReport.new( Goo::Config.new( @home ), source_from( from ), gems,
+                               env: env, encoding: encoding, gem_dir: gem_dir )
   end
 
   #
@@ -86,6 +88,38 @@ class GooEnvReportTest < GooTest
     gloo = make_source
     write_gemspec( 'dev/gloo/gloo.gemspec', '9.8', '>= 99' )
     assert_equal [ 'Install Ruby >= 99: gloo needs it.' ], report( from: gloo ).fixes
+  end
+
+  def test_no_word_about_the_gems_folder_if_it_can_be_written_to
+    assert_nil check( report, 'gems folder' )
+    assert_nil check( report, 'PATH' )
+  end
+
+  def test_gems_that_go_in_the_users_folder
+    File.stub( :writable?, ->( path ) { path != @dir } ) do
+      r = report
+      assert_empty r.fixes
+      assert_equal :note, check( r, 'gems folder' ).state
+      assert_includes check( r, 'gems folder' ).found, Gem.user_dir
+      assert_equal :note, check( r, 'PATH' ).state
+      assert_includes check( r, 'PATH' ).found, Gem.bindir( Gem.user_dir )
+    end
+  end
+
+  def test_the_users_gems_are_on_the_path
+    path = [ '/usr/bin', Gem.bindir( Gem.user_dir ) ].join( File::PATH_SEPARATOR )
+    File.stub( :writable?, ->( dir ) { dir != @dir } ) do
+      r = report( env: { 'USER' => 'me', 'PATH' => path } )
+      assert_equal :note, check( r, 'gems folder' ).state
+      assert_nil check( r, 'PATH' )
+    end
+  end
+
+  def test_the_install_to_type_goes_in_the_users_folder_too
+    gems = fake_gems( ALL_GEMS, missing: [ 'chronic' ] )
+    File.stub( :writable?, ->( path ) { path != @dir } ) do
+      assert_equal [ 'gem install --user-install chronic' ], report( gems: gems ).fixes
+    end
   end
 
   def test_no_source

@@ -32,15 +32,16 @@ module Goo
     GLOO_YML = 'gloo.yml'.freeze
 
     #
-    # Set up. env and encoding are this process's, unless a test gives
-    # others.
+    # Set up. env, encoding and gem_dir (Ruby's own gems folder) are this
+    # process's, unless a test gives others.
     #
-    def initialize( config, source, gems, env: ENV, encoding: Encoding.default_external )
+    def initialize( config, source, gems, env: ENV, encoding: Encoding.default_external, gem_dir: Gem.dir )
       @config = config
       @source = source
       @gems = gems
       @env = env
       @encoding = encoding
+      @user_install = GemCommand.user_install?( env: env, dir: gem_dir )
       @libraries = Libraries.new( source, gems )
     end
 
@@ -50,7 +51,7 @@ module Goo
     def sections
       return @sections ||= {
         'Ruby' => ruby_checks,
-        'Gems' => gem_checks,
+        'Gems' => folder_notes + gem_checks,
         'Source' => source_checks,
         'Gloo home' => home_checks,
         'Terminal' => terminal_checks
@@ -76,7 +77,7 @@ module Goo
 
       steps = []
       steps << "#{Goo.typed} build #{( Libraries::REQUIRED - build ).empty? ? 'required' : short( build )}" if build.any?
-      steps << "gem install #{gems.join( ' ' )}" if gems.any?
+      steps << GemCommand.with_folder( [ 'install', *gems ], @user_install ).unshift( 'gem' ).join( ' ' ) if gems.any?
       return steps + problems.map( &:fix ).compact.uniq
     end
 
@@ -115,6 +116,20 @@ module Goo
 
       too_new = @libraries.all.reject( &:runs_here )
       return list + too_new.map { |lib| note( lib.name, "needs Ruby #{lib.spec.required_ruby_version}, so it can't be used here" ) }
+    end
+
+    #
+    # If gems go in the user's own folder: where that is, and whether
+    # the commands that come with them can be run by name.
+    #
+    def folder_notes
+      return [] unless @user_install
+
+      list = [ note( 'gems folder', "#{Gem.user_dir}, as Ruby's own can't be written to" ) ]
+      bin = Gem.bindir( Gem.user_dir )
+      return list if @env[ 'PATH' ].to_s.split( File::PATH_SEPARATOR ).include?( bin )
+
+      return list << note( 'PATH', "#{bin} isn't on it, so gloo and goo can't be run by name" )
     end
 
     #

@@ -39,7 +39,7 @@ class GooShowTest < GooTest
     assert_equal 1, status
     assert_empty err
     assert_match( /fix   gloo +not installed$/, out )
-    assert_match( /^To do\n  .* build gloo\n  gem install gloo-test/, out )
+    assert_match( /^To do\n  .* build gloo\n  gem install (--user-install )?gloo-test/, out )
   end
 
   # Said in the list, so not said first as well.

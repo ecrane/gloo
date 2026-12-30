@@ -96,6 +96,8 @@ goo build all
 
 This builds the gems from the source folders and installs them on this machine. Nothing is published. A library's name works with or without `gloo-`.
 
+**Where the gems go.** In Ruby's own gems folder. If you can't write to that, as with a system Ruby, they go in your own (such as `~/.gem/ruby/3.2.0`), unless `GEM_HOME` is set. The same goes for `goo install` and `goo update`. `goo show env` says when this applies, and whether that folder's `bin` is missing from your `PATH`: until it's there, `gloo` and `goo` can't be run by name.
+
 **Why those are the required ones.** `goo build required` is the least it takes to run gloo's own tests:
 
 - **gloo**: what's being tested, and the other gems it needs.
