@@ -2,13 +2,9 @@ require 'test_helper'
 
 class EventManagerTest < BaseEngineTest
 
-  def test_on_load
-    cmd = '` on_load as script : "show 2 + 2"'
-    i = @engine.parser.parse_immediate cmd
-    i.run
-
-    refute_equal 4, @engine.heap.it.value
-    @engine.event_manager.on_load nil, true
+  def test_running_one_script
+    @engine.parser.run '` on_load as script : "show 2 + 2"'
+    @engine.event_manager.run_script @engine.heap.root.find_child( 'on_load' )
     assert_equal 4, @engine.heap.it.value
   end
 

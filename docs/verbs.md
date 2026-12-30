@@ -89,7 +89,7 @@ If the destination doesn't exist, or the expression can't be worked out (eg. it 
 
 ## Load & Save
 
-`load` reads a `.gloo` file into the heap and runs its `on_load` script. Give a relative name, a full path, or one starting with `~` for your home folder; the `.gloo` extension is optional. A relative name is looked for next to the file the loading script came from, in the projects folder, and in the gloo home; in App mode the app folder comes first (see Application, Script Mode and App Mode, for the order in each mode). `*` in place of a file name loads every `.gloo` file in a folder, found the same way. Anything before the `*` is the start of the file names, so `my/app/a*` loads just the files whose names start with `a`.
+`load` reads a `.gloo` file into the heap and runs the `on_load` scripts in it (see Language, Syntax > Which on_load Scripts Run). Give a relative name, a full path, or one starting with `~` for your home folder; the `.gloo` extension is optional. A relative name is looked for next to the file the loading script came from, in the projects folder, and in the gloo home; in App mode the app folder comes first (see Application, Script Mode and App Mode, for the order in each mode). `*` in place of a file name loads every `.gloo` file in a folder, found the same way. Anything before the `*` is the start of the file names, so `my/app/a*` loads just the files whose names start with `a`.
 
 ```gloo
 > load parts/config
@@ -100,7 +100,9 @@ If the destination doesn't exist, or the expression can't be worked out (eg. it 
 
 If the name can't be resolved to a file, `load` reports `File '{name}' was not found.` — it fires `on_error` and, when the file was named on the `gloo` command line, prints the message to stderr and exits non-zero. A bad or missing file never fails silently.
 
-Loading a file that's already loaded adds whatever is new in it, and runs its `on_load` again. What it loaded before is kept as it is now, whether that's a value, a script's lines or an array's items, with a warning where the file has something different. To go back to what's in the file, use `reload`.
+Loading a file that's already loaded adds whatever is new in it, and runs its `on_load` scripts again. What it loaded before is kept as it is now, whether that's a value, a script's lines or an array's items, with a warning where the file has something different. To go back to what's in the file, use `reload`.
+
+`tell {obj} to reload` does that for one top-level object: it's taken out and read again from its file, or from every loaded file that declares it, and then its `on_load` runs. Anything else in those files stays as it is. `tell {obj} to unload` takes one out and leaves it in its file.
 
 `save` writes loaded objects back to their files. With no argument it saves every open file; with an object it saves the file (or files) that object's tree came from; with `to {path}` it **extracts** — moves the object (and its descendants) out of whichever file currently owns them, into a new file, under their full dotted path.
 

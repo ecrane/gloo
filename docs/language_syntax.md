@@ -171,11 +171,11 @@ Scripts can be written to be triggered by events. The current list is as follows
 
 The following events are application and file-level events:
 
-- `on_load` — run when an object loads
-- `on_unload` — run when an object receives an unload message
+- `on_load` — run when a file is loaded: every `on_load` script the file declares (see Which on_load Scripts Run)
+- `on_unload` — run when an object receives an unload message, and for every loaded object with the `unload` verb: every `on_unload` script inside it, at any depth
 - `on_quit` — event triggered when gloo is quitting
 - `on_save` — when an object is saved, this event is triggered
-- `on_reload` — run just before an object is reloaded from its file: for that object when it's sent the `reload` message, or for every loaded file with the `reload` verb. Like `on_load`, it runs every `on_reload` script inside the object, at any depth
+- `on_reload` — run just before an object is reloaded from its file: for that object when it's sent the `reload` message, or for every loaded file with the `reload` verb. It runs every `on_reload` script inside the object, at any depth. After the reload, `on_load` runs too
 - `on_error` — event triggered when gloo reports a syntax or runtime error (see Errors and Warnings). Warnings don't trigger it.
 - `on_exception` — event triggered when gloo's safety net catches an unanticipated Ruby exception — a bug in gloo itself, since anticipated failures such as division by zero or a missing file are runtime errors (use the `throw` verb to exercise it)
 
@@ -261,6 +261,26 @@ exception_data [can] :
 ```
 
 See also: Load, Reload, Unload, Save, Quit, and the `throw` verb reference.
+
+### Which on_load Scripts Run
+
+Loading a file runs every `on_load` that file declares, top to bottom, whichever container it's in. All the file's objects are there before the first one runs.
+
+- **Only its own.** When two files declare the same container, loading the second doesn't run the first's `on_load` again. If both declare the same `on_load`, the first one loaded wins, as for any object declared twice, so the second's isn't run.
+- **In a container.** An `on_load` at the top level of a file runs too, but every file's has the same path, `on_load`, so only the first file's is used. Put it in a container.
+- **The one that starts the app goes last.** A script that starts a shell or a desktop app doesn't finish until the app ends, so any after it would run too late.
+- **A file that's still loading** doesn't run its `on_load` scripts again if one of them loads it again, directly or through another file. Loading it again later does run them.
+- **After `quit`,** the file's other `on_load` scripts are skipped.
+- **`load parts/*`** runs each file's scripts before it loads the next file, and `quit` skips the rest of the files. A script that needs all of them goes after the `load` line:
+
+```gloo
+start [can] :
+  on_load [script] :
+    load parts/*
+    run app.setup
+```
+
+`tell {obj} to reload` runs the `on_load` scripts in that object after reading it again, except one that's already running: an `on_load` can reload its own object without starting over.
 
 ## Function Calls
 

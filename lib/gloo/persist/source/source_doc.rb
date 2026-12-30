@@ -91,7 +91,25 @@ module Gloo
           return remove_matching( @children, obj )
         end
 
+        #
+        # The object, or one it's in, is being unloaded: keep the text of
+        # its top-level declarations, without the object.
+        #
+        def set_aside( obj )
+          @children.map! do |node|
+            node.is_a?( Source::ObjNode ) && under?( node.obj, obj ) ? AsideNode.new( node.text ) : node
+          end
+        end
+
         private
+
+        #
+        # Is the declared object the given one, or somewhere in it?
+        #
+        def under?( declared, obj )
+          declared = declared.parent until declared.nil? || declared.equal?( obj )
+          return !declared.nil?
+        end
 
         #
         # The node whose text comes last in the file: the last node, or

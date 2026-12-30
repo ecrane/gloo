@@ -23,6 +23,7 @@ module Gloo
         @engine = engine
         @maps = []
         @mech = @engine.platform.get_file_mech( @engine )
+        @load_events = LoadEvents.new( @engine, self )
       end
 
       #
@@ -108,6 +109,9 @@ module Gloo
       # named on the command line, the app's start file) it's looked
       # for as given, then in the project folder and gloo home.
       #
+      # Each file's on_load scripts run before the next file is loaded.
+      # If one of them quits gloo, the rest of the files aren't loaded.
+      #
       def load( name, folders = nil )
         pns = get_full_path_names( name, folders )
         if pns.nil? || pns.empty?
@@ -116,7 +120,10 @@ module Gloo
         end
 
         loaded = false
+        was_running = @engine.running
         pns.each do |pn|
+          break if cut_short?( was_running )
+
           @engine.log.debug "Load file(s) at: #{pn}"
           begin
             fs = Gloo::Persist::FileStorage.new( @engine, pn )
@@ -124,7 +131,7 @@ module Gloo
             next unless fs.obj # a failed load -- don't map it
 
             map_file( fs )
-            @engine.event_manager.on_load fs.obj
+            @load_events.loaded( fs )
             loaded = true
           rescue => ex
             @engine.handle_exception( ex )
@@ -138,8 +145,7 @@ module Gloo
       # The engine  is reset to a clean state.
       # 
       def unload_all
-        objs = self.maps.map( &:obj ).compact
-        objs.each( &:msg_unload )
+        all_roots.each { |obj| obj.msg_unload if @engine.heap.holds?( obj ) }
         @engine.reset_state
       end
 
@@ -151,12 +157,13 @@ module Gloo
       # 
       def unload( obj )
         @engine.event_manager.on_unload obj
+        # Every file that declares this object as a root (more than one
+        # for the namespace pattern), or one in it (saved to a file of
+        # its own), no longer has it loaded.
+        @maps.each { |fs| roots_in( fs, obj ).each { |root| fs.set_aside( root ) } }
         @engine.heap.unload obj
-        # Drop every mapping for this object -- more than one when the
-        # root came from several files (the namespace pattern) -- or for
-        # an object in it (saved to a file of its own), and sweep out any
-        # mapping whose object is already gone.
-        @maps.reject! { |fs| fs.obj.nil? || within?( fs.obj, obj ) }
+        # A file with nothing left loaded is done with.
+        @maps.reject! { |fs| fs.roots.empty? }
       end
 
       #
@@ -168,9 +175,7 @@ module Gloo
         return unless @maps
 
         @maps.each { |fs| warn_if_dirty( fs ) }
-        @maps.each do |fs|
-          @engine.event_manager.on_reload fs.obj
-        end
+        @engine.event_manager.on_reload( *all_roots )
 
         # Actual unloading is done in the engine.restart.
         @engine.restart
@@ -181,26 +186,20 @@ module Gloo
       # This is used to reload a single object and comes from a
       # message sent to the object.
       #
+      # Every file that declares it is read again, in the order they were
+      # loaded. Anything else in those files stays as it is. Then the
+      # object's on_load scripts run, as for a load.
+      #
       def reload( obj )
-        fs = find_file_storage( obj )
-        return unless fs
+        files = @maps.select { |fs| roots_in( fs, obj ).any? }
+        return if files.empty?
 
-        warn_if_dirty( fs )
+        path = obj.pn
+        files.each { |fs| warn_if_dirty( fs ) }
         @engine.event_manager.on_reload obj
         @engine.heap.unload obj
-        fs.load
-      end
-
-      #
-      # Find the objects FileStorage in the list.
-      #
-      def find_file_storage( obj )
-        @maps.each do |o|
-          return o if ( o.obj.pn === obj.pn )
-        end
-
-        # It was not found, so return nil.
-        return nil
+        files.each { |fs| read_again( fs ) }
+        @load_events.reloaded( files, path )
       end
 
       #
@@ -211,6 +210,24 @@ module Gloo
       def find_file_storages( obj )
         root = root_of( obj )
         return @maps.select { |fs| fs.roots.include?( root ) }
+      end
+
+      #
+      # The storage for a file that's loaded already, or nil.
+      #
+      def storage_for( path )
+        return @maps.find { |fs| fs.for_file?( path ) }
+      end
+
+      #
+      # Should a load go no further: has gloo been told to quit since the
+      # load started (was it running then?), or been restarted or emptied
+      # (with a new persistence manager)?
+      #
+      def cut_short?( was_running )
+        return true if was_running && !@engine.running
+
+        return !@engine.persist_man.equal?( self )
       end
 
       #
@@ -328,10 +345,34 @@ module Gloo
       end
 
       #
-      # The storage for a file that's loaded already, or nil.
+      # Every loaded file's top-level objects, once each, in load order.
       #
-      def storage_for( path )
-        return @maps.find { |fs| fs.for_file?( path ) }
+      def all_roots
+        return @maps.flat_map( &:roots ).uniq( &:object_id )
+      end
+
+      #
+      # The file's roots that are the object, or are in it.
+      #
+      def roots_in( file, obj )
+        return file.roots.select { |root| within?( root, obj ) }
+      end
+
+      #
+      # Read a loaded file again, for a reload. What's still loaded is
+      # kept, and a root unloaded before stays unloaded.
+      #
+      def read_again( file )
+        top = @engine.heap.root
+        gone = file.aside.reject { |name| top.contains_child?( name ) }
+        file.load( file.source_doc )
+        gone.each do |name|
+          root = top.find_child( name )
+          next unless root
+
+          file.set_aside( root )
+          @engine.heap.unload( root )
+        end
       end
 
       #

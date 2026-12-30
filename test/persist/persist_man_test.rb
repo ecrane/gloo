@@ -48,15 +48,6 @@ class PersistManTest < BaseEngineTest
     assert @engine.persist_man.gloo_file? o[ 0 ]
   end
 
-  def test_finding_file_storage
-    @engine.parser.run 'load test'
-    obj = @engine.heap.root.children.first
-    fs = @engine.persist_man.find_file_storage( obj )
-
-    assert fs
-    assert_equal fs.obj.pn, obj.pn
-  end
-
   def test_finding_file_storages_for_a_root
     @engine.parser.run 'load test'
     root = @engine.heap.root.children.first

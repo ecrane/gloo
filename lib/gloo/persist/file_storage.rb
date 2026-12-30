@@ -10,7 +10,7 @@ module Gloo
 
       NO_OBJECTS_WARNING = 'No objects in file; nothing loaded from '.freeze
 
-      attr_reader :obj, :pn, :roots, :source_doc
+      attr_reader :obj, :pn, :roots, :source_doc, :aside
 
       #
       # Set up a file storage for an object. source_doc is optional --
@@ -25,6 +25,9 @@ module Gloo
         @pn = pn
         @roots = obj ? [ obj ] : []
         @source_doc = source_doc
+
+        # The names of the roots unloaded while others stay loaded.
+        @aside = []
       end
 
       #
@@ -80,6 +83,16 @@ module Gloo
       def drop_root( obj )
         @roots.delete( obj )
         @obj = @roots.first if @obj&.equal?( obj )
+      end
+
+      #
+      # One of the file's roots is being unloaded: the file keeps its
+      # text, so a save of the others leaves it as it was.
+      #
+      def set_aside( root )
+        @source_doc&.set_aside( root )
+        drop_root( root )
+        @aside |= [ root.name ]
       end
 
       #

@@ -269,3 +269,84 @@ END
       assert "expected only the first file's lines"
       tell shared_demo to unload
       tell ^^.twice_f to delete
+
+#
+# Which on_load scripts a load runs: every one the file declares, in
+# order, and none from another file. The files are written to the gloo
+# tmp folder first. Each script adds a letter to ran.
+#
+
+tests.verbs.load_events [can] :
+
+  ran [string] :
+  f [file] :
+  g [file] :
+
+  on_load [script] :
+    put $.gloo_tmp '/gloo_load_events_test.gloo' into ^.f
+    put $.gloo_tmp '/gloo_load_events_test_2.gloo' into ^.g
+
+  two_roots [text] : BEGIN
+le_one [can] :
+  on_load [script] :
+    put tests.verbs.load_events.ran 'a' into tests.verbs.load_events.ran
+le_two [can] :
+  on_load [script] :
+    put tests.verbs.load_events.ran 'b' into tests.verbs.load_events.ran
+END
+
+  every_root [test] :
+    description [string] : Every root's on_load runs, top to bottom.
+    on_test [script] :
+      put '' into ^^.ran
+      tell ^^.f to write ^^.two_roots
+      load ( ^^.f )
+      eval ^^.ran = 'ab'
+      assert "expected both on_load scripts, in order"
+      tell le_one to unload
+      tell le_two to unload
+      tell ^^.f to delete
+
+  shared_first [text] : BEGIN
+le_shared [can] :
+  on_load [script] :
+    put tests.verbs.load_events.ran 'a' into tests.verbs.load_events.ran
+END
+  shared_second [text] : BEGIN
+le_shared [can] :
+  part [can] :
+    on_load [script] :
+      put tests.verbs.load_events.ran 'b' into tests.verbs.load_events.ran
+END
+
+  only_its_own [test] :
+    description [string] : Loading a second file for a container doesn't run the first file's on_load again.
+    on_test [script] :
+      put '' into ^^.ran
+      tell ^^.f to write ^^.shared_first
+      tell ^^.g to write ^^.shared_second
+      load ( ^^.f )
+      load ( ^^.g )
+      eval ^^.ran = 'ab'
+      assert "expected each on_load once"
+      tell le_shared to unload
+      tell ^^.f to delete
+      tell ^^.g to delete
+
+  itself [text] : BEGIN
+le_self [can] :
+  on_load [script] :
+    put tests.verbs.load_events.ran 'a' into tests.verbs.load_events.ran
+    load ( tests.verbs.load_events.f )
+END
+
+  a_file_that_loads_itself [test] :
+    description [string] : A file still loading doesn't run its on_load again.
+    on_test [script] :
+      put '' into ^^.ran
+      tell ^^.f to write ^^.itself
+      load ( ^^.f )
+      eval ^^.ran = 'a'
+      assert "expected on_load to run once"
+      tell le_self to unload
+      tell ^^.f to delete

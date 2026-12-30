@@ -18,15 +18,14 @@ module Gloo
       end
 
       #
-      # Run on_load scripts in the recently loaded object
-      # If no obj is given the script will be run in root.
+      # Run one event's script. Every event's scripts are run here, so
+      # the round-trip check can turn them all off (see
+      # test/round_trip_check.rb). Which on_load scripts to run, and
+      # when, is up to Gloo::Persist::LoadEvents.
       #
-      def on_load( obj = nil, in_heap = false )
-        return unless obj || in_heap
-
-        @engine.log.debug 'on_load event'
-        arr = Gloo::Core::ObjFinder.by_name( @engine, 'on_load', obj )
-        arr.each { |o| Gloo::Exec::Dispatch.message( @engine, 'run', o ) }
+      def run_script( script )
+        @engine.log.debug "#{script.name} event"
+        Gloo::Exec::Dispatch.message( @engine, 'run', script )
       end
 
       #
@@ -35,20 +34,14 @@ module Gloo
       def on_unload( obj )
         return unless obj
 
-        @engine.log.debug 'on_unload event'
-        arr = Gloo::Core::ObjFinder.by_name( @engine, 'on_unload', obj )
-        arr.each { |o| Gloo::Exec::Dispatch.message( @engine, 'run', o ) }
+        run_scripts( 'on_unload', [ obj ] )
       end
 
       #
-      # Run on_reload scripts in the object that will be reloaded.
+      # Run on_reload scripts in the objects that will be reloaded.
       #
-      def on_reload( obj )
-        return unless obj
-
-        @engine.log.debug 'on_reload event'
-        arr = Gloo::Core::ObjFinder.by_name( @engine, 'on_reload', obj )
-        arr.each { |o| Gloo::Exec::Dispatch.message( @engine, 'run', o ) }
+      def on_reload( *objs )
+        run_scripts( 'on_reload', objs.compact )
       end
 
       #
@@ -59,7 +52,7 @@ module Gloo
 
         @engine.log.debug 'on_save event'
         arr = Gloo::Core::ObjFinder.by_name( @engine, 'on_save', obj )
-        arr.each { |o| Gloo::Exec::Dispatch.message( @engine, 'run', o ) }
+        arr.each { |o| run_script( o ) }
       end
 
       #
@@ -69,7 +62,7 @@ module Gloo
       def on_quit
         @engine.log.debug 'on_quit event'
         arr = Gloo::Core::ObjFinder.by_name( @engine, 'on_quit' )
-        arr.each { |o| Gloo::Exec::Dispatch.message( @engine, 'run', o ) }
+        arr.each { |o| run_script( o ) }
       end
 
       # 
@@ -90,7 +83,7 @@ module Gloo
             data.find_child( 'location' )&.set_value location
           end
 
-          Gloo::Exec::Dispatch.message( @engine, 'run', o )
+          run_script( o )
         end
       end
 
@@ -109,7 +102,25 @@ module Gloo
             data.find_child( 'backtrace' ).set_value backtrace
           end
 
-          Gloo::Exec::Dispatch.message( @engine, 'run', o )
+          run_script( o )
+        end
+      end
+
+      private
+
+      #
+      # Run the event's scripts in the objects, once each: an object can
+      # be in another one given. A script unloaded by one before it isn't
+      # run. A top-level script with the event's name is an object of its
+      # own, so it counts as being in itself.
+      #
+      def run_scripts( event, objs )
+        scripts = objs.flat_map do |obj|
+          own = obj.name == event && obj.parent&.root? ? [ obj ] : []
+          own + Gloo::Core::ObjFinder.by_name( @engine, event, obj )
+        end
+        scripts.uniq( &:object_id ).each do |script|
+          run_script( script ) if @engine.heap.holds?( script )
         end
       end
 

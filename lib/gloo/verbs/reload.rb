@@ -60,9 +60,9 @@ module Gloo
             'stored files will take effect.',
           :syntax => [ 'reload' ],
           :result => 'Each open file will be first unloaded and then ' \
-            'loaded again. Note that re-load does not trigger the ' \
-            'on_load script to run. Before reloading, each file\'s on_reload ' \
-            'scripts are run (see doc language_syntax, Events).',
+            'loaded again, which runs its on_load scripts. Before ' \
+            'reloading, every on_reload script in the loaded objects is ' \
+            'run, once each (see doc language_syntax, Events).',
           :errors => [
             'reload takes no object, so nothing was reloaded — anything ' \
               'written after reload is an error, and nothing is reloaded. ' \
@@ -71,7 +71,9 @@ module Gloo
           :notes => 'If a file has changes that have not been saved, ' \
             'reloading discards them (a warning is logged, but the ' \
             'reload still proceeds). reload takes no object; to reload ' \
-            'just one object\'s file, send it the reload message. ' \
+            'just one top-level object, send it the reload message: it is ' \
+            'read again from every loaded file that declares it, and its ' \
+            'on_load scripts are run. ' \
             'Loaded libraries and extensions stay loaded.',
           :examples => <<~EXAMPLES.strip
             > reload

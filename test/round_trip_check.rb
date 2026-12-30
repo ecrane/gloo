@@ -35,6 +35,10 @@ class RoundTripCheck
 
       engine = quiet_engine
       engine.persist_man.load( copy )
+      # Saving writes every loaded file, so there must be only the copy.
+      others = engine.persist_man.maps.map( &:pn ) - [ copy ]
+      raise "The check loaded other files: #{others.join( ', ' )}" if others.any?
+
       engine.persist_man.save_all
 
       saved = File.binread( copy )
@@ -84,9 +88,11 @@ class RoundTripCheck
   def quiet_engine
     engine = @make_engine.call
     events = engine.event_manager
-    %i[on_load on_error on_exception].each do |event|
-      events.define_singleton_method( event ) { |*| }
-    end
+    # The files checked can be real apps, so never go on if this isn't
+    # where scripts are run.
+    raise 'Scripts can not be turned off for the check' unless events.respond_to?( :run_script )
+
+    events.define_singleton_method( :run_script ) { |*| }
     parser = engine.parser
     directive = Gloo::Persist::FileLoader::LIB_DIRECTIVE
     parser.define_singleton_method( :run ) { |cmd| super( cmd ) unless cmd =~ directive }

@@ -59,3 +59,69 @@ END
 
       tell demo to unload
       tell ^^.f to delete
+
+  # A container declared in two files, the second with another root too.
+  # Each on_load adds a letter to ran.
+  g [file] :
+  ran [string] :
+  text_now [string] :
+  first [text] : BEGIN
+rl_app [can] :
+  on_load [script] :
+    put tests.verbs.reload.ran 'a' into tests.verbs.reload.ran
+  x [string] : one
+END
+  second [text] : BEGIN
+rl_app [can] :
+  y [string] : two
+rl_other [can] :
+  z [string] : zed
+END
+
+  reload_runs_on_load [test] :
+    description [string] : on_load runs after the object is reloaded.
+    on_test [script] :
+      tell ^^.f to write ^^.first
+      load ( ^^.f )
+      put '' into ^^.ran
+      tell rl_app to reload
+      eval ^^.ran = 'a'
+      assert "expected on_load to run once after the reload"
+      tell rl_app to unload
+      tell ^^.f to delete
+
+  reload_reads_every_file [test] :
+    description [string] : An object in two files comes back whole, and a save keeps both files.
+    on_test [script] :
+      put $.gloo_tmp '/gloo_reload_test_2.gloo' into ^^.g
+      tell ^^.f to write ^^.first
+      tell ^^.g to write ^^.second
+      load ( ^^.f )
+      load ( ^^.g )
+      tell rl_app to reload
+      eval rl_app.y = 'two'
+      assert "expected what the second file declares"
+      save rl_app
+      tell ^^.g to read ^^.text_now
+      check ^^.text_now for substring? 'y [string] : two'
+      assert "expected the second file to be whole after a save"
+      tell rl_app to unload
+      tell rl_other to unload
+      tell ^^.f to delete
+      tell ^^.g to delete
+
+  unload_one_root_and_save_the_other [test] :
+    description [string] : Unloading one root leaves it in the file when the other is saved.
+    on_test [script] :
+      tell ^^.f to write ^^.second
+      load ( ^^.f )
+      tell rl_app to unload
+      put 'new' into rl_other.z
+      save rl_other
+      tell ^^.f to read ^^.text_now
+      check ^^.text_now for substring? 'y [string] : two'
+      assert "expected the unloaded root to still be in the file"
+      check ^^.text_now for substring? 'z [string] : new'
+      assert "expected the change to the other root in the file"
+      tell rl_other to unload
+      tell ^^.f to delete

@@ -110,7 +110,8 @@ module Gloo
               'unload lib ( name ).'
           ],
           :result => 'With nothing after it, all objects are unloaded from ' \
-            'the heap. With lib or ext, that library\'s or extension\'s ' \
+            'the heap, after every on_unload script in them has been run, ' \
+            'once each. With lib or ext, that library\'s or extension\'s ' \
             'verbs and object types are removed; load lib or load ext ' \
             'brings them back.',
           :errors => [
@@ -127,7 +128,8 @@ module Gloo
             'Unloading a library or extension that isn\'t loaded ' \
             'does nothing. Its Ruby code stays loaded, so any settings or ' \
             'caches of its own aren\'t reset. To unload just one object, ' \
-            'send it the unload message (tell x to unload).',
+            'send it the unload message (tell x to unload). A top-level ' \
+            'object unloaded that way stays in its file.',
           :examples => <<~EXAMPLES.strip
             > unload
             > unload lib md

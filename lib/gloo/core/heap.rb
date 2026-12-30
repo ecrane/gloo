@@ -66,6 +66,19 @@ module Gloo
       end
 
       #
+      # Is the object on the heap: under the root, by way of its parents?
+      #
+      def holds?( obj )
+        until obj.nil? || obj.equal?( @root )
+          parent = obj.parent
+          return false unless parent&.children&.any? { |c| c.equal?( obj ) }
+
+          obj = parent
+        end
+        return !obj.nil?
+      end
+
+      #
       # Is there one or more errors?
       #
       def error?

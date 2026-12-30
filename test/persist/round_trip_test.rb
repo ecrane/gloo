@@ -21,6 +21,30 @@ class RoundTripTest < BaseTest
     end
   end
 
+  # The files checked can be real apps: none of their scripts may run.
+  def test_the_check_runs_no_scripts
+    Dir.mktmpdir do |dir|
+      ran = File.join( dir, 'ran.txt' )
+      other = File.join( dir, 'other.gloo' )
+      file = File.join( dir, 'app.gloo' )
+      File.write( other, "other [can] :\n" )
+      lines = "    tell app.f to write 'ran'\n    load #{other}\n    show no.such.object\n"
+      events = %w[on_load on_error on_exception on_save on_reload on_unload on_quit]
+      scripts = events.map { |event| "  #{event} [script] :\n#{lines}" }.join
+      File.write( file, "app [can] :\n  f [file] : #{ran}\n#{scripts}second [can] :\n  on_load [script] :\n#{lines}" \
+                        "bad [no_such_type] : 1\n" )
+      assert_nil round_trip_check.check( file )
+      refute File.exist?( ran ), 'a script ran'
+
+      # They would have, without the check: so this tests something.
+      engine = Gloo::App::Engine.new( default_context )
+      engine.log.quiet = true
+      engine.start
+      engine.persist_man.load( file )
+      assert File.exist?( ran )
+    end
+  end
+
   #
   # A check whose engines are quiet, started test engines.
   #

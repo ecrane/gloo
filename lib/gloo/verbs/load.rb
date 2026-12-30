@@ -134,8 +134,10 @@ module Gloo
               'the file, extension or library name. Wildcards and the ' \
               '.gloo extension work as they do for a literal name.'
           ],
-          :result => 'Objects are loaded into the heap. on_load scripts ' \
-            'are run within the loaded objects.',
+          :result => 'Objects are loaded into the heap. Then every on_load ' \
+            'script the file declares is run, in the order they are ' \
+            'written, whichever top-level object they are in. With *, ' \
+            "each file's scripts run before the next file is loaded.",
           :errors => [
             "#{MISSING_EXPR_ERR} — No expression is provided as parameter to the verb.",
             "#{UNKNOWN_OPT_ERR} — The reference type given isn't file, ext, or lib.",
@@ -159,6 +161,12 @@ module Gloo
             'before is kept as it is now (values, scripts and array ' \
             'items), with a warning where the file has something ' \
             "different; to go back to what's in the file, use reload.\n\n" \
+            'Loading a file never runs an on_load from another file, even ' \
+            'one in a container both declare. While a file is still ' \
+            'loading, loading it again (from its own on_load, say) does ' \
+            'not run its on_load scripts again. If an on_load quits gloo, ' \
+            "the file's other on_load scripts are skipped, and so are the " \
+            "rest of the files of a load with *.\n\n" \
             'A file with no objects in it (empty, comments only, or ' \
             "only 'load lib' lines) loads nothing and logs a warning " \
             "naming the file; it isn't an error.\n\n" \
