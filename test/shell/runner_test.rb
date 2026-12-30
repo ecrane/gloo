@@ -198,6 +198,19 @@ class ShellRunnerTest < BaseEngineTest
     assert_nil result[ :parent ]
   end
 
+  # Tab completion is set up on Reline, which reads the line.
+  def test_tab_completes_a_command
+    before = Reline.completion_proc
+    r = Gloo::Shell::Runner.new( @engine, include_quit: true )
+    r.add_command_node( { name: 'verb', description: '', method: 'cmd_verb' } )
+    with_readline( [ nil ], buffer: 've' ) do
+      r.start
+      assert_equal [ 'verb' ], Reline.completion_proc.call( 've' )
+    end
+  ensure
+    Reline.completion_proc = before
+  end
+
   # Ctrl-C at the empty prompt: the hint, and the shell carries on.
   def test_ctrl_c_at_an_empty_prompt_shows_the_hint
     r = Gloo::Shell::Runner.new( @engine, include_quit: true )
@@ -232,14 +245,14 @@ class ShellRunnerTest < BaseEngineTest
   private
 
   #
-  # Run the block with Readline answering each of the answers in turn
+  # Run the block with Reline answering each of the answers in turn
   # (an exception class is raised, as Ctrl-C raises Interrupt), and
   # line_buffer giving the buffer. Returns what was shown.
   #
   def with_readline( answers, buffer: '' )
     shown = []
     @engine.log.define_singleton_method( :show ) { |msg, *| shown << msg }
-    rl = Readline.singleton_class
+    rl = Reline.singleton_class
     rl.alias_method( :__readline, :readline )
     rl.alias_method( :__line_buffer, :line_buffer )
     rl.define_method( :readline ) do |*|

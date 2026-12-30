@@ -1,7 +1,7 @@
 # Author::    Eric Crane  (mailto:eric.crane@mac.com)
 # Copyright:: Copyright (c) 2026 Eric Crane.  All rights reserved.
 #
-# A shell runner.  Drives a command-tree REPL with readline
+# A shell runner.  Drives a command-tree REPL with Reline
 # tab-completion.
 #
 # Adapted from gloo-cli's ShellRunner: that version took a `Shell`
@@ -19,7 +19,7 @@
 # dispatching to a detail-lookup method with "put" as the argument).
 # gloo-cli didn't need this since it resolved a Command Obj instead.
 #
-require 'readline'
+require 'reline'
 
 module Gloo
   module Shell
@@ -262,14 +262,14 @@ module Gloo
       end
 
       #
-      # Setup readline completion.
+      # Set up Reline completion.
       #
       def setup_completion
-        Readline.completion_append_character = ' '
-        Readline.basic_word_break_characters = " \t\n\"\\'`@$><=;|&{("
+        Reline.completion_append_character = ' '
+        Reline.basic_word_break_characters = " \t\n\"\\'`@$><=;|&{("
 
-        Readline.completion_proc = proc do |input|
-          buffer = Readline.line_buffer
+        Reline.completion_proc = proc do |input|
+          buffer = Reline.line_buffer
           tokens = buffer.split( ' ' )
           tokens << '' if buffer.end_with?( ' ' )
 
@@ -319,9 +319,9 @@ module Gloo
       # nothing had been typed).
       #
       def read_line
-        return Readline.readline( prompt, true )
+        return Reline.readline( prompt, true )
       rescue Interrupt
-        typed = Readline.respond_to?( :line_buffer ) ? Readline.line_buffer.to_s : ''
+        typed = Reline.line_buffer.to_s
         @engine.interrupted_at_prompt( typed, @include_quit ? QUIT_HINT : nil )
         return :interrupted
       end

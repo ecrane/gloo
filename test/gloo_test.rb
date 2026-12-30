@@ -50,6 +50,18 @@ class GlooEntryTest < BaseTest
     end
   end
 
+  # gloo reads with Reline, which is one of its gems. Ruby's readline
+  # isn't, and can be missing.
+  def test_starts_without_readline
+    Dir.mktmpdir do |dir|
+      File.write( File.join( dir, 'readline.rb' ), "raise LoadError, 'no readline here'\n" )
+      run_file = File.join( File.dirname( __dir__ ), 'lib', 'run.rb' )
+      out, status = Open3.capture2e( bare_env( dir ), Gem.ruby, '-I', dir, run_file, '--version', stdin_data: '' )
+      assert status.success?, out
+      assert_includes out, Gloo::App::Info::VERSION
+    end
+  end
+
   def test_params_are_utf8
     param = Gloo.params_for( [ 'café'.dup.force_encoding( 'US-ASCII' ) ] ).first
     assert_equal 'café', param
