@@ -1,3 +1,21 @@
+7.10 - 2026.12.31
+- Adds goo, the developer tool: set up, build, test and run gloo and its libraries from source. See goo help.
+- Loading a file runs every on_load script it declares, top to bottom, not just those in its first object, and none from other files.
+- tell x to reload reads x again from every file that declares it, then runs its on_load scripts. The reload and unload verbs run on_reload and on_unload for every object in a file.
+- The context carries forward into what a script runs, but not back: a script can't change its caller's context, or the prompt's. Setting it in a script no longer shows it.
+- context works out ^ and @. paths when it's set, so context @.author moves down from where it is.
+- The gloo command reads everything as UTF-8, whatever the terminal's settings. http_get and http_post give their results as UTF-8 too.
+- Bug fixes for loading a file twice: saving no longer loses changes, and scripts and arrays no longer get their contents a second time.
+- A script declared twice keeps the first one's lines, with a warning if they differ. Before, both ran.
+- Unloading one of a file's top-level objects leaves it in the file.
+- format_for_html now escapes HTML, so <b> or a script in the string shows as text.
+- http_get escapes its params, so don't escape them first. It also works with no params, or with a query string already in the uri.
+- create keeps an unmatched quote or parenthesis in its value, instead of reporting an error.
+- App mode warns when a command is given and nothing uses it. Before, it was dropped silently.
+- files lists each file once, with the full path of its object.
+- gloo no longer needs readline; the help shell uses Reline, like the prompt.
+
+
 7.9 - 2026.12.27
 - Adds logical operators: and, or, not. No parentheses are needed around comparisons, and the right side isn't worked out once the answer is known.
 - After true or false, and now asks whether both are true instead of joining. After anything else it still joins. Use + to join text onto true or false.
