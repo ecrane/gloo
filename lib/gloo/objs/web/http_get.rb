@@ -151,15 +151,26 @@ module Gloo
         params = find_child_resolve_alias PARAMS
         return uri_value.to_s unless params
 
-        p = +''  # +'' : a string that can be added to
+        url = uri_value.to_s.dup  # a copy, so the uri itself isn't changed
         params.children.each do |child|
-          p << ( p.empty? ? '?' : '&' )
+          url << param_separator( url )
 
           child = Gloo::Objs::Alias.resolve_alias( @engine, child )
 
-          p << "#{ERB::Util.url_encode( child.name )}=#{ERB::Util.url_encode( child.value )}"
+          url << "#{ERB::Util.url_encode( child.name )}=#{ERB::Util.url_encode( child.value )}"
         end
-        return "#{uri_value}#{p}"
+        return url
+      end
+
+      #
+      # What goes between the URL so far and the next param: ? to start
+      # the query string, & if there is one already (the uri can have its
+      # own), or nothing if the URL ends with either.
+      #
+      def param_separator( url )
+        return '' if url.end_with?( '?', '&' )
+
+        return url.include?( '?' ) ? '&' : '?'
       end
 
       # ---------------------------------------------------------------------
@@ -176,7 +187,7 @@ module Gloo
           :description => 'Perform an HTTP Get.',
           :children => [
             "uri (string) — Example: 'https://web.site/'. The URI for the HTTP Get request.",
-            'params (container) — Optional. Collection of parameters for the HTTP Get, added to the URL as its query string. Their names and values are escaped for you, so give them as plain text: don\'t escape them first.',
+            'params (container) — Optional. Collection of parameters for the HTTP Get, added to the URL as its query string. Their names and values are escaped for you, so give them as plain text: don\'t escape them first. If the uri has a query string already, they are added to it.',
             'result (string) — The result of the request. Whatever was returned from the HTTP Get call. Text is converted to UTF-8 if it is in another encoding.',
             'skip_ssl_verify (boolean) — Optional. Skip the SSL verification as part of the request.'
           ],

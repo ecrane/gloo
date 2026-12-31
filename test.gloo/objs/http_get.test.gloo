@@ -12,6 +12,12 @@ tests.objs.http_get [can] :
       n [int] : 2
     result [string] :
 
+  with_query [http_get] :
+    uri [string] : http://127.0.0.1:1/x?a=1
+    params [can] :
+      p [int] : 2
+    result [string] :
+
   on_error [script] :
   error_data [can] :
     message [string] :
@@ -23,3 +29,11 @@ tests.objs.http_get [can] :
       run ^^.g
       check ^^.error_data.message for starts_with? 'Could not get http://127.0.0.1:1/?q=salt%20%26%20pepper&n=2:'
       assert "expected the & in the value to be escaped, and the one between params not"
+
+  params_are_added_to_a_query_string_in_the_uri [test] :
+    description [string] : When the uri has a query string already, params are added to it with &.
+    expect_errors [bool] : true
+    on_test [script] :
+      run ^^.with_query
+      check ^^.error_data.message for starts_with? 'Could not get http://127.0.0.1:1/x?a=1&p=2:'
+      assert "expected & before the param, not a second ?"

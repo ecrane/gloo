@@ -114,6 +114,27 @@ class HttpGetTest < BaseEngineTest
     assert_equal 'https://example.com/?n=-7&lat=36.72&none=', requested_url
   end
 
+  def test_params_are_added_to_a_query_string_in_the_uri
+    @engine.parser.run 'create g as get'
+    @engine.parser.run 'create g.params.p as int : 2'
+    @engine.parser.run 'create g.params.q as int : 3'
+    { 'https://a.com/x' => 'https://a.com/x?p=2&q=3',
+      'https://a.com/x?a=1' => 'https://a.com/x?a=1&p=2&q=3',
+      'https://a.com/x?' => 'https://a.com/x?p=2&q=3',
+      'https://a.com/x?a=1&' => 'https://a.com/x?a=1&p=2&q=3' }.each do |uri, expected|
+      @engine.parser.run "put '#{uri}' into g.uri"
+      assert_equal expected, requested_url
+    end
+  end
+
+  def test_running_again_asks_for_the_same_url
+    @engine.parser.run 'create g as get'
+    @engine.parser.run "put 'https://a.com/x' into g.uri"
+    @engine.parser.run 'create g.params.p as int : 2'
+    2.times { assert_equal 'https://a.com/x?p=2', requested_url }
+    assert_equal 'https://a.com/x', @engine.heap.root.find_child( 'g' ).find_child( 'uri' ).value
+  end
+
   def test_the_uri_itself_is_not_escaped
     @engine.parser.run 'create g as get'
     @engine.parser.run 'put "https://example.com/a?b=c&d=e" into g.uri'
