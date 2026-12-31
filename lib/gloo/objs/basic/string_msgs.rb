@@ -4,6 +4,7 @@
 # Some message implementations shared by String and Text objs.
 #
 require 'base64'
+require 'cgi/escape'
 require 'uri'
 
 module Gloo
@@ -42,7 +43,7 @@ module Gloo
           'ends_with? {str} — Check if the string ends with the given string. A parameter is required: the string to look for at the end of this string. It will have a boolean.',
           'substring? {str} — Check if the string includes the given sub-string. A parameter is required: the string to look for in this string. It will have a boolean.',
           'index_of {needle} {from} — Find the 0-based position of the first occurrence of {needle} at or after position {from}. The {needle} parameter is required; {from} is optional and defaults to 0. Either can be a group: index_of \'o\' ( n + 1 ). Does not change the value of the string. It will have the position, or -1 if {needle} is not found; an out-of-range {from} (negative, or past the end of the string) is an error, and it will have false.',
-          'format_for_html — Format this string for HTML output. Tabs, spaces and returns are converted to HTML elements. The value of the string is changed. It will have the formatted string.',
+          'format_for_html — Format this string for HTML output. The characters <, >, &, " and \' are escaped, so any HTML in the string shows as text. Then leading tabs and spaces, and returns, are converted to HTML. Send it once: a second time escapes what the first one added. The value of the string is changed. It will have the formatted string.',
           'encode64 — Base64 encode the string. This message changes the value of the string. It will have the encoded string.',
           'decode64 — Decode the string from Base64. This message changes the value of the string. It will have the decoded string.',
           'escape — Escape the string to make it URL safe. This message changes the value of the string. It will have the escaped string.',
@@ -348,11 +349,15 @@ module Gloo
       end
 
       # 
-      # Convert whitespace to HTML friendly spaces.
+      # Escape HTML's special characters, then convert whitespace to
+      # HTML friendly spaces.
       # 
       def msg_format_for_html
         text = self.value
         return @engine.heap.it.set_to( '' ) unless text
+
+        # First, so the HTML added below isn't escaped.
+        text = CGI.escapeHTML( text )
 
         # Indentation: each leading space is one &nbsp;, each leading
         # tab four, in whatever order they come.

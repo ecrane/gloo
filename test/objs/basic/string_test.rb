@@ -569,6 +569,15 @@ class StringTest < BaseEngineTest
     assert_equal 'a<br/><br/>b', format_for_html( "a\n\nb" )
   end
 
+  def test_format_for_html_escapes_html
+    assert_equal 'a&lt;b &amp; &quot;c&quot; it&#39;s', format_for_html( %q(a<b & "c" it's) )
+  end
+
+  # The spaces and returns it converts aren't escaped with the rest.
+  def test_format_for_html_escapes_only_the_text
+    assert_equal '&nbsp;&lt;b&gt;x&lt;/b&gt;<br/>y', format_for_html( " <b>x</b>\ny" )
+  end
+
   def test_format_for_html_on_an_empty_value_sets_it
     o = Gloo::Objs::String.new( @engine )
     o.value = nil
