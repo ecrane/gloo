@@ -168,3 +168,21 @@ tests.string_html [can] :
       tell ^^.s to format_for_html
       eval ^^.s = '&nbsp;&lt;b&gt;a &amp; b&lt;/b&gt;'
       assert "expected the tags to show as text"
+
+#
+# escape is for a whole URL: the characters that separate its parts are
+# left alone.
+#
+tests.string.url [can] :
+
+  url [string] : http://a.com/b c?d=e f&g=h+i
+
+  escape_is_for_a_whole_url [test] :
+    description [string] : escape codes the spaces but keeps ? = & and +, and unescape turns it back.
+    on_test [script] :
+      tell ^^.url to escape
+      eval ^^.url = 'http://a.com/b%20c?d=e%20f&g=h+i'
+      assert "expected only the spaces to be escaped"
+      tell ^^.url to unescape
+      eval ^^.url = 'http://a.com/b c?d=e f&g=h+i'
+      assert "expected the original back"

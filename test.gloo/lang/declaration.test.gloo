@@ -77,3 +77,56 @@ END
       check ^^.spaced_text for starts_with? 'one'
       assert "expected [text ] to read its block"
 
+  # In a declaration the value is taken as written, quotes and spaces
+  # included. create and array items drop the quotes round a whole
+  # value. (spaces_at_the_ends has two extra spaces at each end.)
+  single_quoted [string] : 'one two'
+  double_quoted [string] : "one two"
+  one_quote [string] : "one two
+  spaces_at_the_ends [string] :   one two  
+  quoted_items [array] :
+    'one two'
+    "one two"
+
+  a_declared_value_keeps_its_quotes [test] :
+    description [string] : Quotes round a declared value are part of it, single or double, with or without a partner.
+    on_test [script] :
+      eval ^^.single_quoted = "'one two'"
+      assert "expected the single quotes to be kept"
+      eval ^^.double_quoted = '"one two"'
+      assert "expected the double quotes to be kept"
+      eval ^^.one_quote = '"one two'
+      assert "expected a quote with no partner to be kept"
+
+  a_declared_value_keeps_its_spaces [test] :
+    description [string] : Spaces at either end of a declared value are part of it, apart from the one after the colon.
+    on_test [script] :
+      eval ^^.spaces_at_the_ends = '  one two  '
+      assert "expected the spaces to be kept"
+
+  create_and_array_items_drop_the_quotes [test] :
+    description [string] : A quoted value loses its quotes in create, and as an array item.
+    on_test [script] :
+      create ^.a as string : 'one two'
+      eval ^.a = 'one two'
+      assert "expected create to drop single quotes"
+      create ^.b as string : "one two"
+      eval ^.b = 'one two'
+      assert "expected create to drop double quotes"
+      eval ^^.quoted_items.0 = 'one two'
+      assert "expected the item to have no single quotes"
+      eval ^^.quoted_items.1 = 'one two'
+      assert "expected the item to have no double quotes"
+
+  create_keeps_a_quote_with_no_partner [test] :
+    description [string] : A quote with no partner is part of the text in create too.
+    on_test [script] :
+      create ^.a as string : "one two
+      eval ^.a = '"one two'
+      assert "expected the quote at the start to be kept"
+      create ^.b as string : 6" pipe
+      eval ^.b = '6" pipe'
+      assert "expected the quote inside to be kept"
+      create ^.c as string : smile :)
+      eval ^.c = 'smile :)'
+      assert "expected the parenthesis to be kept"

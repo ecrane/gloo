@@ -39,6 +39,19 @@ module Gloo
       end
 
       #
+      # A syntax problem in the command, or nil. The value is text, so
+      # an odd quote or parenthesis in it isn't one: only what comes
+      # before the value is checked.
+      #
+      def syntax_problem
+        value = @tokens.text_after( VAL )
+        return super unless value
+
+        before = @tokens.cmd.rstrip.delete_suffix( value )
+        return Gloo::Core::Tokens.new( before ).syntax_problem
+      end
+
+      #
       # Get the Verb's keyword.
       #
       def self.keyword
@@ -75,14 +88,22 @@ module Gloo
       end
 
       #
+      # Is the value one quoted string, with both its quotes? A quote
+      # with no partner is just part of the text.
+      #
+      def quoted?( value )
+        return false unless Gloo::Expr::LString.string?( value )
+        return false unless value.length > 1 && value.end_with?( value[ 0 ] )
+
+        return Gloo::Core::Tokens.new( value ).token_count == 1
+      end
+
+      #
       # Create an object with given name of given type with
       # the given initial value.
       #
       def create( name, type, value )
-        # A value that's one quoted string loses its quotes.
-        if Gloo::Expr::LString.string?( value ) && Gloo::Core::Tokens.new( value ).token_count == 1
-          value = Gloo::Expr::LString.strip_quotes( value )
-        end
+        value = Gloo::Expr::LString.strip_quotes( value ) if quoted?( value )
 
         # Check to see if this is an alias
         pn = Gloo::Core::Pn.new( @engine, name )
@@ -127,7 +148,7 @@ module Gloo
             '{type} — The type of the new object. Optional; if not provided the object will be untyped.',
             Gloo::Core::Verb::COMPUTED_PATH_DOC,
             "{value} — The initial value for the new object: the rest of the line after the colon, as written, the way a declaration in a file reads its value (`create note as string : hello world`). " \
-              "A value that's one quoted string loses its quotes. It's text, not an expression: to work a value out, create the object, then put the expression into it. " \
+              "A value that's one quoted string loses its quotes (in a file, a declaration keeps them). A quote with no partner is kept. It's text, not an expression: to work a value out, create the object, then put the expression into it. " \
               "Optional; if not provided the object will have the default value for the type."
           ],
           :result => "If nothing exists at the path, a new object is " \

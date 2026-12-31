@@ -88,6 +88,39 @@ class HttpGetTest < BaseEngineTest
     assert_equal false, @engine.heap.it.value
   end
 
+  # The URL that running g asks for.
+  def requested_url
+    url = nil
+    record_url = ->( u, _skip ) { url = u; 'the body' }
+    Gloo::Objs::HttpGet.stub( :invoke_request, record_url ) { @engine.parser.run 'run g' }
+    return url
+  end
+
+  def test_params_are_escaped
+    @engine.parser.run 'create g as get'
+    @engine.parser.run 'put "https://example.com/" into g.uri'
+    @engine.parser.run 'create g.params.q as string : salt & pepper'
+    assert_equal 'https://example.com/?q=salt%20%26%20pepper', requested_url
+    @engine.parser.run 'put "a=b/c?d+e%f#é" into g.params.q'
+    assert_equal 'https://example.com/?q=a%3Db%2Fc%3Fd%2Be%25f%23%C3%A9', requested_url
+  end
+
+  def test_params_that_are_not_text
+    @engine.parser.run 'create g as get'
+    @engine.parser.run 'put "https://example.com/" into g.uri'
+    @engine.parser.run 'create g.params.n as int : -7'
+    @engine.parser.run 'create g.params.lat as string : 36.72'
+    @engine.parser.run 'create g.params.none'
+    assert_equal 'https://example.com/?n=-7&lat=36.72&none=', requested_url
+  end
+
+  def test_the_uri_itself_is_not_escaped
+    @engine.parser.run 'create g as get'
+    @engine.parser.run 'put "https://example.com/a?b=c&d=e" into g.uri'
+    @engine.parser.run 'unload g.params'
+    assert_equal 'https://example.com/a?b=c&d=e', requested_url
+  end
+
   def test_full_url_value_builds_a_string_without_warnings
     @engine.parser.run 'create g as get'
     @engine.parser.run 'put "https://example.com" into g.uri'

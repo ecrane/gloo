@@ -104,7 +104,8 @@ module Gloo
 
       #
       # Append the given data to the file as a new line.
-      # Adds a leading newline if the file does not already end with one.
+      # Adds a leading newline if the file does not already end with one,
+      # and one after the data unless it has its own.
       #
       def msg_append
         data = ''
@@ -122,7 +123,8 @@ module Gloo
       end
 
       #
-      # Write the given data out to the file.
+      # Write the given data out to the file, exactly: no newline is
+      # added.
       #
       def msg_write
         data = ''
@@ -314,8 +316,8 @@ module Gloo
             'UTF-8 is read as U+FFFD (a replacement character), with a warning.',
           :messages => [
             'read {into.obj} — Read the file and put the data in the specified object; it will be true. If {into.obj} is not specified, the data will be in it. If {into.obj} does not exist, or the file can\'t be read, that is an error and it will be false.',
-            'write {from.obj} — Write the data in {from.obj} into the file.',
-            'append {data} — Append the given data to the file as a new line. Adds a leading newline first if the file doesn\'t already end with one.',
+            'write {from.obj} — Write the data in {from.obj} into the file, replacing what was there. The file has exactly that data: no newline is added at the end.',
+            'append {data} — Append the given data to the file as a new line. Adds a leading newline first if the file doesn\'t already end with one, and a newline after the data unless it ends with one.',
             'delete — Delete the file.',
             'get_name — Get the name of the file without path or extension. Put the name into it.',
             'get_ext — Get the file extension. Put the extension into it.',

@@ -59,6 +59,35 @@ class FileHandleTest < BaseEngineTest
     tmp.unlink
   end
 
+  # write saves exactly what it's given; append adds whole lines.
+  def test_write_adds_no_newline_and_append_does
+    tmp = Tempfile.new( [ 'gloo_test', '.txt' ] )
+    tmp.close
+    @engine.parser.run "create f as file : #{tmp.path}"
+    @engine.parser.run "tell f to write 'one'"
+    assert_equal 'one', File.read( tmp.path )
+    @engine.parser.run "tell f to append 'two'"
+    assert_equal "one\ntwo\n", File.read( tmp.path )
+    @engine.parser.run "tell f to append 'three'"
+    assert_equal "one\ntwo\nthree\n", File.read( tmp.path )
+    @engine.parser.run "tell f to write 'four'"
+    assert_equal 'four', File.read( tmp.path )
+  ensure
+    tmp.unlink
+  end
+
+  def test_append_does_not_double_a_newline
+    tmp = Tempfile.new( [ 'gloo_test', '.txt' ] )
+    tmp.close
+    @engine.parser.run "create f as file : #{tmp.path}"
+    @engine.parser.run 'create t as text'
+    @engine.heap.root.find_child( 't' ).set_value "one\n"
+    @engine.parser.run 'tell f to append t'
+    assert_equal "one\n", File.read( tmp.path )
+  ensure
+    tmp.unlink
+  end
+
   def test_append_to_file_with_trailing_newline
     tmp = Tempfile.new( [ 'gloo_test', '.txt' ] )
     tmp.write( "existing content\n" )

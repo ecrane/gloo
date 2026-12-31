@@ -46,7 +46,7 @@ module Gloo
           'format_for_html — Format this string for HTML output. The characters <, >, &, " and \' are escaped, so any HTML in the string shows as text. Then leading tabs and spaces, and returns, are converted to HTML. Send it once: a second time escapes what the first one added. The value of the string is changed. It will have the formatted string.',
           'encode64 — Base64 encode the string. This message changes the value of the string. It will have the encoded string.',
           'decode64 — Decode the string from Base64. This message changes the value of the string. It will have the decoded string.',
-          'escape — Escape the string to make it URL safe. This message changes the value of the string. It will have the escaped string.',
+          'escape — Escape a whole URL: spaces and other characters a URL can\'t have become % codes (a space is %20). Characters with a job in a URL, such as &, =, /, ? and +, are left alone, so it isn\'t enough for one value going into a URL if the value might have one of those. This message changes the value of the string. It will have the escaped string.',
           'unescape — Unescape the string (from URL safe format). This message changes the value of the string. It will have the unescaped string.',
           'gen_uuid — Set the value of the string to a newly generated, random UUID. This message changes the value of the string.',
           'gen_alphanumeric {len} — Set the value of the string to a newly generated, random alphanumeric string. The {len} parameter is optional; the length is 10 if not specified. This message changes the value of the string.',
@@ -377,8 +377,8 @@ module Gloo
       end
 
       # 
-      # Escape the string.
-      # Make it URL safe.
+      # Escape the string, as a whole URL: characters with a job in a
+      # URL (&, =, /, ?) are left alone.
       # The value of the string is changed.
       # 
       def msg_escape

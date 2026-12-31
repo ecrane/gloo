@@ -14,6 +14,7 @@ To delete one object, send it `unload`: `tell list.old to unload` takes it, and 
 - Container
 - Array
 - Integer
+- File
 
 ## String
 
@@ -31,6 +32,18 @@ s [can] :
 ```
 
 Sending `up` to the string converts it to uppercase, in place. Sending `size` puts the character count into `it`. There are messages for lowercasing, counting words and lines, checking prefixes/suffixes, finding where a substring occurs (`index_of`), encoding, and generating random strings (UUIDs, hex, alphanumeric) — see the in-app help for the full list.
+
+`escape` makes a whole URL safe to use: a space becomes `%20`, for example. It leaves alone the characters that have a job in a URL, such as `&`, `=`, `/`, `?` and `+`:
+
+```gloo
+site [can] :
+  url [string] : http://example.com/find?name=John Doe&page=2
+  on_load [script] :
+    tell site.url to escape
+    show site.url    # http://example.com/find?name=John%20Doe&page=2
+```
+
+So it isn't enough for a single value going into a URL, if the value might have one of those characters in it: the `&` in `salt & pepper` would end the value there. Put a value like that in the `params` of an `http_get`, which escapes each one for you. `unescape` turns the codes back into text.
 
 For yes/no messages that inspect state (`blank?`, `starts_with?`, `ends_with?`), the `check` verb reads better than `tell` — `check s.msg for starts_with? "Hello"` — but it does the same thing (see Verbs, Tell).
 
@@ -220,6 +233,28 @@ i [can] :
 
 `inc`/`dec` step the value by one; `randomize` sets it to a random whole number from 0 up to one less than a count (100 by default, so 0 to 99): `randomize 6` gives 0 to 5, and adding 1 rolls a die. All three change the value and put the new value in `it`, as `round` does on a decimal and `not` on a boolean. `format`, on an integer or a decimal, leaves the value alone and puts the formatted text in `it`.
 
+## File
+
+A file object's value is the path of a file or folder. It reads and writes the file, and answers questions about it:
+
+```gloo
+notes [can] :
+  f [file] :
+  on_load [script] :
+    put $.gloo_tmp '/notes.txt' into notes.f
+    tell notes.f to write 'one'
+    tell notes.f to append 'two'
+    tell notes.f to append 'three'
+    tell notes.f to read
+    show it
+    tell notes.f to delete
+```
+
+That shows `one`, `two` and `three`, each on its own line.
+
+- `write` replaces what's in the file with exactly what it's given. It adds no newline at the end.
+- `append` adds a line: it starts a new one first if the file doesn't end with a newline, and ends what it adds with a newline, unless it already has one.
+
 ---
 
-These few barely scratch the surface — decimals, booleans, dates, files, functions, and many more object types are all documented in-app. Enter `help` (or `?`), then `objects` to browse them. (This page itself is also viewable in-app: `help> doc objects`.)
+These few barely scratch the surface — decimals, booleans, dates, functions, and many more object types are all documented in-app. Enter `help` (or `?`), then `objects` to browse them. (This page itself is also viewable in-app: `help> doc objects`.)

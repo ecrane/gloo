@@ -100,3 +100,33 @@ tests.objs.file [can] :
       tell ^^.f to delete
       check ^^.f for exists?
       refute "expected the file to be gone after delete"
+
+  write_adds_no_newline [test] :
+    description [string] : write saves exactly what it's given, replacing what was there.
+    on_test [script] :
+      tell ^^.f to write ^^.second
+      tell ^^.f to write ^^.first
+      tell ^^.f to read
+      put it into ^^.back
+      tell ^^.back to size
+      eval it = 10
+      assert "expected just the 10 characters of 'first line'"
+      tell ^^.f to delete
+
+  append_adds_whole_lines [test] :
+    description [string] : append starts a new line if it needs to, and ends what it adds with a newline.
+    on_test [script] :
+      tell ^^.f to write ^^.first
+      tell ^^.f to append ^^.second
+      tell ^^.f to read
+      put it into ^^.back
+      tell ^^.back to size
+      eval it = 23
+      assert "expected 10 + newline + 11 + newline"
+      tell ^^.f to append ^^.first
+      tell ^^.f to read
+      put it into ^^.back
+      tell ^^.back to size
+      eval it = 34
+      assert "expected no blank line between: 23 + 10 + newline"
+      tell ^^.f to delete

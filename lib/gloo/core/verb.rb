@@ -36,12 +36,22 @@ module Gloo
       end
 
       #
+      # A syntax problem in the command, or nil. A verb that takes plain
+      # text overrides this to leave the text out of the check.
+      #
+      def syntax_problem
+        return nil unless @tokens.respond_to?( :syntax_problem )
+
+        return @tokens.syntax_problem
+      end
+
+      #
       # Report any syntax problem in the command's tokens (see
       # Tokens#syntax_problem) as a syntax error. The verb still runs
       # afterward, with the tokens' best guess.
       #
       def check_syntax
-        problem = @tokens.syntax_problem if @tokens.respond_to?( :syntax_problem )
+        problem = syntax_problem
         @engine.syntax_err problem if problem
       end
 

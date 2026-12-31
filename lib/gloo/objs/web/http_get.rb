@@ -7,6 +7,7 @@ require 'net/http'
 require 'uri'
 require 'json'
 require 'openssl'
+require 'erb'
 
 module Gloo
   module Objs
@@ -142,7 +143,9 @@ module Gloo
       end
 
       #
-      # Get the URL for the service including all URL params.
+      # Get the URL for the service including all URL params. Their
+      # names and values are escaped, so an & or = in one is sent as
+      # part of it.
       #
       def full_url_value
         params = find_child_resolve_alias PARAMS
@@ -154,8 +157,7 @@ module Gloo
 
           child = Gloo::Objs::Alias.resolve_alias( @engine, child )
 
-          # TODO: Quote URL params for safety
-          p << "#{child.name}=#{child.value}"
+          p << "#{ERB::Util.url_encode( child.name )}=#{ERB::Util.url_encode( child.value )}"
         end
         return "#{uri_value}#{p}"
       end
@@ -174,7 +176,7 @@ module Gloo
           :description => 'Perform an HTTP Get.',
           :children => [
             "uri (string) — Example: 'https://web.site/'. The URI for the HTTP Get request.",
-            'params (container) — Optional. Collection of parameters for the HTTP Get.',
+            'params (container) — Optional. Collection of parameters for the HTTP Get, added to the URL as its query string. Their names and values are escaped for you, so give them as plain text: don\'t escape them first.',
             'result (string) — The result of the request. Whatever was returned from the HTTP Get call. Text is converted to UTF-8 if it is in another encoding.',
             'skip_ssl_verify (boolean) — Optional. Skip the SSL verification as part of the request.'
           ],

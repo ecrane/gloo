@@ -260,6 +260,36 @@ class CreateTest < BaseEngineTest
     assert_equal 'hello world', value_of( 's' )
   end
 
+  # The value is text, so an odd quote in it isn't a mistake.
+  def test_a_quote_with_no_partner_is_kept
+    [ '"one two', "'one two", 'one two"', '6" pipe', '"', "'", %q("one two') ].each_with_index do |text, i|
+      @engine.parser.run "create x#{i} as string : #{text}"
+      refute @engine.error?, text
+      assert_equal text, @engine.heap.root.children.last.value
+    end
+  end
+
+  def test_an_odd_parenthesis_in_the_value_is_kept
+    [ 'smile :)', 'a ( b', '^[can' ].each_with_index do |text, i|
+      @engine.parser.run "create x#{i} as string : #{text}"
+      refute @engine.error?, text
+      assert_equal text, @engine.heap.root.children.last.value
+    end
+  end
+
+  def test_a_syntax_problem_before_the_value_is_still_reported
+    [ "create ( 'x' as string : one", 'create "x as string : one' ].each do |cmd|
+      @engine.heap.error.clear
+      @engine.parser.run cmd
+      assert @engine.error?, cmd
+    end
+  end
+
+  def test_an_empty_quoted_value_is_blank
+    @engine.parser.run "create x as string : ''"
+    assert_equal '', @engine.heap.root.children.last.value
+  end
+
   def test_quotes_inside_a_longer_value_are_kept
     @engine.parser.run "create s as string : 'a' and b"
     assert_equal "'a' and b", value_of( 's' )

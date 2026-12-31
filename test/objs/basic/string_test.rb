@@ -227,6 +227,14 @@ class StringTest < BaseEngineTest
     assert_equal orig_value, o.value
   end
 
+  # escape is for a whole URL, so what separates its parts is kept.
+  def test_escape_keeps_the_characters_with_a_job_in_a_url
+    o = Gloo::Objs::String.new @engine
+    o.set_value 'http://a.com/b c?d=e f&g=h+i'
+    o.msg_escape
+    assert_equal 'http://a.com/b%20c?d=e%20f&g=h+i', o.value
+  end
+
   def test_trim_msg
     o = Gloo::Objs::String.new @engine
     o.set_value '  hello  '

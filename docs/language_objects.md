@@ -170,7 +170,7 @@ See also: Keywords, Verbs, Objects.
 
 ## Literals
 
-Literals are values inline in a script command.
+Literals are values inline in a script command. (A value in a declaration isn't a literal: see Quotes in a Declared Value.)
 
 The following rules apply to literal values:
 
@@ -232,6 +232,27 @@ The following rules apply to literal values:
 ```
 
 See also: Put, Show, String, Boolean, Integer, Decimal, Value Conversion.
+
+### Quotes in a Declared Value
+
+Quotes don't do the same thing in a file's declarations as they do in a command.
+
+- **In a command**, in a script or at the prompt, quotes mark text: `show 'title'` shows the word, and `show title` shows the object.
+- **In a declaration**, there's nothing to mark. Everything after the `:` is the value, just as it's written, so text needs no quotes, and any it has, single or double, are part of the value:
+
+```gloo
+app [can] :
+  title [string] : My Notes
+  attrs [string] : 'width="70" height="70"'
+  on_load [script] :
+    show app.title        # My Notes
+    show app.attrs        # 'width="70" height="70"', with the single quotes
+```
+
+- A quote with no partner is kept too, as in `size [string] : 6" pipe`.
+- Spaces are kept as well, apart from the one after the `:`. Watch for any left at the end of the line, as they don't show.
+- **`create` is in between.** It's a command, but what comes after its `:` is text as well, not an expression. Spaces at either end are dropped, and a value that's one quoted string loses its quotes: `create x as string : 'My Notes'` makes `My Notes`. A quote with no partner is kept, and so is a stray parenthesis. (A `# comment` after an unpartnered quote counts as part of the value.)
+- **So is an item in an array:** a line's value has no spaces at its ends, and a quoted line's is the text inside the quotes (see Objects, Array).
 
 ## Value Conversion
 

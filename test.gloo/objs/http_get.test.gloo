@@ -1,0 +1,25 @@
+#
+# http_get tests. They need no network: nothing listens on port 1 of this
+# machine, and the error says which URL was asked for.
+#
+
+tests.objs.http_get [can] :
+
+  g [http_get] :
+    uri [string] : http://127.0.0.1:1/
+    params [can] :
+      q [string] : salt & pepper
+      n [int] : 2
+    result [string] :
+
+  on_error [script] :
+  error_data [can] :
+    message [string] :
+
+  params_are_escaped [test] :
+    description [string] : An & in a param's value is sent as part of the value.
+    expect_errors [bool] : true
+    on_test [script] :
+      run ^^.g
+      check ^^.error_data.message for starts_with? 'Could not get http://127.0.0.1:1/?q=salt%20%26%20pepper&n=2:'
+      assert "expected the & in the value to be escaped, and the one between params not"
